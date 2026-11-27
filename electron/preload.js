@@ -5,6 +5,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('littlewriter', {
   platform: process.platform,
+  setGlobalCounter: (enabled) => ipcRenderer.invoke('global-counter', Boolean(enabled)),
+  onGlobalCount: (cb) => ipcRenderer.on('global-key-count', (_event, counts) => cb(counts)),
+  onGlobalCounterStatus: (cb) => ipcRenderer.on('global-counter-status', (_event, message) => cb(message)),
   save: (data) => ipcRenderer.invoke('save', data),
   load: () => ipcRenderer.invoke('load'),
   sendCompanion: (payload) => ipcRenderer.send('companion-state', payload),

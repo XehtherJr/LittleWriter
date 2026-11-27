@@ -304,3 +304,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .capsule-entry h3 { margin: 0 0 6px; }
 .capsule-entry button { margin-right: 8px; }
 .capsule-note { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; border: 2px solid var(--line); border-radius: 8px; }
+
+.global-count-setting { border: 2px solid var(--line); border-radius: 10px; padding: 12px; margin: 12px 0; }
+#external-status { margin: 6px 0; }
