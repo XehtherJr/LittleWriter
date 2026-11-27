@@ -22,6 +22,8 @@ export function defaultSave() {
     projects: [], // history: manuscript | published | abandoned
     mail: [],
     claimedGoals: [],
+    seenMoments: [], // buddy interactions already discovered
+    capsules: [], // private notes sealed until a future date or word milestone
     personalGoals: [], // out-of-story custom goals
     outOfStory: false, // free-write mode (no project required)
     stats: {
@@ -48,7 +50,7 @@ export function defaultSave() {
     restTimer: { phase: 'idle', workMinutes: 25, restMinutes: 5, phaseStartedAt: null, phaseEndsAt: null, restsTaken: 0, overdueSince: null },
     music: { track: 'coffee-shop', volume: 0.5, muted: false },
     writingMonth: { enabled: false, monthlyGoal: 50000, monthKey: null },
-    settings: { buddyName: 'Bill', buddyPreset: 'writer', netWordCount: true, languageToolEnabled: false, datamuseEnabled: true, showCompanion: true, alwaysOnTop: true },
+    settings: { buddyName: 'Bill', buddyPreset: 'writer', netWordCount: true, languageToolEnabled: false, datamuseEnabled: true, showCompanion: true, alwaysOnTop: true, highContrast: false },
     freeDraft: '', // out-of-story draft
     drafts: {}, // projectId -> text
     updatedAt: new Date().toISOString(),
@@ -65,6 +67,8 @@ export function migrate(save) {
   if (!merged.ownedDecorations) merged.ownedDecorations = [];
   if (!merged.placedDecorations) merged.placedDecorations = [];
   if (!merged.personalGoals) merged.personalGoals = [];
+  if (!Array.isArray(merged.seenMoments)) merged.seenMoments = [];
+  if (!Array.isArray(merged.capsules)) merged.capsules = [];
   if (typeof merged.outOfStory !== 'boolean') merged.outOfStory = false;
   if (!merged.stats.dailyWords) merged.stats.dailyWords = {};
   if (!merged.writingMonth) merged.writingMonth = { ...d.writingMonth };

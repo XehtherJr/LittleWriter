@@ -12,6 +12,8 @@ import { goalsByCategory, completedCount, GOALS, createPersonalGoal, personalGoa
 import { maybeGenerateMail, unreadCount } from '../core/mail.js';
 import { startWork, startRest, stopTimer, tick, remainingMs, overdueMs, formatCountdown, restActivityFor } from '../core/restTimer.js';
 import { decideBuddyState, pickLine, statsNudge, impatientLevel, pickIdleBehavior, nextBehaviorDelayMs } from '../core/buddy.js';
+import { createCapsule, openCapsule, pendingCount, isReady, lifetimeWords, localDay } from '../core/timeCapsule.js';
+import { availableMoments, nextMoment } from '../core/interactions.js';
 import { writingMonthProgress } from '../core/writingMonth.js';
 import { TRACKS, createAudioContext, buildTrack } from '../core/music.js';
 import { defaultSave, loadFromBrowser, saveToBrowser, recordWriteDay, migrate } from '../core/storage.js';
@@ -36,6 +38,8 @@ let celebrateUntil = 0;
 let animFrame = 0;
 let idleBehavior = null, idleEndsAt = 0, nextIdleAt = Date.now() + nextBehaviorDelayMs();
 let previousEditorWords = 0;
+let previousFocus = null;
+let lastReadyCount = 0;
 let pendingProject = null; // { templateId, name, genre, demographic, customGoalWords }
 
 // ---------- persistence ----------
@@ -70,22 +74,63 @@ function projectWords() {
 
 // ---------- menu & dialogs ----------
 function openDialog(html) {
-  $('dialog-box').innerHTML = `<button class="close-x" id="dlg-close">✕</button>${html}`;
+  if ($('dialog-backdrop').classList.contains('hidden')) previousFocus = document.activeElement;
+  $('dialog-box').innerHTML = `<button class="close-x" id="dlg-close" aria-label="Close dialog">✕</button>${html.replace('<h2>', '<h2 id="dialog-heading">')}`;
   $('dialog-backdrop').classList.remove('hidden');
+  $('app').inert = true;
+  $('menu-overlay').inert = true;
   $('dlg-close').addEventListener('click', closeDialog);
+  $('dialog-box').focus();
 }
 function closeDialog() {
   $('dialog-backdrop').classList.add('hidden');
+  $('app').inert = false;
+  $('menu-overlay').inert = false;
   $('dialog-box').innerHTML = '';
+  if (previousFocus?.isConnected) previousFocus.focus();
+  previousFocus = null;
 }
 $('dialog-backdrop').addEventListener('click', (e) => {
   if (e.target === $('dialog-backdrop')) closeDialog();
 });
 
-$('btn-menu').addEventListener('click', () => $('menu-overlay').classList.toggle('hidden'));
+function toggleMenu(force) {
+  const open = force ?? $('menu-overlay').classList.contains('hidden');
+  $('menu-overlay').classList.toggle('hidden', !open);
+  $('btn-menu').setAttribute('aria-expanded', String(open));
+  if (open) $('menu-overlay').querySelector('button')?.focus();
+  else $('btn-menu').focus();
+}
+$('btn-menu').addEventListener('click', () => toggleMenu());
+$('btn-menu').setAttribute('aria-expanded', 'false');
+$('btn-menu').setAttribute('aria-controls', 'menu-overlay');
+document.addEventListener('keydown', e => {
+  const mod = e.ctrlKey || e.metaKey;
+  const dialogOpen = !$('dialog-backdrop').classList.contains('hidden');
+  if (e.key === 'Escape') {
+    if (dialogOpen) { e.preventDefault(); closeDialog(); }
+    else if (!$('menu-overlay').classList.contains('hidden')) { e.preventDefault(); toggleMenu(false); }
+    return;
+  }
+  if (dialogOpen && e.key === 'Tab') {
+    const items = [...$('dialog-box').querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]')]
+      .filter(el => el.getClientRects().length);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === $('dialog-box'))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (document.activeElement === last || document.activeElement === $('dialog-box'))) { e.preventDefault(); first.focus(); }
+    return;
+  }
+  if (dialogOpen) return;
+  if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); toggleMenu(); }
+  else if (mod && e.key.toLowerCase() === 'e') { e.preventDefault(); editor.focus(); }
+  else if (mod && e.key.toLowerCase() === 'g') { e.preventDefault(); showPersonalGoals(); }
+  else if (mod && e.key.toLowerCase() === 'm') { e.preventDefault(); showMoments(); }
+});
 document.querySelectorAll('#menu-overlay button').forEach((btn) => {
   btn.addEventListener('click', () => {
     $('menu-overlay').classList.add('hidden');
+    $('btn-menu').setAttribute('aria-expanded', 'false');
     const m = btn.dataset.menu;
     if (m === 'inbox') showInbox();
     else if (m === 'new-project') showProjectSelect();
@@ -98,6 +143,8 @@ document.querySelectorAll('#menu-overlay button').forEach((btn) => {
     else if (m === 'decor') showDecorations();
     else if (m === 'personal') showPersonalGoals();
     else if (m === 'month') showWritingMonth();
+    else if (m === 'moments') showMoments();
+    else if (m === 'capsules') showCapsules();
     else if (m === 'settings') showSettings();
     else if (m === 'quit') doQuit();
   });
@@ -325,6 +372,85 @@ function showWritingMonth() {
   $('wm-goal').onchange = e => { wm.monthlyGoal = Math.max(1, +e.target.value || 50000); persist(); showWritingMonth(); };
 }
 
+function showCapsules() {
+  const letters = save.capsules || [];
+  const words = save.stats.dailyWords || {};
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+  const entries = [...letters].reverse().map(c => {
+    const ready = isReady(c, words);
+    const description = c.kind === 'date' ? `Opens ${c.unlockDate}` : `Opens after ${Math.max(0, c.unlockWords - lifetimeWords(words)).toLocaleString()} more words`;
+    return `<article class="capsule-entry"><h3>${escapeHtml(c.title)}</h3>
+      <p class="muted">${c.openedAt ? 'Opened' : ready ? 'Ready to open' : description}</p>
+      ${c.openedAt ? `<p class="capsule-note">${escapeHtml(c.note)}</p>` : ''}
+      ${ready && !c.openedAt ? `<button data-open-capsule="${escapeHtml(c.id)}">Open letter</button>` : ''}
+      <button data-delete-capsule="${escapeHtml(c.id)}" aria-label="Delete ${escapeHtml(c.title)}">Delete</button></article>`;
+  }).join('');
+  openDialog(`<h2>Time Capsules</h2><p>Leave a note for a later writing day. It might be a promise, a question, or something you'd like to remember.</p>
+    <p class="muted">These notes are stored in your local save, not encrypted. Exporting your save includes them.</p>
+    <div class="capsule-form"><label for="capsule-title">Letter title</label><input id="capsule-title" maxlength="80" placeholder="For a rainy day">
+    <label for="capsule-note">Note to future you</label><textarea id="capsule-note" maxlength="5000" rows="4" placeholder="I hope you remember…"></textarea>
+    <label for="capsule-kind">Open after</label><select id="capsule-kind"><option value="date">A date</option><option value="words">More words written</option></select>
+    <label id="capsule-date-label" for="capsule-date">Date <input id="capsule-date" type="date" min="${localDay(tomorrow)}" value="${localDay(tomorrow)}"></label>
+    <label id="capsule-words-label" for="capsule-words" class="hidden">Additional words <input id="capsule-words" type="number" min="1" max="1000000" value="1000"></label>
+    <button id="seal-capsule" class="primary">Seal letter</button><p id="capsule-error" role="alert" class="muted"></p></div>
+    <h3>Letters ${letters.length ? `(${letters.length})` : ''}</h3>${entries || '<p class="muted">No letters yet.</p>'}`);
+  $('capsule-kind').onchange = () => {
+    const byWords = $('capsule-kind').value === 'words';
+    $('capsule-date-label').classList.toggle('hidden', byWords);
+    $('capsule-words-label').classList.toggle('hidden', !byWords);
+  };
+  $('seal-capsule').onclick = () => {
+    try {
+      const c = createCapsule({ title: $('capsule-title').value, note: $('capsule-note').value,
+        kind: $('capsule-kind').value, unlockDate: $('capsule-date').value, wordTarget: Number($('capsule-words').value) }, words);
+      save.capsules.push(c); persist(); showCapsules();
+      $('announcement').textContent = 'Letter sealed. It will wait here for you.';
+    } catch (err) { $('capsule-error').textContent = err.message; }
+  };
+  document.querySelectorAll('[data-open-capsule]').forEach(b => b.onclick = () => {
+    const i = save.capsules.findIndex(c => c.id === b.dataset.openCapsule);
+    if (i < 0) return;
+    const opened = openCapsule(save.capsules[i], save.stats.dailyWords);
+    if (!opened) return;
+    save.capsules[i] = opened; persist(); updateCapsuleStatus(); showCapsules();
+    $('announcement').textContent = `Your letter, ${opened.title}, is open.`;
+  });
+  document.querySelectorAll('[data-delete-capsule]').forEach(b => b.onclick = () => {
+    if (!confirm('Delete this letter permanently?')) return;
+    save.capsules = save.capsules.filter(c => c.id !== b.dataset.deleteCapsule);
+    persist(); updateCapsuleStatus(); showCapsules();
+  });
+}
+
+function updateCapsuleStatus(announce = false) {
+  const ready = pendingCount(save.capsules, save.stats.dailyWords);
+  $('menu-capsules').textContent = ready ? `Time Capsules · ${ready} ready` : 'Time Capsules';
+  if (announce && ready > lastReadyCount) $('announcement').textContent = 'A letter to your future self is ready to open.';
+  lastReadyCount = ready;
+}
+
+function showMoments() {
+  const unlocked = availableMoments(save);
+  openDialog(`<h2>Buddy Memories</h2><p class="muted">Small moments worth keeping. Say hello to your buddy for more.</p>
+    ${unlocked.map(m => `<div class="mail-item"><b>${m.title}</b><p>${save.seenMoments.includes(m.id) ? m.line : 'Not shared yet — say hello.'}</p></div>`).join('')}`);
+}
+
+function greetBuddy() {
+  const moment = nextMoment(save);
+  buddyLine = moment ? moment.line : pickLine('writing');
+  if (moment) {
+    save.seenMoments.push(moment.id);
+    persist();
+    $('announcement').textContent = `${save.settings.buddyName || 'Buddy'}: ${buddyLine}`;
+  }
+  lastKeystrokeAt = Date.now();
+  updateBuddy();
+}
+
+function applyTheme() {
+  document.documentElement.classList.toggle('high-contrast', !!save.settings.highContrast);
+}
+
 function showSettings() {
   openDialog(`<h2>Settings</h2>
     <p><label>Buddy name: <input id="set-name" value="${save.settings.buddyName || 'Bill'}" maxlength="20" /></label></p>
@@ -332,6 +458,8 @@ function showSettings() {
     <p><label><input type="checkbox" id="set-net" ${save.settings.netWordCount ? 'checked' : ''} /> Net word count: track final document words (deletions reduce progress). Off: keystroke-based progress never decreases.</label></p>
     <p><label><input type="checkbox" id="set-lt" ${save.settings.languageToolEnabled ? 'checked' : ''} /> LanguageTool grammar (free API, no key)</label></p>
     <p><label><input type="checkbox" id="set-dm" ${save.settings.datamuseEnabled ? 'checked' : ''} /> Datamuse synonyms (free API, no key)</label></p>
+    <p><label><input type="checkbox" id="set-contrast" ${save.settings.highContrast ? 'checked' : ''} /> High-contrast theme</label></p>
+    <p class="muted">Shortcuts: Ctrl/Cmd+K menu · Ctrl/Cmd+E editor · Ctrl/Cmd+G goals · Ctrl/Cmd+M buddy memories · Esc close dialog/menu.</p>
     <p><label><input type="checkbox" id="set-companion" ${save.settings.showCompanion ? 'checked' : ''} /> Show buddy window</label></p>
     <p><button id="set-export">💾 Export save + draft (JSON)</button> <button id="set-reset">🗑️ Reset save</button></p>
     <p class="muted">All built-in music is original procedural audio (no AI, no copyrighted songs). See CREDITS.md. Local rules always run offline; nothing is trained on your writing.</p>`);
@@ -340,6 +468,7 @@ function showSettings() {
   $('set-preset').onchange = e => { save.settings.buddyPreset = e.target.value; persist(); refresh(); };
   $('set-lt').addEventListener('change', () => { save.settings.languageToolEnabled = $('set-lt').checked; persist(); });
   $('set-dm').addEventListener('change', () => { save.settings.datamuseEnabled = $('set-dm').checked; persist(); });
+  $('set-contrast').onchange = e => { save.settings.highContrast = e.target.checked; applyTheme(); persist(); };
   $('set-companion').addEventListener('change', () => { save.settings.showCompanion = $('set-companion').checked; persist(); });
   $('set-export').addEventListener('click', doExport);
   $('set-reset').addEventListener('click', () => {
@@ -400,6 +529,7 @@ function publishProject(proj) {
   persist();
   closeDialog();
   confetti();
+  $('announcement').textContent = `Published ${proj.name}. Earned ${earned} dollars.`;
   openDialog(`<h2>Published!</h2><p style="text-align:center; font-size:20px;"><b>${proj.name}</b> earned <b>$${earned.toLocaleString()}</b>!</p>${mail ? '<p style="text-align:center; font-style:italic;">📬 You’ve got mail! (Inbox)</p>' : '<p style="text-align:center; font-style:italic;">Start a new project from the menu!</p>'}<div style="text-align:center;"><button class="primary" id="btn-ok">OK</button></div>`);
   $('btn-ok').addEventListener('click', closeDialog);
   refresh();
@@ -530,6 +660,8 @@ function refresh(forceCheck = false) {
     $('wc-words').textContent = p.words.toLocaleString();
     $('wc-goal').textContent = p.goal.toLocaleString();
     $('progress-fill').style.width = p.pct + '%';
+    $('project-progress').setAttribute('aria-valuenow', String(p.pct));
+    $('project-progress').setAttribute('aria-valuetext', `${p.words} of ${p.goal} words`);
     $('progress-label').textContent = `${proj.icon} ${proj.name}: ${p.words.toLocaleString()} / ${p.goal.toLocaleString()} words (${p.pct}%) — ${p.remaining.toLocaleString()} to go. Publish reward: ~$${rewardFor(proj, save.upgrades.writingQuality || 1).toLocaleString()}`;
     $('proj-title').textContent = `${proj.icon} ${proj.name} — ${proj.genre} · ${proj.demographic}`;
     if (p.isComplete) { manuscriptComplete(); return; }
@@ -537,6 +669,8 @@ function refresh(forceCheck = false) {
     $('wc-words').textContent = save.outOfStory ? countWords(editor.value).toLocaleString() : '0';
     $('wc-goal').textContent = '0';
     $('progress-fill').style.width = '0%';
+    $('project-progress').setAttribute('aria-valuenow', '0');
+    $('project-progress').setAttribute('aria-valuetext', 'No active project');
     $('progress-label').textContent = save.outOfStory ? 'Free writing — every word counts toward your personal goals.' : 'No active project — open the menu (☰) and start a new project.';
     $('proj-title').textContent = '';
   }
@@ -561,6 +695,7 @@ function refresh(forceCheck = false) {
     list.querySelectorAll('[data-fix]').forEach((b) => b.addEventListener('click', () => setDraft(applyFix(editor.value, issues[+b.dataset.fix]))));
   }
 
+  updateCapsuleStatus(true);
   renderFurniture();
   renderRest();
   updateBuddy();
@@ -860,11 +995,7 @@ function drawBuddy() {
 }
 
 // ---------- footer / misc ----------
-$('btn-buddy-poke').addEventListener('click', () => {
-  buddyLine = pickLine('writing');
-  lastKeystrokeAt = Date.now();
-  updateBuddy();
-});
+$('btn-buddy-poke').addEventListener('click', greetBuddy);
 $('buddy-name').addEventListener('change', () => {
   save.settings.buddyName = $('buddy-name').value.trim() || 'Bill';
   persist(); updateBuddy();
@@ -907,6 +1038,7 @@ setInterval(() => {
       } catch {}
     } else if (justChanged === 'rest-done') {
       buddyLine = 'Rest is over! I’m back at the desk. Tap tap… are you coming?';
+      $('announcement').textContent = buddyLine;
     }
     persist();
   }
@@ -916,6 +1048,8 @@ setInterval(() => {
 
 // ---------- boot ----------
 await loadRemote();
+lastReadyCount = pendingCount(save.capsules, save.stats.dailyWords);
+applyTheme();
 initMusic();
 refresh();
 if (save.activeProject && save.activeProject.status === 'active') {
