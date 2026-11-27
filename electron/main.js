@@ -10,6 +10,13 @@ const { writeSave, readSave } = require('./save-store.cjs');
 const { spawn } = require('child_process');
 const { autoUpdater } = require('electron-updater');
 
+// CI smoke test only: isolate its save from the runner's actual user profile.
+if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
+  const isolated = path.resolve(process.env.LITTLEWRITER_SMOKE_USER_DATA);
+  fs.mkdirSync(isolated, { recursive: true });
+  app.setPath('userData', isolated);
+}
+
 let editorWin = null;
 let buddyWin = null;
 let tray = null;

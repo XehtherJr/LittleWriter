@@ -4,14 +4,16 @@ $ErrorActionPreference = 'Stop'
 $exe = Join-Path (Get-Location) 'dist/win-unpacked/LittleWriter.exe'
 if (-not (Test-Path $exe)) { throw "Missing unpacked Windows app: $exe" }
 $root = Join-Path $env:RUNNER_TEMP ('littlewriter-smoke-' + [guid]::NewGuid().ToString('N'))
-$saveDir = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'LittleWriter'
+$saveDir = Join-Path $root 'isolated-save'
 New-Item -Path $saveDir -ItemType Directory -Force | Out-Null
 $savePath = Join-Path $saveDir 'littlewriter-save.json'
 [System.IO.File]::WriteAllText($savePath, '{"version":4,"settings":{"globalCounting":true}}', (New-Object System.Text.UTF8Encoding($false)))
-if (Test-Path $savePath) { throw 'Unexpected preexisting CI runner save. Refusing to overwrite it.' }
 $proc = $null
+$oldSmokeDir = $env:LITTLEWRITER_SMOKE_USER_DATA
 try {
+  $env:LITTLEWRITER_SMOKE_USER_DATA = $saveDir
   $proc = Start-Process -FilePath $exe -ArgumentList '--disable-gpu' -PassThru -RedirectStandardOutput (Join-Path $root 'stdout.txt') -RedirectStandardError (Join-Path $root 'stderr.txt')
+  $env:LITTLEWRITER_SMOKE_USER_DATA = $oldSmokeDir
   Start-Sleep -Seconds 12 # first Electron launch + PowerShell Add-Type compilation
   if ($proc.HasExited) { throw 'The packaged app exited before receiving typing.' }
   Add-Type -TypeDefinition @'
@@ -42,10 +44,10 @@ public static class SmokeKey {
   if (-not $state.settings.globalCounting) { throw 'Counter preference changed unexpectedly.' }
   Write-Output "Packaged Electron app saved $($state.stats.totalKeystrokes) external presses."
 } finally {
+  $env:LITTLEWRITER_SMOKE_USER_DATA = $oldSmokeDir
   if ($proc) {
     Get-CimInstance Win32_Process | Where-Object { $_.ParentProcessId -eq $proc.Id -and $_.Name -like '*powershell*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
   }
-  Remove-Item -Path $savePath -Force -ErrorAction SilentlyContinue
   Remove-Item -Path $root -Recurse -Force -ErrorAction SilentlyContinue
 }
