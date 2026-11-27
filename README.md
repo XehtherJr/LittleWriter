@@ -1,4 +1,4 @@
-# ✍️ LittleWriter
+# ✍️ Little Writer
 
 A cozy **Windows desktop writing companion** in a retro, Undertale-inspired style
 (sage-green panels, dark-brown serif, pixel-art buddy). You type — your little
@@ -9,8 +9,7 @@ the page.
 
 > Inspired by **Little Writer Desktop Companion**
 > ([Steam](https://store.steampowered.com/app/4672770/Little_Writer_Desktop_Companion/)).
-> Same premise, mechanics, and motivating loop — but a Windows app with real writing
-> help, procedural focus music, and a rest timer. See [CREDITS.md](CREDITS.md).
+ See [CREDITS.md](CREDITS.md).
 
 ---
 
@@ -20,9 +19,8 @@ the page.
 
 - **Installer:** [`LittleWriter-Setup-0.3.0.exe`](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.3.0.exe)
   — NSIS installer (Windows 10/11, 64-bit). Creates desktop + Start Menu shortcuts.
-  Just double-click and follow the prompts. Uninstall from Windows Settings.
 
-> No account, no subscription, no payment — ever. Works offline (free APIs are optional).
+> Works offline (free APIs are optional).
 
 ### Run without installing (browser preview)
 Open `index.html` in any modern browser. The full editor + writing help + music +
@@ -31,29 +29,32 @@ rest timer work in the browser; the floating buddy window is an Electron feature
 
 ---
 
-## ✨ Features
+## Features
 
-### 🎯 Body doubling, leveled up (no AI)
-Your buddy is ambitious but undisciplined — just like you on a Tuesday. They type
-along, get sleepy when you stop, celebrate when you finish. But unlike a passive
-companion, LittleWriter **actually helps you write** — with **zero AI, zero training
-data, zero payment**:
+### 🎯 Body Doubling
+Your buddy is ambitious but undisciplined. They type along, get sleepy when you stop,
+celebrate when you finish. But unlike a passive companion, LittleWriter **actually 
+helps you write**:
 
 - **Grammar fixes** — deterministic rules: repeated words, a/an, double spaces,
   space-before-punctuation, capitalization, its/it's + your/you're + their/there/they're
   hints, basic subject-verb (he go → he goes). One-click “Fix grammar” applies safe fixes.
+  
 - **Vibe profile** — sentence length, formality (formal ↔ casual), pace, first-person
   ratio, passive voice, filler words, readability (Flesch ease + grade), lexical diversity.
+  
 - **Reword to fit the vibe** — select a sentence → reword toward *formal / casual /
   shorter / vivid* using a curated local thesaurus (220+ words). Word-level swap tool too.
-- **Serendipitous clarity ideas** — long-sentence splits, filler cuts, passive→active
+  
+- **Nudges in the write direction (see what I did there?)** — long-sentence splits, filler cuts, passive→active
   nudges, repeated-phrase detection, readability boosts. A few at a time, never nagging.
+  
 - **Optional free APIs** (all free, no key, no payment, offline fallback):
   LanguageTool grammar check, Datamuse live synonyms, DictionaryAPI definitions.
   Local rules always run first; nothing is trained on your writing.
 
 ### 🔁 Productivity ↔ reward loop (same game theory as the original)
-1. **Pick a project** — casual (Daily Journal 150w, Hobby Note 200w, Email 100w,
+1. **Pick a project** — casual (e.g. Daily Journal 150w, Email 100w,
    Story Snippet 300w, Work Report 400w, School Essay 500w, Blog Post 600w, Custom)
    plus book-scale (Short Story 3,000w → Novella 25,000w → Novel 80,000w →
    Duology → Trilogy → Series 1M), gated by Scope Handling. Name it, pick a
