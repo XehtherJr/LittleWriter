@@ -140,6 +140,10 @@ function createEditor() {
       backgroundThrottling: false,
     },
   });
+  if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
+    editorWin.webContents.on('console-message', (_event, _level, message) => console.error('Renderer console: ' + message.slice(0, 300)));
+    editorWin.webContents.on('did-fail-load', (_event, code, description) => console.error('Renderer load failed: ' + code + ' ' + description));
+  }
   editorWin.loadFile(path.join(__dirname, '..', 'index.html'));
   editorWin.once('ready-to-show', () => { if (!fs.existsSync(SAVE_FILE())) editorWin.show(); });
   editorWin.on('close', event => { if (!quitting) {event.preventDefault();editorWin.hide();} });

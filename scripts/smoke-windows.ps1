@@ -39,7 +39,9 @@ public static class SmokeKey {
   if (-not $observed) {
     $children = (Get-CimInstance Win32_Process | Where-Object { $_.ParentProcessId -eq $proc.Id } | Select-Object -ExpandProperty Name) -join ','
     $errText = Get-Content (Join-Path $root 'stderr.txt') -Raw -ErrorAction SilentlyContinue
-    throw "No external typing persisted. Save directory: $saveDir; Files: $((Get-ChildItem $saveDir -Name) -join ','); Children: $children; stderr: $errText; Save: $(Get-Content $savePath -Raw)"
+    $saveText = Get-Content $savePath -Raw -ErrorAction SilentlyContinue
+    $saved = try { $saveText | ConvertFrom-Json } catch { $null }
+    throw "No external typing persisted. Preference=$($saved.settings.globalCounting), keys=$($saved.stats.totalKeystrokes), saveBytes=$($saveText.Length); children=$children; stderr tail=$($errText.Substring([Math]::Max(0, $errText.Length - 800)))"
   }
   if (-not $state.settings.globalCounting) { throw 'Counter preference changed unexpectedly.' }
   Write-Output "Packaged Electron app saved $($state.stats.totalKeystrokes) external presses."
