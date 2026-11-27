@@ -16,10 +16,9 @@ who needs a gentle body double to get words on the page.
 
 **Latest release:** https://github.com/XehtherJr/LittleWriter/releases/latest
 
-- **Installer (recommended):** [`LittleWriter-Setup-0.1.0.exe`](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.1.0.exe)
-  — NSIS installer, desktop + Start Menu shortcuts.
-- **Portable:** [`LittleWriter-Setup-0.1.0.exe` (portable target)](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.1.0.exe)
-  — same file, choose “portable” during install, or run from `dist/` after a local build.
+- **Installer:** [`LittleWriter-Setup-0.1.1.exe`](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.1.1.exe)
+  — NSIS installer (Windows 10/11, 64-bit). Creates desktop + Start Menu shortcuts.
+  Just double-click and follow the prompts. Uninstall from Windows Settings.
 
 > No account, no subscription, no payment — ever. Works offline (free APIs are optional).
 
@@ -129,7 +128,7 @@ Manual checklist (5 minutes):
 npm ci
 npm test          # 58 domain-logic tests
 npm start         # run in dev (Electron)
-npm run dist:win  # build NSIS installer + portable into dist/
+npm run dist:win  # build NSIS installer into dist/
 ```
 
 Or push a `v*` tag — GitHub Actions (`.github/workflows/build-windows.yml`) tests,
