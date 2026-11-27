@@ -22,13 +22,14 @@ test('deserialize bad JSON returns defaults', () => {
   assert.equal(s.outfit, 'hoodie');
 });
 
-test('migrate v1 (skills) → v2 (upgrades)', () => {
+test('migrate v1 (skills) → v4 (upgrades and automatic counting)', () => {
   const v1 = { version: 1, coins: 50, skills: { focus: { level: 3, xp: 10 } }, stats: { totalWords: 100 } };
   const m = migrate(v1);
   assert.equal(m.coins, 50);
   assert.equal(m.stats.totalWords, 100);
   assert.deepEqual(m.upgrades, { typingSpeed: 1, writingQuality: 1, scopeHandling: 1 });
-  assert.equal(m.version, 3);
+  assert.equal(m.version, 4);
+  assert.equal(m.settings.globalCounting, true);
 });
 
 test('recordWriteDay builds streaks', () => {
@@ -42,4 +43,12 @@ test('recordWriteDay builds streaks', () => {
   stats = recordWriteDay(stats, new Date('2026-01-05T12:00:00Z'));
   assert.equal(stats.currentStreak, 1);
   assert.equal(stats.bestStreak, 2);
+});
+
+test('new saves count automatically; v4 opt-out survives migration', () => {
+  assert.equal(defaultSave().settings.globalCounting, true);
+  const saved = defaultSave();
+  saved.settings.globalCounting = false;
+  assert.equal(deserialize(serialize(saved)).settings.globalCounting, false);
+  assert.equal(migrate({ version: 3, settings: { globalCounting: false } }).settings.globalCounting, true);
 });

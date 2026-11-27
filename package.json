@@ -1,6 +1,6 @@
 {
   "name": "littlewriter",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "LittleWriter — a cozy desktop writing companion. Type, and your little buddy writes too. Rule-based writing help (no AI), procedural focus music, rest timer, and a productivity-reward loop for casual writers.",
   "main": "electron/main.js",
   "author": "LittleWriter contributors",

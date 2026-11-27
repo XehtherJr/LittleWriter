@@ -2,13 +2,13 @@
 
 Writing is easier with company. LittleWriter puts a small, rather restless companion beside your draft: they type when you do, wander around on breaks, and occasionally need a coffee. Finish a project to earn money for new outfits and things for the room, or skip the game and set a writing goal of your own.
 
-It's a Windows desktop app with a built-in editor, simple writing suggestions, a break timer, and a choice of background sounds. The writing tools use rules and optional free services, not AI. Your drafts are saved locally. On Windows, you can opt in to counting keystrokes while writing in other apps; it counts presses, not what you type, and estimates words rather than reading those documents. You can also seal a private note to open on a future date or after a writing milestone.
+It's a Windows desktop app with a built-in editor, simple writing suggestions, a break timer, and a choice of background sounds. The writing tools use rules and optional free services, not AI. Your drafts are saved locally. On Windows, the buddy counts writing across apps automatically. You can turn background counting off in Settings. It counts presses, not what you type, and estimates words rather than reading other documents. You can also seal a private note to open on a future date or after a writing milestone.
 
 LittleWriter is inspired by [Little Writer Desktop Companion](https://store.steampowered.com/app/4672770/Little_Writer_Desktop_Companion/), but is an independent project. See [CREDITS.md](CREDITS.md) for acknowledgements and music notes.
 
 ## Download
 
-[**Download LittleWriter for Windows**](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.4.0.exe) · [View all releases](https://github.com/XehtherJr/LittleWriter/releases)
+[**Download LittleWriter for Windows**](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.4.1.exe) · [View all releases](https://github.com/XehtherJr/LittleWriter/releases)
 
 The installer is for 64-bit Windows. No account or subscription is required.
 

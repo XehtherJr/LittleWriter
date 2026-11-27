@@ -5,7 +5,7 @@
  */
 
 export const SAVE_KEY = 'littlewriter-save-v1';
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export function defaultSave() {
   return {
@@ -51,7 +51,7 @@ export function defaultSave() {
     restTimer: { phase: 'idle', workMinutes: 25, restMinutes: 5, phaseStartedAt: null, phaseEndsAt: null, restsTaken: 0, overdueSince: null },
     music: { track: 'coffee-shop', volume: 0.5, muted: false },
     writingMonth: { enabled: false, monthlyGoal: 50000, monthKey: null },
-    settings: { buddyName: 'Bill', buddyPreset: 'writer', netWordCount: true, languageToolEnabled: false, datamuseEnabled: true, showCompanion: true, alwaysOnTop: true, highContrast: false, globalCounting: false },
+    settings: { buddyName: 'Bill', buddyPreset: 'writer', netWordCount: true, languageToolEnabled: false, datamuseEnabled: true, showCompanion: true, alwaysOnTop: true, highContrast: false, globalCounting: true },
     freeDraft: '', // out-of-story draft
     drafts: {}, // projectId -> text
     updatedAt: new Date().toISOString(),
@@ -74,6 +74,9 @@ export function migrate(save) {
   if (!merged.stats.dailyWords) merged.stats.dailyWords = {};
   if (!merged.stats.externalChars) merged.stats.externalChars = {};
   if (!merged.writingMonth) merged.writingMonth = { ...d.writingMonth };
+  // v4: background counting is part of the default Windows companion behavior.
+  // Preserve an explicit opt-out made in v4 or later. Legacy false was the old default.
+  if ((save.version || 0) < 4) merged.settings.globalCounting = true;
   merged.version = SCHEMA_VERSION;
   return merged;
 }

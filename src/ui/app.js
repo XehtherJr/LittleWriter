@@ -40,7 +40,7 @@ let animFrame = 0;
 let idleBehavior = null, idleEndsAt = 0, nextIdleAt = Date.now() + nextBehaviorDelayMs();
 let previousEditorWords = 0;
 let previousFocus = null;
-let globalCounterMessage = 'System-wide counting is off.';
+let globalCounterMessage = 'Starting background counting…';
 let lastReadyCount = 0;
 let pendingProject = null; // { templateId, name, genre, demographic, customGoalWords }
 
@@ -460,8 +460,8 @@ function showSettings() {
   openDialog(`<h2>Settings</h2>
     <p><label>Buddy name: <input id="set-name" value="${save.settings.buddyName || 'Bill'}" maxlength="20" /></label></p>
     <p><label>Buddy character: <select id="set-preset">${BUDDY_PRESETS.map(p => `<option value="${p.id}" ${save.settings.buddyPreset === p.id ? 'selected' : ''}>${p.icon} ${p.name} — ${p.blurb}</option>`).join('')}</select></label></p>
-    <div class="global-count-setting"><label><input type="checkbox" id="set-global" ${save.settings.globalCounting ? 'checked' : ''} ${window.littlewriter?.platform !== 'win32' ? 'disabled' : ''} /> Count typing in other apps (Windows)</label>
-    <p class="muted">Optional. Counts printable presses and Backspace/Delete, not which keys you pressed, your text, or the app you're in. It cannot read another document's actual word count or reliably detect pasted/selected/deleted text. Words outside LittleWriter are estimates. Pause it here anytime; closing LittleWriter stops it. Not available in the browser.</p>
+    <div class="global-count-setting"><label><input type="checkbox" id="set-global" ${save.settings.globalCounting && window.littlewriter?.platform === 'win32' ? 'checked' : ''} ${window.littlewriter?.platform !== 'win32' ? 'disabled' : ''} /> Count typing in other apps (Windows, on by default)</label>
+    <p class="muted">Runs automatically on Windows; turn it off here whenever you like. Counts printable presses and Backspace/Delete, not which keys you pressed, your text, or the app you're in. It cannot read another document's actual word count or reliably detect pasted/selected/deleted text. Words outside LittleWriter are estimates. Closing LittleWriter stops it. Not available in the browser.</p>
     <p id="global-count-status" role="status">${escapeHtml(globalCounterMessage)}</p></div>
     <p><label><input type="checkbox" id="set-net" ${save.settings.netWordCount ? 'checked' : ''} /> Net word count: accurate for this editor; outside apps use an estimated count based on key presses. Off: progress never decreases.</label></p>
     <p><label><input type="checkbox" id="set-lt" ${save.settings.languageToolEnabled ? 'checked' : ''} /> LanguageTool grammar (free API, no key)</label></p>
@@ -492,6 +492,11 @@ function showSettings() {
     if (!confirm('Reset ALL progress? This cannot be undone.')) return;
     if (window.littlewriter?.setGlobalCounter) await window.littlewriter.setGlobalCounter(false);
     save = defaultSave();
+    if (window.littlewriter?.platform === 'win32') {
+      const result = await window.littlewriter.setGlobalCounter(true);
+      save.settings.globalCounting = !!result?.ok;
+      globalCounterMessage = result?.message || 'Background counting unavailable.';
+    }
     persist();
     closeDialog();
     refresh();
@@ -714,9 +719,9 @@ function refresh(forceCheck = false) {
   }
 
   updateCapsuleStatus(true);
-  $('external-status').textContent = save.settings.globalCounting
-    ? `Other apps: ~${Math.floor((save.stats.externalChars?.[new Date().toISOString().slice(0, 10)] || 0) / 5).toLocaleString()} words today (estimated)`
-    : 'Other-app counting is off · enable it in Settings (Windows)';
+  $('external-status').textContent = save.settings.globalCounting && window.littlewriter?.platform === 'win32'
+    ? `Background writing: ~${Math.floor((save.stats.externalChars?.[new Date().toISOString().slice(0, 10)] || 0) / 5).toLocaleString()} words today (estimated) · Settings`
+    : window.littlewriter?.platform === 'win32' ? 'Background counting off · Settings' : 'Background counting available in Windows app';
   renderFurniture();
   renderRest();
   updateBuddy();
@@ -1087,7 +1092,7 @@ if (window.littlewriter?.onGlobalCount) {
     if ($('global-count-status')) $('global-count-status').textContent = message;
     persist(); refresh();
   });
-  if (save.settings.globalCounting) {
+  if (window.littlewriter.platform === 'win32' && save.settings.globalCounting) {
     const result = await window.littlewriter.setGlobalCounter(true);
     if (!result?.ok) save.settings.globalCounting = false;
     globalCounterMessage = result?.message || 'System-wide counting is unavailable.';
