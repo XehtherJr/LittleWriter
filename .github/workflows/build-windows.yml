@@ -49,7 +49,6 @@ jobs:
       - name: Smoke-test packaged Electron background count
         shell: powershell
         timeout-minutes: 3
-        continue-on-error: true # First run establishes whether hosted runner permits full GUI Electron
         run: |
           try { ./scripts/smoke-windows.ps1 }
           catch { Write-Output "::error title=Packaged Electron smoke test::$($_.Exception.Message)"; exit 1 }
