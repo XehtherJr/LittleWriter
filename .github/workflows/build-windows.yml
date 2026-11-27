@@ -46,6 +46,11 @@ jobs:
         run: |
           if (-not (Test-Path 'dist/win-unpacked/resources/global-keys.ps1')) { throw 'Counter helper missing from packaged app' }
           if (-not (Test-Path 'dist/latest.yml')) { throw 'Update manifest missing' }
+      - name: Smoke-test packaged Electron background count
+        shell: powershell
+        timeout-minutes: 3
+        continue-on-error: true # First run establishes whether hosted runner permits full GUI Electron
+        run: ./scripts/smoke-windows.ps1
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
