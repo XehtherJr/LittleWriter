@@ -98,6 +98,7 @@ function createEditor() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      backgroundThrottling: false,
     },
   });
   editorWin.loadFile(path.join(__dirname, '..', 'index.html'));
