@@ -8,7 +8,7 @@ Inspired by [Little Writer Desktop Companion](https://store.steampowered.com/app
 
 ## Download
 
-[**Download for Windows**](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.5.0.exe) · [All releases](https://github.com/XehtherJr/LittleWriter/releases)
+[**Download for Windows**](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.5.1.exe) · [All releases](https://github.com/XehtherJr/LittleWriter/releases)
 
 Install once. Later versions are checked in the background; when one is ready, restart from Settings or the tray menu to install it. No account required. Only the Windows NSIS installer supports in-app updates.
 

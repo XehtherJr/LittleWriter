@@ -6,6 +6,7 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { writeSave, readSave } = require('./save-store.cjs');
 const { spawn } = require('child_process');
 const { autoUpdater } = require('electron-updater');
 
@@ -160,19 +161,14 @@ function toggleBuddy() {
   createTray(); // refresh menu label
 }
 
-ipcMain.handle('save', (_e, data) => {
-  try {
-    fs.mkdirSync(path.dirname(SAVE_FILE()), { recursive: true });
-    fs.writeFileSync(SAVE_FILE(), JSON.stringify(data, null, 2), 'utf8');
-    return true;
-  } catch { return false; }
+ipcMain.handle('save', (event, data) => {
+  if (!editorWin || event.sender !== editorWin.webContents) return false;
+  return writeSave(SAVE_FILE(), data);
 });
 
-ipcMain.handle('load', () => {
-  try {
-    if (!fs.existsSync(SAVE_FILE())) return null;
-    return JSON.parse(fs.readFileSync(SAVE_FILE(), 'utf8'));
-  } catch { return null; }
+ipcMain.handle('load', event => {
+  if (!editorWin || event.sender !== editorWin.webContents) return null;
+  return readSave(SAVE_FILE());
 });
 
 ipcMain.on('companion-state', (_e, payload) => {
