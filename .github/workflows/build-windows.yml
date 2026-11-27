@@ -50,7 +50,9 @@ jobs:
         shell: powershell
         timeout-minutes: 3
         continue-on-error: true # First run establishes whether hosted runner permits full GUI Electron
-        run: ./scripts/smoke-windows.ps1
+        run: |
+          try { ./scripts/smoke-windows.ps1 }
+          catch { Write-Output "::error title=Packaged Electron smoke test::$($_.Exception.Message)"; exit 1 }
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
