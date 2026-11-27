@@ -203,6 +203,8 @@ function toggleBuddy() {
   createTray(); // refresh menu label
 }
 
+ipcMain.on('app-version', event => { event.returnValue = app.getVersion(); });
+
 ipcMain.handle('save', (event, data) => {
   if (!editorWin || event.sender !== editorWin.webContents) return false;
   return writeSave(SAVE_FILE(), data);

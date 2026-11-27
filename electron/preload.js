@@ -5,7 +5,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('littlewriter', {
   platform: process.platform,
-  version: require('../package.json').version,
+  version: ipcRenderer.sendSync('app-version'),
   openEditor: () => ipcRenderer.send('open-editor'),
   checkUpdates: () => ipcRenderer.invoke('check-updates'),
   onUpdateStatus: cb => ipcRenderer.on('update-status', (_event, state) => cb(state)),
