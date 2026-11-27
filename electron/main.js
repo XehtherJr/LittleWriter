@@ -7,11 +7,35 @@ const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage } = require('electr
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
+const { autoUpdater } = require('electron-updater');
 
 let editorWin = null;
 let buddyWin = null;
 let tray = null;
 let buddyVisible = true;
+let quitting = false;
+let latestCompanion = null;
+let updateReady = false;
+let updateNote = { state: 'idle', message: '' };
+function reportUpdate(state, message) {
+  updateNote = {state,message};
+  if (editorWin && !editorWin.isDestroyed()) editorWin.webContents.send('update-status', updateNote);
+  if (state === 'downloaded') createTray();
+}
+function openEditor() { if(editorWin && !editorWin.isDestroyed()) { editorWin.show(); editorWin.focus(); } }
+function configureUpdates() {
+  if (!app.isPackaged) return;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = false;
+  autoUpdater.on('checking-for-update', () => reportUpdate('checking','Checking for updates…'));
+  autoUpdater.on('update-available', info => reportUpdate('downloading', `Downloading v${info.version}…`));
+  autoUpdater.on('update-not-available', () => reportUpdate('current','You are up to date.'));
+  autoUpdater.on('download-progress', progress => reportUpdate('downloading', `Downloading update · ${Math.round(progress.percent)}%`));
+  autoUpdater.on('update-downloaded', info => {updateReady=true;reportUpdate('downloaded',`v${info.version} is ready to install.`);});
+  autoUpdater.on('error', error => reportUpdate('error',`Update check failed: ${error.message}`));
+  setTimeout(() => autoUpdater.checkForUpdates().catch(()=>{}), 10000);
+  setInterval(() => autoUpdater.checkForUpdates().catch(()=>{}), 6*60*60*1000);
+}
 let globalCounter = null;
 let counterBuffer = '';
 let counterRequested = false;
@@ -28,7 +52,9 @@ function startCounter() {
   if (globalCounter) return { ok: true, message: 'Counting keys outside LittleWriter.' };
   counterRequested = true;
   try {
-    const proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'global-keys.ps1')], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const helperPath = app.isPackaged ? path.join(process.resourcesPath, 'global-keys.ps1') : path.join(__dirname, 'global-keys.ps1');
+    if (!fs.existsSync(helperPath)) return { ok: false, message: 'Background counter helper is missing. Reinstall or update LittleWriter.' };
+    const proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', helperPath], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     globalCounter = proc;
     proc.stdout.setEncoding('utf8');
     proc.stdout.on('data', chunk => {
@@ -61,12 +87,13 @@ const SAVE_FILE = () => path.join(app.getPath('userData'), 'littlewriter-save.js
 
 function createEditor() {
   editorWin = new BrowserWindow({
-    width: 1240,
-    height: 840,
-    minWidth: 900,
-    minHeight: 600,
+    width: 1040,
+    height: 680,
+    minWidth: 760,
+    minHeight: 550,
+    show: false,
     title: 'LittleWriter',
-    backgroundColor: '#1a1d24',
+    backgroundColor: '#d5c9b2',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -74,13 +101,15 @@ function createEditor() {
     },
   });
   editorWin.loadFile(path.join(__dirname, '..', 'index.html'));
+  editorWin.once('ready-to-show', () => { if (!fs.existsSync(SAVE_FILE())) editorWin.show(); });
+  editorWin.on('close', event => { if (!quitting) {event.preventDefault();editorWin.hide();} });
   editorWin.on('closed', () => { editorWin = null; });
 }
 
 function createBuddy() {
   buddyWin = new BrowserWindow({
-    width: 360,
-    height: 440,
+    width: 340,
+    height: 268,
     transparent: true,
     frame: false,
     alwaysOnTop: true,
@@ -94,13 +123,14 @@ function createBuddy() {
     },
   });
   buddyWin.loadFile(path.join(__dirname, '..', 'companion.html'));
+  buddyWin.webContents.on('did-finish-load', () => { if(latestCompanion) buddyWin?.webContents.send('companion-state',latestCompanion); });
   buddyWin.setAlwaysOnTop(true, 'floating');
   buddyWin.setVisibleOnAllWorkspaces(true);
   // Position bottom-right by default
   const { screen } = require('electron');
   const display = screen.getPrimaryDisplay();
   const { width, height } = display.workAreaSize;
-  buddyWin.setPosition(width - 380, height - 460);
+  buddyWin.setPosition(width - 360, height - 288);
   buddyWin.on('closed', () => { buddyWin = null; });
 }
 
@@ -108,16 +138,18 @@ function createTray() {
   const icon = nativeImage.createFromDataURL(
     'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><text y="26" font-size="26">✍️</text></svg>').toString('base64')
   );
+  if (tray) { tray.destroy(); tray = null; }
   tray = new Tray(icon);
   tray.setToolTip('LittleWriter');
   const menu = Menu.buildFromTemplate([
-    { label: 'Show editor', click: () => { if (editorWin) { editorWin.show(); editorWin.focus(); } } },
+    { label: 'Open LittleWriter', click: openEditor },
+    ...(updateReady ? [{label:'Restart to update',click:installUpdate}] : []),
     { label: buddyVisible ? 'Hide buddy' : 'Show buddy', click: () => toggleBuddy() },
     { type: 'separator' },
     { label: 'Quit', click: () => app.quit() },
   ]);
   tray.setContextMenu(menu);
-  tray.on('click', () => { if (editorWin) { editorWin.show(); editorWin.focus(); } });
+  tray.on('click', openEditor);
 }
 
 function toggleBuddy() {
@@ -143,6 +175,7 @@ ipcMain.handle('load', () => {
 });
 
 ipcMain.on('companion-state', (_e, payload) => {
+  latestCompanion = payload;
   if (buddyWin && !buddyWin.isDestroyed()) buddyWin.webContents.send('companion-state', payload);
 });
 
@@ -151,6 +184,14 @@ ipcMain.handle('global-counter', (event, enabled) => {
   if (!enabled) { stopCounter(); return { ok: true, message: 'System-wide counting off.' }; }
   return startCounter();
 });
+ipcMain.on('open-editor', openEditor);
+ipcMain.handle('check-updates', async () => {
+  if (!app.isPackaged) return {message:'Update checks work in the installed app.'};
+  try { await autoUpdater.checkForUpdates(); return {message:updateNote.message}; }
+  catch(error) { return {message:`Update check unavailable: ${error.message}`}; }
+});
+function installUpdate() { if(updateReady) {quitting=true;stopCounter();autoUpdater.quitAndInstall(false,true);} }
+ipcMain.on('install-update', installUpdate);
 ipcMain.on('toggle-companion', () => toggleBuddy());
 ipcMain.on('hide-companion', () => { if (buddyWin) buddyWin.hide(); buddyVisible = false; });
 ipcMain.on('minimize', (e) => {
@@ -171,17 +212,18 @@ if (!gotLock) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (editorWin) { editorWin.show(); editorWin.focus(); }
+    openEditor();
   });
   app.whenReady().then(() => {
     createEditor();
     createBuddy();
     createTray();
+    configureUpdates();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) { createEditor(); createBuddy(); }
     });
   });
-  app.on('before-quit', stopCounter);
+  app.on('before-quit', () => {quitting=true;stopCounter();});
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
   });
