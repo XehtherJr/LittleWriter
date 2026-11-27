@@ -8,7 +8,7 @@ LittleWriter is inspired by [Little Writer Desktop Companion](https://store.stea
 
 ## Download
 
-[**Download LittleWriter for Windows**](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.3.0.exe) · [View all releases](https://github.com/XehtherJr/LittleWriter/releases)
+[**Download LittleWriter for Windows**](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.4.0.exe) · [View all releases](https://github.com/XehtherJr/LittleWriter/releases)
 
 The installer is for 64-bit Windows. No account or subscription is required.
 
