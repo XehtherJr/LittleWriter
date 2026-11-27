@@ -2,7 +2,7 @@
 
 Writing is easier with company. LittleWriter puts a small, rather restless companion beside your draft: they type when you do, wander around on breaks, and occasionally need a coffee. Finish a project to earn money for new outfits and things for the room, or skip the game and set a writing goal of your own.
 
-It's a Windows desktop app with a built-in editor, simple writing suggestions, a break timer, and a choice of background sounds. The writing tools use rules and optional free services, not AI. Your drafts are saved locally.
+It's a Windows desktop app with a built-in editor, simple writing suggestions, a break timer, and a choice of background sounds. The writing tools use rules and optional free services, not AI. Your drafts are saved locally. You can also seal a private note to open on a future date or after a writing milestone.
 
 LittleWriter is inspired by [Little Writer Desktop Companion](https://store.steampowered.com/app/4672770/Little_Writer_Desktop_Companion/), but is an independent project. See [CREDITS.md](CREDITS.md) for acknowledgements and music notes.
 

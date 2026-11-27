@@ -12,6 +12,7 @@ import { goalsByCategory, completedCount, GOALS, createPersonalGoal, personalGoa
 import { maybeGenerateMail, unreadCount } from '../core/mail.js';
 import { startWork, startRest, stopTimer, tick, remainingMs, overdueMs, formatCountdown, restActivityFor } from '../core/restTimer.js';
 import { decideBuddyState, pickLine, statsNudge, impatientLevel, pickIdleBehavior, nextBehaviorDelayMs } from '../core/buddy.js';
+import { createCapsule, openCapsule, pendingCount, isReady, lifetimeWords, localDay } from '../core/timeCapsule.js';
 import { availableMoments, nextMoment } from '../core/interactions.js';
 import { writingMonthProgress } from '../core/writingMonth.js';
 import { TRACKS, createAudioContext, buildTrack } from '../core/music.js';
@@ -38,6 +39,7 @@ let animFrame = 0;
 let idleBehavior = null, idleEndsAt = 0, nextIdleAt = Date.now() + nextBehaviorDelayMs();
 let previousEditorWords = 0;
 let previousFocus = null;
+let lastReadyCount = 0;
 let pendingProject = null; // { templateId, name, genre, demographic, customGoalWords }
 
 // ---------- persistence ----------
@@ -142,6 +144,7 @@ document.querySelectorAll('#menu-overlay button').forEach((btn) => {
     else if (m === 'personal') showPersonalGoals();
     else if (m === 'month') showWritingMonth();
     else if (m === 'moments') showMoments();
+    else if (m === 'capsules') showCapsules();
     else if (m === 'settings') showSettings();
     else if (m === 'quit') doQuit();
   });
@@ -367,6 +370,63 @@ function showWritingMonth() {
   <p>Today: ${p.todayWords.toLocaleString()} / ${p.dailyTarget.toLocaleString()} · 🔥 ${p.streak}-day streak<br>To finish: ${p.neededPerDay.toLocaleString()} words/day for ${p.daysLeft} day(s). ${p.onPace ? 'On pace!' : 'Still time to catch up.'}</p>`);
   $('wm-enabled').onchange = e => { wm.enabled = e.target.checked; persist(); refresh(); };
   $('wm-goal').onchange = e => { wm.monthlyGoal = Math.max(1, +e.target.value || 50000); persist(); showWritingMonth(); };
+}
+
+function showCapsules() {
+  const letters = save.capsules || [];
+  const words = save.stats.dailyWords || {};
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+  const entries = [...letters].reverse().map(c => {
+    const ready = isReady(c, words);
+    const description = c.kind === 'date' ? `Opens ${c.unlockDate}` : `Opens after ${Math.max(0, c.unlockWords - lifetimeWords(words)).toLocaleString()} more words`;
+    return `<article class="capsule-entry"><h3>${escapeHtml(c.title)}</h3>
+      <p class="muted">${c.openedAt ? 'Opened' : ready ? 'Ready to open' : description}</p>
+      ${c.openedAt ? `<p class="capsule-note">${escapeHtml(c.note)}</p>` : ''}
+      ${ready && !c.openedAt ? `<button data-open-capsule="${escapeHtml(c.id)}">Open letter</button>` : ''}
+      <button data-delete-capsule="${escapeHtml(c.id)}" aria-label="Delete ${escapeHtml(c.title)}">Delete</button></article>`;
+  }).join('');
+  openDialog(`<h2>Time Capsules</h2><p>Leave a note for a later writing day. It might be a promise, a question, or something you'd like to remember.</p>
+    <p class="muted">These notes are stored in your local save, not encrypted. Exporting your save includes them.</p>
+    <div class="capsule-form"><label for="capsule-title">Letter title</label><input id="capsule-title" maxlength="80" placeholder="For a rainy day">
+    <label for="capsule-note">Note to future you</label><textarea id="capsule-note" maxlength="5000" rows="4" placeholder="I hope you remember…"></textarea>
+    <label for="capsule-kind">Open after</label><select id="capsule-kind"><option value="date">A date</option><option value="words">More words written</option></select>
+    <label id="capsule-date-label" for="capsule-date">Date <input id="capsule-date" type="date" min="${localDay(tomorrow)}" value="${localDay(tomorrow)}"></label>
+    <label id="capsule-words-label" for="capsule-words" class="hidden">Additional words <input id="capsule-words" type="number" min="1" max="1000000" value="1000"></label>
+    <button id="seal-capsule" class="primary">Seal letter</button><p id="capsule-error" role="alert" class="muted"></p></div>
+    <h3>Letters ${letters.length ? `(${letters.length})` : ''}</h3>${entries || '<p class="muted">No letters yet.</p>'}`);
+  $('capsule-kind').onchange = () => {
+    const byWords = $('capsule-kind').value === 'words';
+    $('capsule-date-label').classList.toggle('hidden', byWords);
+    $('capsule-words-label').classList.toggle('hidden', !byWords);
+  };
+  $('seal-capsule').onclick = () => {
+    try {
+      const c = createCapsule({ title: $('capsule-title').value, note: $('capsule-note').value,
+        kind: $('capsule-kind').value, unlockDate: $('capsule-date').value, wordTarget: Number($('capsule-words').value) }, words);
+      save.capsules.push(c); persist(); showCapsules();
+      $('announcement').textContent = 'Letter sealed. It will wait here for you.';
+    } catch (err) { $('capsule-error').textContent = err.message; }
+  };
+  document.querySelectorAll('[data-open-capsule]').forEach(b => b.onclick = () => {
+    const i = save.capsules.findIndex(c => c.id === b.dataset.openCapsule);
+    if (i < 0) return;
+    const opened = openCapsule(save.capsules[i], save.stats.dailyWords);
+    if (!opened) return;
+    save.capsules[i] = opened; persist(); updateCapsuleStatus(); showCapsules();
+    $('announcement').textContent = `Your letter, ${opened.title}, is open.`;
+  });
+  document.querySelectorAll('[data-delete-capsule]').forEach(b => b.onclick = () => {
+    if (!confirm('Delete this letter permanently?')) return;
+    save.capsules = save.capsules.filter(c => c.id !== b.dataset.deleteCapsule);
+    persist(); updateCapsuleStatus(); showCapsules();
+  });
+}
+
+function updateCapsuleStatus(announce = false) {
+  const ready = pendingCount(save.capsules, save.stats.dailyWords);
+  $('menu-capsules').textContent = ready ? `Time Capsules · ${ready} ready` : 'Time Capsules';
+  if (announce && ready > lastReadyCount) $('announcement').textContent = 'A letter to your future self is ready to open.';
+  lastReadyCount = ready;
 }
 
 function showMoments() {
@@ -635,6 +695,7 @@ function refresh(forceCheck = false) {
     list.querySelectorAll('[data-fix]').forEach((b) => b.addEventListener('click', () => setDraft(applyFix(editor.value, issues[+b.dataset.fix]))));
   }
 
+  updateCapsuleStatus(true);
   renderFurniture();
   renderRest();
   updateBuddy();
@@ -987,6 +1048,7 @@ setInterval(() => {
 
 // ---------- boot ----------
 await loadRemote();
+lastReadyCount = pendingCount(save.capsules, save.stats.dailyWords);
 applyTheme();
 initMusic();
 refresh();

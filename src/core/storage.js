@@ -23,6 +23,7 @@ export function defaultSave() {
     mail: [],
     claimedGoals: [],
     seenMoments: [], // buddy interactions already discovered
+    capsules: [], // private notes sealed until a future date or word milestone
     personalGoals: [], // out-of-story custom goals
     outOfStory: false, // free-write mode (no project required)
     stats: {
@@ -67,6 +68,7 @@ export function migrate(save) {
   if (!merged.placedDecorations) merged.placedDecorations = [];
   if (!merged.personalGoals) merged.personalGoals = [];
   if (!Array.isArray(merged.seenMoments)) merged.seenMoments = [];
+  if (!Array.isArray(merged.capsules)) merged.capsules = [];
   if (typeof merged.outOfStory !== 'boolean') merged.outOfStory = false;
   if (!merged.stats.dailyWords) merged.stats.dailyWords = {};
   if (!merged.writingMonth) merged.writingMonth = { ...d.writingMonth };
