@@ -12,6 +12,7 @@ const timerRing = $('timer-ring');
 
 let state = {
   buddyState: 'idle',
+  idleBehavior: null, buddyPreset: 'writer', placedDecorations: [],
   buddyLine: 'Hi! I’m ready to write with you.',
   buddyName: 'Bill',
   outfit: { icon: '🧥', name: 'Cozy Hoodie' },
@@ -34,7 +35,7 @@ function draw() {
   const typing = state.buddyState === 'writing';
   const sleepy = state.buddyState === 'sleepy';
   const tapping = state.buddyState === 'impatient';
-  const walking = state.buddyState === 'resting';
+  const walking = state.buddyState === 'resting' || state.idleBehavior === 'fridge-trip';
   const celebrating = state.buddyState === 'celebrating';
   let bx = W / 2 - 30;
   if (walking && state.restTimer) {
@@ -42,9 +43,14 @@ function draw() {
     const spots = { fridge: W - 90, couch: 30, window: W / 2 - 30, bookshelf: W - 140, plant: W - 60, desk: W / 2 - 30, espresso: W - 110, cat: 60, ladder: W / 2, squirrel: W - 70, fireplace: 50 };
     bx = spots[act.furniture] ?? (W / 2 - 30);
   }
+  if (state.idleBehavior === 'fridge-trip') bx = W - 90;
+  if (state.idleBehavior === 'window-gaze') bx = 65;
+  if (state.idleBehavior === 'plant-check') bx = W - 60;
   const bob = walking ? Math.abs(Math.sin(t * 0.3)) * 3 : 0;
   const jump = celebrating ? Math.abs(Math.sin(t * 0.4)) * 10 : 0;
-  const by = H - 26 - 52 - bob - jump;
+  const stretch = state.idleBehavior === 'stretch' ? 8 : 0;
+  const dozing = state.idleBehavior === 'doze-jolt';
+  const by = H - 26 - 52 - bob - jump - stretch;
   const lx = bx - 52;
   px(lx, by + 8, 4, 44, INK);
   px(lx - 8, by + 52, 20, 6, INK);
@@ -59,14 +65,18 @@ function draw() {
   const outfitColor = { hoodie: '#8a8f7a', scarf: '#b03a2e', cap: '#3a5a8a', glasses: '#2e2a24', overalls: '#5a6a8a', tux: '#2e2a24', crown: '#d4a017', wizard: '#5a3a8a', astronaut: '#e8e4d8' }[outfitId] || '#8a8f7a';
   px(bx, by + 18, 30, 24, outfitColor);
   px(bx, by + 18, 30, 3, INK);
-  px(bx + 2, by, 26, 20, PAPER);
+  const face = { cat: '#d3a87b', robot: '#a7afb0', ghost: '#f2f1e9', frog: '#88a778' }[state.buddyPreset] || PAPER;
+  px(bx + 2, by, 26, 20, face);
   px(bx + 2, by, 26, 3, INK);
   px(bx + 2, by + 17, 26, 3, INK);
   px(bx + 2, by, 3, 20, INK);
   px(bx + 25, by, 3, 20, INK);
-  if (sleepy) { px(bx + 8, by + 10, 5, 2, INK); px(bx + 17, by + 10, 5, 2, INK); }
+  if (sleepy || dozing) { px(bx + 8, by + 10, 5, 2, INK); px(bx + 17, by + 10, 5, 2, INK); }
   else { px(bx + 8, by + 9, 4, 5, INK); px(bx + 17, by + 9, 4, 5, INK); }
   px(bx + 12, by + 15, 6, 2, INK);
+  if (state.buddyPreset === 'cat') { px(bx + 3, by - 5, 7, 6, face); px(bx + 20, by - 5, 7, 6, face); }
+  if (state.buddyPreset === 'robot') { px(bx + 12, by - 6, 5, 6, INK); px(bx + 13, by - 9, 3, 3, '#b03a2e'); }
+  if (state.buddyPreset === 'frog') { px(bx + 3, by - 3, 8, 5, face); px(bx + 19, by - 3, 8, 5, face); }
   if (outfitId === 'cap') px(bx + 2, by - 4, 26, 5, '#3a5a8a');
   if (outfitId === 'crown') { px(bx + 6, by - 7, 18, 7, '#d4a017'); px(bx + 6, by - 10, 4, 4, '#d4a017'); px(bx + 13, by - 11, 4, 5, '#d4a017'); px(bx + 20, by - 10, 4, 4, '#d4a017'); }
   if (outfitId === 'wizard') { px(bx + 8, by - 12, 14, 12, '#5a3a8a'); px(bx + 13, by - 16, 4, 5, '#5a3a8a'); }
@@ -74,7 +84,7 @@ function draw() {
   if (outfitId === 'scarf') px(bx, by + 18, 30, 5, '#b03a2e');
   if (outfitId === 'glasses') { ctx2d.strokeStyle = INK; ctx2d.lineWidth = 2; ctx2d.strokeRect(bx + 6, by + 8, 8, 6); ctx2d.strokeRect(bx + 16, by + 8, 8, 6); }
   const armY = typing ? by + 30 + (Math.sin(t * 0.9) > 0 ? 2 : 0) : by + 30;
-  px(bx + 22, armY, 12, 5, outfitColor);
+  px(bx + 22, state.idleBehavior === 'stretch' ? by + 8 : armY, 12, 5, outfitColor);
   px(bx + 32, armY, 4, 5, INK);
   if (tapping) px(bx + 26, by + 52 + (Math.sin(t * 1.2) > 0 ? -3 : 0), 8, 4, INK);
   if (walking) {
@@ -87,7 +97,8 @@ function draw() {
     px(bx + 6, by + 42, 6, 10, INK);
     px(bx + 18, by + 42, 6, 10, INK);
   }
-  if (sleepy) {
+  if (state.idleBehavior === 'sip-coffee') { ctx2d.font = '22px serif'; ctx2d.fillText('☕', bx + 36, by + 34); }
+  if (sleepy || dozing) {
     ctx2d.fillStyle = INK;
     const zo = Math.sin(t * 0.15) * 3;
     ctx2d.font = 'bold 14px Georgia';
@@ -110,6 +121,10 @@ function draw() {
       ctx2d.font = '20px serif';
       ctx2d.fillText('🥤', W - 64, 70);
     }
+  }
+  if (state.placedDecorations?.length) {
+    ctx2d.font = '18px serif';
+    ctx2d.fillText(state.placedDecorations.slice(0, 6).map(() => '✦').join(' '), 16, H - 35);
   }
   bubble.textContent = `${state.buddyName}: ${state.buddyLine}`;
   const rt = state.restTimer;

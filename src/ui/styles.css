@@ -152,7 +152,7 @@ footer.buddy-footer {
   border: 2px solid var(--line);
   border-radius: var(--radius);
   padding: 10px;
-  z-index: 50;
+  z-index: 50; max-height: calc(100vh - 85px); overflow-y: auto;
   box-shadow: 6px 6px 0 rgba(46,42,36,0.35);
 }
 #menu-overlay button {
@@ -274,3 +274,11 @@ footer.buddy-footer {
 @media (max-width: 900px) {
   main.layout { grid-template-columns: 1fr; }
 }
+
+/* A warm, lived-in writing room: calm hierarchy and gentle responsive affordances. */
+button { transition: background-color .16s ease, transform .16s ease; }
+button:not(:disabled):hover { transform: translateY(-1px); }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #8e693e; outline-offset: 2px; }
+.room-furniture span { display: inline-block; transition: transform .2s ease; cursor: default; }
+.room-furniture span:hover { transform: translateY(-3px) rotate(-4deg); }
+@media (prefers-reduced-motion: reduce) { button, .room-furniture span { transition: none; } }

@@ -1,12 +1,33 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { OUTFITS, LOCATIONS, upgradeCost, keystrokesPerWord, salesMultiplier, maxScopeWords, buyOutfit, buyLocation, buyUpgrade, defaultEconomy } from './economy.js';
+import { OUTFITS, LOCATIONS, DECORATIONS, BUDDY_PRESETS, upgradeCost, keystrokesPerWord, salesMultiplier, maxScopeWords, buyOutfit, buyLocation, buyUpgrade, buyDecoration, toggleDecoration, defaultEconomy } from './economy.js';
 
 test('shop has outfits and locations with prices', () => {
-  assert.ok(OUTFITS.length >= 8);
+  assert.ok(OUTFITS.length >= 15);
   assert.ok(LOCATIONS.length >= 5);
   assert.ok(OUTFITS.some((o) => o.secret));
   assert.ok(LOCATIONS.some((r) => r.secret));
+});
+
+test('decorations: wide range with prices', () => {
+  assert.ok(DECORATIONS.length >= 15);
+  assert.ok(DECORATIONS.every((d) => d.price > 0 && d.icon));
+});
+
+test('buddy presets exist', () => {
+  assert.ok(BUDDY_PRESETS.length >= 5);
+  assert.ok(BUDDY_PRESETS.some((p) => p.id === 'cat'));
+  assert.ok(BUDDY_PRESETS.some((p) => p.id === 'robot'));
+});
+
+test('buyDecoration + toggle places/removes', () => {
+  const state = { ...defaultEconomy(), coins: 500 };
+  const r = buyDecoration(state, 'mug');
+  assert.equal(r.ok, true);
+  assert.ok(r.state.placedDecorations.includes('mug'));
+  const t = toggleDecoration(r.state, 'mug');
+  assert.equal(t.ok, true);
+  assert.ok(!t.state.placedDecorations.includes('mug'));
 });
 
 test('typing speed: fewer keystrokes per word at higher levels', () => {

@@ -18,7 +18,7 @@ the page.
 
 **Latest release:** https://github.com/XehtherJr/LittleWriter/releases/latest
 
-- **Installer:** [`LittleWriter-Setup-0.2.0.exe`](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.2.0.exe)
+- **Installer:** [`LittleWriter-Setup-0.3.0.exe`](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.3.0.exe)
   — NSIS installer (Windows 10/11, 64-bit). Creates desktop + Start Menu shortcuts.
   Just double-click and follow the prompts. Uninstall from Windows Settings.
 
@@ -74,6 +74,21 @@ data, zero payment**:
    Charity / Work Locations (first short story → first novel, $50k earned,
    7-day streaks, rest breaks, shelf-filling…).
 
+### 📈 Write your way (v0.3)
+- **Net word count** (Settings, on by default): progress reflects the actual current
+  manuscript; deletions decrease it. Turn off to use classic keystroke progress.
+- **Out-of-story mode** (My Writing Goals): free-write without a project, set your own
+  daily, rolling 7-day, or all-time word goals. Drafts save locally and personal
+  objectives remain separate from the publish economy.
+- **Writing Month**: opt-in, any month, with a customizable monthly target (50,000
+  by default), daily target, current-day words, consecutive-day streak, pace and
+  words/day needed to finish. NaNoWriMo-style tracking; no third-party account.
+- **Make the space yours**: 18 buyable, placeable decorations; 17 outfits; five
+  character presets (writer, cat, robot, ghost, frog). Decorations can be put away
+  without losing ownership. Buddy occasionally stretches, sips coffee, dozes and
+  jolts awake, wanders to the fridge, yawns or checks the window/plant. Scripted
+  moments rather than arbitrary visual noise.
+
 ### ☕ Rest timer (buddy walks the room!)
 Pomodoro-style (default 25 min work / 5 min rest, adjustable 1–120 / 1–30):
 
@@ -94,6 +109,13 @@ Built-in tracks are **original Web Audio synthesis** — no files, no downloads,
 | ☕ Coffee Shop | Brown-noise room tone + murmur + cup clinks |
 | 🎧 Lofi Beats | Dusty chords, soft drums, vinyl crackle |
 | 🎸 Chill Guitar | Karplus-Strong plucked strings, pentatonic (original, royalty-free) |
+| 🎷 Jazz Café | Swung seventh chords + brushes |
+| 🎹 Soft Piano | Gentle sine-piano phrases |
+| 👾 8-Bit Focus | Square-wave chiptune arpeggios |
+| 🦉 Night Owl | Warm pads + crickets |
+| 🌲 Forest Morning | Wind + bird chirps |
+| 🌊 Ocean Waves | Slow synthesized surf |
+| 〰️ Focus Drone | Minimal warm sustained tones |
 | 🌧️ Rain on Window | Filtered rain + distant thunder |
 | 🔇 Silent | Opt out entirely |
 
@@ -111,7 +133,7 @@ Load your own local audio file anytime. See [CREDITS.md](CREDITS.md).
 
 ## 🧪 Test it (the little test)
 
-Automated (68 tests, pure domain logic — runs everywhere):
+Automated (80+ tests, pure domain logic — runs everywhere):
 
 ```bash
 npm test
@@ -135,7 +157,7 @@ Manual checklist (5 minutes):
 
 ```bash
 npm ci
-npm test          # 68 domain-logic tests
+npm test          # 80+ domain-logic tests
 npm start         # run in dev (Electron)
 npm run dist:win  # build NSIS installer into dist/
 ```

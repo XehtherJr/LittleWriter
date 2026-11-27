@@ -6,16 +6,18 @@ import { textStats, countWords, wpmBetween } from '../core/stats.js';
 import { checkGrammar, applyFix, applyAllSafeFixes, checkWithLanguageTool } from '../core/grammar.js';
 import { profileVibe, suggestClarity, rewordForVibe, suggestSwap } from '../core/style.js';
 import { getSynonyms, getDefinition } from '../core/thesaurus.js';
-import { PROJECT_TEMPLATES, GENRES, DEMOGRAPHICS, createProject, progressOf, rewardFor } from '../core/projects.js';
-import { UPGRADES, OUTFITS, LOCATIONS, getOutfit, getLocation, buyOutfit, buyLocation, buyUpgrade, upgradeCost, keystrokesPerWord, salesMultiplier, maxScopeWords } from '../core/economy.js';
-import { goalsByCategory, completedCount, GOALS } from '../core/goals.js';
+import { PROJECT_TEMPLATES, GENRES, DEMOGRAPHICS, createProject, progressOf, rewardFor, effectiveWords } from '../core/projects.js';
+import { UPGRADES, OUTFITS, LOCATIONS, getOutfit, getLocation, buyOutfit, buyLocation, buyUpgrade, upgradeCost, keystrokesPerWord, salesMultiplier, maxScopeWords, DECORATIONS, BUDDY_PRESETS, buyDecoration, toggleDecoration } from '../core/economy.js';
+import { goalsByCategory, completedCount, GOALS, createPersonalGoal, personalGoalProgress } from '../core/goals.js';
 import { maybeGenerateMail, unreadCount } from '../core/mail.js';
 import { startWork, startRest, stopTimer, tick, remainingMs, overdueMs, formatCountdown, restActivityFor } from '../core/restTimer.js';
-import { decideBuddyState, pickLine, statsNudge, impatientLevel } from '../core/buddy.js';
+import { decideBuddyState, pickLine, statsNudge, impatientLevel, pickIdleBehavior, nextBehaviorDelayMs } from '../core/buddy.js';
+import { writingMonthProgress } from '../core/writingMonth.js';
 import { TRACKS, createAudioContext, buildTrack } from '../core/music.js';
-import { defaultSave, loadFromBrowser, saveToBrowser, recordWriteDay } from '../core/storage.js';
+import { defaultSave, loadFromBrowser, saveToBrowser, recordWriteDay, migrate } from '../core/storage.js';
 
 const $ = (id) => document.getElementById(id);
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const editor = $('editor');
 const canvas = $('buddy-canvas');
 const ctx2d = canvas.getContext('2d');
@@ -32,6 +34,8 @@ let musicGain = null;
 let customAudio = null;
 let celebrateUntil = 0;
 let animFrame = 0;
+let idleBehavior = null, idleEndsAt = 0, nextIdleAt = Date.now() + nextBehaviorDelayMs();
+let previousEditorWords = 0;
 let pendingProject = null; // { templateId, name, genre, demographic, customGoalWords }
 
 // ---------- persistence ----------
@@ -44,7 +48,7 @@ async function loadRemote() {
   if (window.littlewriter && window.littlewriter.load) {
     try {
       const remote = await window.littlewriter.load();
-      if (remote) save = { ...defaultSave(), ...remote };
+      if (remote) save = migrate(remote);
     } catch { /* browser fallback */ }
   }
 }
@@ -61,7 +65,7 @@ function projectWords() {
   const editorWords = countWords(editor.value);
   const kpw = keystrokesPerWord(save.upgrades.typingSpeed || 1);
   const keystrokeWords = Math.floor((proj.keystrokes || 0) / kpw);
-  return Math.max(editorWords, keystrokeWords);
+  return effectiveWords(editorWords, keystrokeWords, save.settings.netWordCount);
 }
 
 // ---------- menu & dialogs ----------
@@ -91,6 +95,9 @@ document.querySelectorAll('#menu-overlay button').forEach((btn) => {
     else if (m === 'archive') showArchive();
     else if (m === 'locations') showLocations();
     else if (m === 'outfits') showOutfits();
+    else if (m === 'decor') showDecorations();
+    else if (m === 'personal') showPersonalGoals();
+    else if (m === 'month') showWritingMonth();
     else if (m === 'settings') showSettings();
     else if (m === 'quit') doQuit();
   });
@@ -154,8 +161,10 @@ function showNameProject() {
 function startProject() {
   const proj = createProject(pendingProject.templateId, pendingProject);
   save.activeProject = proj;
+  save.freeDraft = save.freeDraft || editor.value;
   save.drafts[proj.id] = '';
   editor.value = '';
+  previousEditorWords = 0;
   editor.focus();
   buddyLine = `New project: ${proj.name}! ${proj.goalWords.toLocaleString()} words. Let’s go!`;
   persist();
@@ -280,15 +289,55 @@ function showInbox() {
   }));
 }
 
+function showDecorations() {
+  openDialog(`<h2>Decorate Your Space</h2><p class="muted">A room can grow with you. Choose what feels like yours.</p><div class="shop-grid">${DECORATIONS.map(d => {
+    const owned = save.ownedDecorations.includes(d.id), placed = save.placedDecorations.includes(d.id);
+    return `<div class="shop-item"><div class="icon">${d.icon}</div><b>${d.name}</b><div class="muted">${d.blurb} · ${d.slot}</div><button data-deco="${d.id}" ${!owned && save.coins < d.price ? 'disabled' : ''}>${owned ? placed ? 'Put away' : 'Place' : `Buy $${d.price}`}</button></div>`;
+  }).join('')}</div>`);
+  document.querySelectorAll('[data-deco]').forEach(b => b.addEventListener('click', () => {
+    const r = save.ownedDecorations.includes(b.dataset.deco) ? toggleDecoration(save, b.dataset.deco) : buyDecoration(save, b.dataset.deco);
+    if (r.ok) save = r.state;
+    persist(); showDecorations(); refresh();
+  }));
+}
+
+function showPersonalGoals() {
+  const list = save.personalGoals.map(g => {
+    const p = personalGoalProgress(g, save.stats.dailyWords);
+    return `<div class="mail-item"><b>${escapeHtml(g.name)}</b> · ${g.timeframe} · ${p.value.toLocaleString()} / ${p.target.toLocaleString()} words ${p.done ? '✓' : ''}<div class="progress-track"><div class="progress-fill" style="width:${p.pct}%"></div></div><button data-remove-goal="${g.id}">Remove</button></div>`;
+  }).join('');
+  openDialog(`<h2>My Writing Goals</h2><p class="muted">Out-of-story goals are yours — not tied to publishing, coins or the game's story. Daily and weekly goals reset automatically.</p>
+    <label><input type="checkbox" id="free-write" ${save.outOfStory ? 'checked' : ''}> Free-write mode (no project needed)</label>
+    <div class="form-row"><input id="goal-name" placeholder="e.g. 500 words before breakfast" maxlength="60"><input id="goal-target" type="number" min="1" value="500" style="width:100px"><select id="goal-period"><option value="daily">Daily</option><option value="weekly">Rolling 7 days</option><option value="total">All time</option></select><button id="add-personal">Add goal</button></div>${list || '<p>No personal goals yet. Make one that matters to you.</p>'}`);
+  $('free-write').onchange = e => { save.outOfStory = e.target.checked; persist(); refresh(); };
+  $('add-personal').onclick = () => { save.personalGoals.push(createPersonalGoal($('goal-name').value, +$('goal-target').value, $('goal-period').value)); persist(); showPersonalGoals(); };
+  document.querySelectorAll('[data-remove-goal]').forEach(b => b.onclick = () => { save.personalGoals = save.personalGoals.filter(g => g.id !== b.dataset.removeGoal); persist(); showPersonalGoals(); });
+}
+
+function showWritingMonth() {
+  const wm = save.writingMonth, p = writingMonthProgress(wm, save.stats.dailyWords);
+  openDialog(`<h2>Writing Month</h2><p class="muted">A NaNoWriMo-style personal challenge, any month of the year. Your words stay yours; no account needed.</p>
+  <label><input type="checkbox" id="wm-enabled" ${wm.enabled ? 'checked' : ''}> Track this month</label>
+  <label>Monthly target <input id="wm-goal" type="number" min="1" value="${wm.monthlyGoal}" style="width:120px"> words</label>
+  <p><b>${p.written.toLocaleString()} / ${p.goal.toLocaleString()} words (${p.pct}%)</b></p><div class="progress-track"><div class="progress-fill" style="width:${p.pct}%"></div></div>
+  <p>Today: ${p.todayWords.toLocaleString()} / ${p.dailyTarget.toLocaleString()} · 🔥 ${p.streak}-day streak<br>To finish: ${p.neededPerDay.toLocaleString()} words/day for ${p.daysLeft} day(s). ${p.onPace ? 'On pace!' : 'Still time to catch up.'}</p>`);
+  $('wm-enabled').onchange = e => { wm.enabled = e.target.checked; persist(); refresh(); };
+  $('wm-goal').onchange = e => { wm.monthlyGoal = Math.max(1, +e.target.value || 50000); persist(); showWritingMonth(); };
+}
+
 function showSettings() {
   openDialog(`<h2>Settings</h2>
     <p><label>Buddy name: <input id="set-name" value="${save.settings.buddyName || 'Bill'}" maxlength="20" /></label></p>
+    <p><label>Buddy character: <select id="set-preset">${BUDDY_PRESETS.map(p => `<option value="${p.id}" ${save.settings.buddyPreset === p.id ? 'selected' : ''}>${p.icon} ${p.name} — ${p.blurb}</option>`).join('')}</select></label></p>
+    <p><label><input type="checkbox" id="set-net" ${save.settings.netWordCount ? 'checked' : ''} /> Net word count: track final document words (deletions reduce progress). Off: keystroke-based progress never decreases.</label></p>
     <p><label><input type="checkbox" id="set-lt" ${save.settings.languageToolEnabled ? 'checked' : ''} /> LanguageTool grammar (free API, no key)</label></p>
     <p><label><input type="checkbox" id="set-dm" ${save.settings.datamuseEnabled ? 'checked' : ''} /> Datamuse synonyms (free API, no key)</label></p>
     <p><label><input type="checkbox" id="set-companion" ${save.settings.showCompanion ? 'checked' : ''} /> Show buddy window</label></p>
     <p><button id="set-export">💾 Export save + draft (JSON)</button> <button id="set-reset">🗑️ Reset save</button></p>
     <p class="muted">All built-in music is original procedural audio (no AI, no copyrighted songs). See CREDITS.md. Local rules always run offline; nothing is trained on your writing.</p>`);
   $('set-name').addEventListener('change', () => { save.settings.buddyName = $('set-name').value.trim() || 'Bill'; persist(); refresh(); });
+  $('set-net').onchange = e => { save.settings.netWordCount = e.target.checked; persist(); refresh(); };
+  $('set-preset').onchange = e => { save.settings.buddyPreset = e.target.value; persist(); refresh(); };
   $('set-lt').addEventListener('change', () => { save.settings.languageToolEnabled = $('set-lt').checked; persist(); });
   $('set-dm').addEventListener('change', () => { save.settings.datamuseEnabled = $('set-dm').checked; persist(); });
   $('set-companion').addEventListener('change', () => { save.settings.showCompanion = $('set-companion').checked; persist(); });
@@ -377,10 +426,17 @@ function confetti() {
 editor.addEventListener('input', () => {
   lastKeystrokeAt = Date.now();
   save.stats.totalKeystrokes += 1;
-  save.stats = recordWriteDay(save.stats);
+  const editorWordsNow = countWords(editor.value);
+  const positiveDelta = Math.max(0, editorWordsNow - previousEditorWords);
+  previousEditorWords = editorWordsNow;
+  const dayKey = new Date().toISOString().slice(0, 10);
+  save.stats.dailyWords[dayKey] = (save.stats.dailyWords[dayKey] || 0) + positiveDelta;
+  if (positiveDelta > 0) save.stats = recordWriteDay(save.stats);
+  if (save.outOfStory && !save.activeProject) save.freeDraft = editor.value;
   if (save.activeProject) {
     save.drafts[save.activeProject.id] = editor.value;
-    save.activeProject.keystrokes = (save.activeProject.keystrokes || 0) + 1;
+    if (editor.value.length > (save.activeProject.lastLength || 0)) save.activeProject.keystrokes = (save.activeProject.keystrokes || 0) + editor.value.length - (save.activeProject.lastLength || 0);
+    save.activeProject.lastLength = editor.value.length;
   }
   const now = Date.now();
   if (now - wpmSnapshot.at > 30000) {
@@ -394,6 +450,8 @@ editor.addEventListener('input', () => {
 function setDraft(text) {
   editor.value = text;
   if (save.activeProject) save.drafts[save.activeProject.id] = text;
+  else if (save.outOfStory) save.freeDraft = text;
+  previousEditorWords = countWords(text);
   refresh();
 }
 
@@ -476,10 +534,10 @@ function refresh(forceCheck = false) {
     $('proj-title').textContent = `${proj.icon} ${proj.name} — ${proj.genre} · ${proj.demographic}`;
     if (p.isComplete) { manuscriptComplete(); return; }
   } else {
-    $('wc-words').textContent = '0';
+    $('wc-words').textContent = save.outOfStory ? countWords(editor.value).toLocaleString() : '0';
     $('wc-goal').textContent = '0';
     $('progress-fill').style.width = '0%';
-    $('progress-label').textContent = 'No active project — open the menu (☰) and start a new project.';
+    $('progress-label').textContent = save.outOfStory ? 'Free writing — every word counts toward your personal goals.' : 'No active project — open the menu (☰) and start a new project.';
     $('proj-title').textContent = '';
   }
 
@@ -511,7 +569,7 @@ function refresh(forceCheck = false) {
 function renderFurniture() {
   const room = getLocation(save.room);
   const icons = { desk: '🪑', fridge: '🧊', couch: '🛋️', window: '🪟', bookshelf: '📚', plant: '🪴', espresso: '☕', cat: '🐈', ladder: '🪜', globe: '🌍', squirrel: '🐿️', birdbath: '🐦', rain: '🌧️', skyline: '🏙️', fireplace: '🔥', snow: '❄️' };
-  $('room-furniture').innerHTML = (room.furniture || []).map((f) => `<span title="${f}">${icons[f] || '📦'}</span>`).join('');
+  $('room-furniture').innerHTML = (room.furniture || []).map((f) => `<span title="${f}">${icons[f] || '📦'}</span>`).join('') + (save.placedDecorations || []).map(id => { const d = DECORATIONS.find(x => x.id === id); return d ? `<span title="${d.name}">${d.icon}</span>` : ''; }).join('');
 }
 
 // ---------- rest timer ----------
@@ -617,9 +675,14 @@ function updateBuddy() {
     projectComplete: now < celebrateUntil,
     overdueMs: overdueMs(t, new Date()),
   });
+  if (now > nextIdleAt && state !== 'resting' && state !== 'impatient' && state !== 'celebrating') {
+    idleBehavior = pickIdleBehavior(); idleEndsAt = now + idleBehavior.durationMs; nextIdleAt = idleEndsAt + nextBehaviorDelayMs(); buddyLine = idleBehavior.line;
+  }
+  if (now >= idleEndsAt) idleBehavior = null;
+  if (idleBehavior && (state === 'resting' || state === 'impatient' || state === 'celebrating')) idleBehavior = null;
   if (state !== buddyState) {
     buddyState = state;
-    if (!buddyLine || state === 'sleepy' || state === 'impatient') buddyLine = pickLine(state);
+    if (!idleBehavior && (!buddyLine || state === 'sleepy' || state === 'impatient')) buddyLine = pickLine(state);
     if (state === 'impatient') playTapSounds(impatientLevel(overdueMs(t, new Date())));
   }
   const proj = save.activeProject;
@@ -654,6 +717,9 @@ function syncCompanion() {
   if (window.littlewriter && window.littlewriter.sendCompanion) {
     window.littlewriter.sendCompanion({
       buddyState,
+      idleBehavior: idleBehavior?.id || null,
+      buddyPreset: save.settings.buddyPreset,
+      placedDecorations: save.placedDecorations,
       buddyLine,
       buddyName: save.settings.buddyName || 'Bill',
       outfit: getOutfit(save.outfit),
@@ -672,13 +738,17 @@ function drawBuddy() {
   ctx2d.clearRect(0, 0, W, H);
   ctx2d.fillStyle = SAGE2;
   ctx2d.fillRect(0, 0, W, H);
+  // The little details make this space feel lived-in: objects picked by the writer.
+  const decorIcons = Object.fromEntries(DECORATIONS.map(d => [d.id, d.icon]));
+  ctx2d.font = '20px serif';
+  (save.placedDecorations || []).slice(0, 8).forEach((id, i) => ctx2d.fillText(decorIcons[id] || '✦', 18 + (i % 4) * 30, 110 + Math.floor(i / 4) * 30));
   // floor line
   px(0, H - 26, W, 3, INK);
   const t = animFrame;
   const typing = buddyState === 'writing';
   const sleepy = buddyState === 'sleepy';
   const tapping = buddyState === 'impatient';
-  const walking = buddyState === 'resting';
+  const walking = buddyState === 'resting' || idleBehavior?.id === 'fridge-trip';
   const celebrating = buddyState === 'celebrating';
   // walk offset during rest
   let bx = W / 2 - 30;
@@ -687,9 +757,14 @@ function drawBuddy() {
     const spots = { fridge: W - 90, couch: 30, window: W / 2 - 30, bookshelf: W - 140, plant: W - 60, desk: W / 2 - 30, espresso: W - 110, cat: 60, ladder: W / 2, squirrel: W - 70, fireplace: 50 };
     bx = spots[act.furniture] ?? (W / 2 - 30);
   }
+  if (idleBehavior?.id === 'fridge-trip') bx = W - 90;
+  if (idleBehavior?.id === 'window-gaze') bx = 65;
+  if (idleBehavior?.id === 'plant-check') bx = W - 60;
   const bob = walking ? Math.abs(Math.sin(t * 0.3)) * 3 : 0;
   const jump = celebrating ? Math.abs(Math.sin(t * 0.4)) * 10 : 0;
-  const by = H - 26 - 52 - bob - jump; // buddy top
+  const stretch = idleBehavior?.id === 'stretch' ? 8 : 0;
+  const dozing = idleBehavior?.id === 'doze-jolt' && Date.now() < idleEndsAt - 1000;
+  const by = H - 26 - 52 - bob - jump - stretch; // buddy top
   // lamp (left of desk)
   const lx = bx - 52;
   px(lx, by + 8, 4, 44, INK);
@@ -708,19 +783,23 @@ function drawBuddy() {
   px(bx, by + 18, 30, 24, outfitColor);
   px(bx, by + 18, 30, 3, INK);
   // head
-  px(bx + 2, by, 26, 20, PAPER);
+  const face = { cat: '#d3a87b', robot: '#a7afb0', ghost: '#f2f1e9', frog: '#88a778' }[save.settings.buddyPreset] || PAPER;
+  px(bx + 2, by, 26, 20, face);
   px(bx + 2, by, 26, 3, INK);
   px(bx + 2, by + 17, 26, 3, INK);
   px(bx + 2, by, 3, 20, INK);
   px(bx + 25, by, 3, 20, INK);
   // eyes
-  if (sleepy) {
+  if (sleepy || dozing) {
     px(bx + 8, by + 10, 5, 2, INK);
     px(bx + 17, by + 10, 5, 2, INK);
   } else {
     px(bx + 8, by + 9, 4, 5, INK);
     px(bx + 17, by + 9, 4, 5, INK);
   }
+  if (save.settings.buddyPreset === 'cat') { px(bx + 3, by - 5, 7, 6, face); px(bx + 20, by - 5, 7, 6, face); }
+  if (save.settings.buddyPreset === 'robot') { px(bx + 12, by - 6, 5, 6, INK); px(bx + 13, by - 9, 3, 3, '#b03a2e'); }
+  if (save.settings.buddyPreset === 'frog') { px(bx + 3, by - 3, 8, 5, face); px(bx + 19, by - 3, 8, 5, face); }
   // mouth
   px(bx + 12, by + 15, 6, 2, INK);
   // outfit hat
@@ -732,7 +811,7 @@ function drawBuddy() {
   if (save.outfit === 'glasses') { px(bx + 6, by + 8, 8, 6, 'none'); ctx2d.strokeStyle = INK; ctx2d.lineWidth = 2; ctx2d.strokeRect(bx + 6, by + 8, 8, 6); ctx2d.strokeRect(bx + 16, by + 8, 8, 6); }
   // arm (typing bob / tapping)
   const armY = typing ? by + 30 + (Math.sin(t * 0.9) > 0 ? 2 : 0) : by + 30;
-  px(bx + 22, armY, 12, 5, outfitColor);
+  px(bx + 22, idleBehavior?.id === 'stretch' ? by + 8 : armY, 12, 5, outfitColor);
   px(bx + 32, armY, 4, 5, INK);
   if (tapping) {
     const tapY = by + 52 + (Math.sin(t * 1.2) > 0 ? -3 : 0);
@@ -750,7 +829,7 @@ function drawBuddy() {
     px(bx + 18, by + 42, 6, 10, INK);
   }
   // Zs when sleepy
-  if (sleepy) {
+  if (sleepy || dozing) {
     ctx2d.fillStyle = INK;
     ctx2d.font = 'bold 14px Georgia';
     const zo = Math.sin(t * 0.15) * 3;
@@ -760,6 +839,7 @@ function drawBuddy() {
     ctx2d.font = 'bold 22px Georgia';
     ctx2d.fillText('Z', bx + 52, by - 30 + zo);
   }
+  if (idleBehavior?.id === 'sip-coffee') { ctx2d.font = '22px serif'; ctx2d.fillText('☕', bx + 36, by + 34); }
   // fridge + cola during rest-fridge activity
   if (walking) {
     const act = restActivityFor(save.restTimer, getLocation(save.room).furniture || []);
@@ -840,7 +920,9 @@ initMusic();
 refresh();
 if (save.activeProject && save.activeProject.status === 'active') {
   editor.value = save.drafts[save.activeProject.id] || '';
+  previousEditorWords = countWords(editor.value);
   refresh();
 }
+if (!save.activeProject && save.outOfStory) { editor.value = save.freeDraft || ''; previousEditorWords = countWords(editor.value); refresh(); }
 editor.focus();
 requestAnimationFrame(drawBuddy);

@@ -73,3 +73,46 @@ export function completedCount(stats) {
 export function newlyCompletedGoals(stats, alreadyClaimed = []) {
   return GOALS.filter((g) => goalProgress(g, stats).done && !alreadyClaimed.includes(g.id));
 }
+
+// ---------- Personal (out-of-story) goals ----------
+// User-defined word goals that count toward larger objectives, separate from
+// the story narrative. Progress comes from daily word tracking (stats.dailyWords).
+
+export function createPersonalGoal(name, target, timeframe = 'daily') {
+  const t = Math.max(1, Math.round(target || 100));
+  return {
+    id: `pg-${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
+    name: String(name || 'Personal goal').trim().slice(0, 60) || 'Personal goal',
+    target: t,
+    timeframe: ['daily', 'weekly', 'total'].includes(timeframe) ? timeframe : 'daily',
+    createdAt: new Date().toISOString(),
+  };
+}
+
+function sumDaily(dailyWords, dates) {
+  return dates.reduce((n, d) => n + (dailyWords[d] || 0), 0);
+}
+
+export function lastNDates(n, endDate = new Date()) {
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(endDate.getTime() - i * 86400000);
+    out.push(d.toISOString().slice(0, 10));
+  }
+  return out;
+}
+
+/** Progress for a personal goal given dailyWords map. */
+export function personalGoalProgress(goal, dailyWords = {}, today = new Date()) {
+  const todayKey = today.toISOString().slice(0, 10);
+  let value = 0;
+  if (goal.timeframe === 'daily') value = dailyWords[todayKey] || 0;
+  else if (goal.timeframe === 'weekly') value = sumDaily(dailyWords, lastNDates(7, today));
+  else value = Object.values(dailyWords).reduce((a, b) => a + (b || 0), 0);
+  return {
+    value,
+    target: goal.target,
+    pct: Math.min(100, Math.round((value / goal.target) * 100)),
+    done: value >= goal.target,
+  };
+}

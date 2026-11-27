@@ -66,6 +66,17 @@ export function progressOf(project, currentWords) {
   };
 }
 
+/**
+ * Effective project words.
+ * - Net mode (true): editor words only — deletions reduce the count.
+ * - Raw mode (false): max(editor words, keystroke words) — progress never decreases.
+ */
+export function effectiveWords(editorWords, keystrokeWords, netMode) {
+  const e = Math.max(0, editorWords || 0);
+  const k = Math.max(0, keystrokeWords || 0);
+  return netMode ? e : Math.max(e, k);
+}
+
 /** Publish earnings: base × Writing Quality multiplier. Deterministic. */
 export function rewardFor(project, qualityLevel = 1) {
   const mult = 1 + (Math.min(10, Math.max(1, qualityLevel)) - 1) * 0.25;

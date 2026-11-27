@@ -34,3 +34,10 @@ test('impatientLevel escalates', () => {
   assert.equal(impatientLevel(120000), 2);
   assert.equal(impatientLevel(300000), 3);
 });
+
+test('idle behaviors are deterministic with injected rng', async () => {
+  const { pickIdleBehavior, nextBehaviorDelayMs, IDLE_BEHAVIORS } = await import('./buddy.js');
+  assert.equal(pickIdleBehavior(() => 0).id, IDLE_BEHAVIORS[0].id);
+  assert.equal(nextBehaviorDelayMs(() => 0), 8000);
+  assert.equal(nextBehaviorDelayMs(() => 0.999), 19988);
+});

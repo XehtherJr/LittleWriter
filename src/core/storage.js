@@ -5,7 +5,7 @@
  */
 
 export const SAVE_KEY = 'littlewriter-save-v1';
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export function defaultSave() {
   return {
@@ -16,10 +16,14 @@ export function defaultSave() {
     ownedRooms: ['nook'],
     room: 'nook',
     upgrades: { typingSpeed: 1, writingQuality: 1, scopeHandling: 1 },
+    ownedDecorations: [],
+    placedDecorations: [],
     activeProject: null,
     projects: [], // history: manuscript | published | abandoned
     mail: [],
     claimedGoals: [],
+    personalGoals: [], // out-of-story custom goals
+    outOfStory: false, // free-write mode (no project required)
     stats: {
       totalWords: 0,
       totalEarned: 0,
@@ -31,6 +35,7 @@ export function defaultSave() {
       bestStreak: 0,
       currentStreak: 0,
       lastWriteDate: null, // YYYY-MM-DD
+      dailyWords: {}, // 'YYYY-MM-DD' -> words (max reached that day)
       restsTaken: 0,
       roomsOwned: 1,
       outfitsOwned: 1,
@@ -42,7 +47,9 @@ export function defaultSave() {
     },
     restTimer: { phase: 'idle', workMinutes: 25, restMinutes: 5, phaseStartedAt: null, phaseEndsAt: null, restsTaken: 0, overdueSince: null },
     music: { track: 'coffee-shop', volume: 0.5, muted: false },
-    settings: { buddyName: 'Bill', languageToolEnabled: false, datamuseEnabled: true, showCompanion: true, alwaysOnTop: true },
+    writingMonth: { enabled: false, monthlyGoal: 50000, monthKey: null },
+    settings: { buddyName: 'Bill', buddyPreset: 'writer', netWordCount: true, languageToolEnabled: false, datamuseEnabled: true, showCompanion: true, alwaysOnTop: true },
+    freeDraft: '', // out-of-story draft
     drafts: {}, // projectId -> text
     updatedAt: new Date().toISOString(),
   };
@@ -54,6 +61,13 @@ export function migrate(save) {
   const merged = { ...d, ...save, stats: { ...d.stats, ...(save.stats || {}) }, settings: { ...d.settings, ...(save.settings || {}) }, music: { ...d.music, ...(save.music || {}) }, restTimer: { ...d.restTimer, ...(save.restTimer || {}) } };
   // v1 → v2: skills removed, upgrades added (default 1). Keep coins/outfits/rooms.
   if (!merged.upgrades) merged.upgrades = { ...d.upgrades };
+  // v2 → v3: decorations, personal goals, daily words, writing month, presets.
+  if (!merged.ownedDecorations) merged.ownedDecorations = [];
+  if (!merged.placedDecorations) merged.placedDecorations = [];
+  if (!merged.personalGoals) merged.personalGoals = [];
+  if (typeof merged.outOfStory !== 'boolean') merged.outOfStory = false;
+  if (!merged.stats.dailyWords) merged.stats.dailyWords = {};
+  if (!merged.writingMonth) merged.writingMonth = { ...d.writingMonth };
   merged.version = SCHEMA_VERSION;
   return merged;
 }

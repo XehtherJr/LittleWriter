@@ -17,7 +17,14 @@ export const TRACKS = [
   { id: 'coffee-shop', name: 'Coffee Shop', icon: '☕', blurb: 'Murmur, clinks, and warm room tone. Original synthesis.' },
   { id: 'lofi', name: 'Lofi Beats', icon: '🎧', blurb: 'Dusty chords, soft drums, vinyl crackle. Original synthesis.' },
   { id: 'chill-guitar', name: 'Chill Guitar', icon: '🎸', blurb: 'Plucked-string arpeggios (Karplus-Strong). Original, royalty-free.' },
+  { id: 'jazz-cafe', name: 'Jazz Café', icon: '🎷', blurb: 'Swung seventh chords + brush noise. Original synthesis.' },
+  { id: 'piano', name: 'Soft Piano', icon: '🎹', blurb: 'Gentle sine-piano phrases. Original synthesis.' },
+  { id: 'chiptune', name: '8-Bit Focus', icon: '👾', blurb: 'Square-wave chiptune arpeggios. Retro, original.' },
+  { id: 'night-owl', name: 'Night Owl', icon: '🦉', blurb: 'Warm pads + crickets. For late-night chapters.' },
+  { id: 'forest', name: 'Forest Morning', icon: '🌲', blurb: 'Bird chirps, wind, leaves. Original synthesis.' },
+  { id: 'ocean', name: 'Ocean Waves', icon: '🌊', blurb: 'Slow waves + gulls. Original synthesis.' },
   { id: 'rain', name: 'Rain on Window', icon: '🌧️', blurb: 'Soft rain + distant thunder. Original synthesis.' },
+  { id: 'drone', name: 'Focus Drone', icon: '〰️', blurb: 'Minimal warm drone. Barely there.' },
   { id: 'silent', name: 'Silent (opt out)', icon: '🔇', blurb: 'No music. Just you and buddy.' },
 ];
 
@@ -249,6 +256,192 @@ export function buildTrack(ctx, trackId, dest) {
       s.start(when);
     }, 300);
     stops.push({ stop: () => clearInterval(crackle) });
+  }
+
+  if (trackId === 'jazz-cafe') {
+    // Swung seventh chords (original) + brush noise
+    const chords = [
+      [220, 261.63, 311.13, 392], // Am7
+      [174.61, 220, 261.63, 349.23], // Fmaj7
+      [196, 261.63, 311.13, 392], // C7-ish
+      [164.81, 220, 261.63, 329.63], // E7-ish
+    ];
+    let step = 0;
+    const barDur = 3.2;
+    const schedule = () => {
+      const when = ctx.currentTime + 0.1;
+      padChord(ctx, chords[step % chords.length], when, barDur, dest, 0.06);
+      // Brush: short noise bursts with swing
+      [0, barDur * 0.33, barDur * 0.66].forEach((off) => {
+        const s = ctx.createBufferSource();
+        s.buffer = whiteNoiseBuffer(ctx, 0.08);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 3000;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.05, when + off);
+        g.gain.exponentialRampToValueAtTime(0.001, when + off + 0.08);
+        s.connect(bp).connect(g).connect(dest);
+        s.start(when + off);
+      });
+      step++;
+    };
+    schedule();
+    const timer = setInterval(schedule, barDur * 1000);
+    stops.push({ stop: () => clearInterval(timer) });
+  }
+
+  if (trackId === 'piano') {
+    // Gentle sine-piano phrases (original melody)
+    const notes = [261.63, 329.63, 392, 523.25, 440, 392, 329.63, 293.66, 261.63, 329.63, 392, 440, 523.25, 587.33, 523.25, 440];
+    let idx = 0;
+    const play = () => {
+      const when = ctx.currentTime + 0.05;
+      for (let i = 0; i < 4; i++) {
+        const f = notes[(idx + i) % notes.length];
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = f;
+        const g = ctx.createGain();
+        const t0 = when + i * 0.5;
+        g.gain.setValueAtTime(0, t0);
+        g.gain.linearRampToValueAtTime(0.15, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.9);
+        osc.connect(g).connect(dest);
+        osc.start(t0);
+        osc.stop(t0 + 1);
+        stops.push(osc);
+      }
+      idx += 4;
+    };
+    play();
+    const timer = setInterval(play, 2000);
+    stops.push({ stop: () => clearInterval(timer) });
+  }
+
+  if (trackId === 'chiptune') {
+    // 8-bit square-wave arpeggios (original)
+    const scale = [440, 523.25, 587.33, 659.25, 783.99, 880];
+    let step = 0;
+    const play = () => {
+      const when = ctx.currentTime + 0.05;
+      for (let i = 0; i < 8; i++) {
+        const f = scale[(step + i) % scale.length] * (i % 4 === 3 ? 0.5 : 1);
+        const osc = ctx.createOscillator();
+        osc.type = 'square';
+        osc.frequency.value = f;
+        const g = ctx.createGain();
+        const t0 = when + i * 0.14;
+        g.gain.setValueAtTime(0.05, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
+        osc.connect(g).connect(dest);
+        osc.start(t0);
+        osc.stop(t0 + 0.14);
+        stops.push(osc);
+      }
+      step += 2;
+    };
+    play();
+    const timer = setInterval(play, 1120);
+    stops.push({ stop: () => clearInterval(timer) });
+  }
+
+  if (trackId === 'night-owl') {
+    // Warm pads + crickets (pulsed high sine)
+    padChord(ctx, [110, 164.81, 220, 261.63], ctx.currentTime + 0.1, 8, dest, 0.06);
+    const cricket = setInterval(() => {
+      if (Math.random() > 0.5) return;
+      const when = ctx.currentTime;
+      for (let i = 0; i < 3; i++) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = 4200;
+        const g = ctx.createGain();
+        const t0 = when + i * 0.08;
+        g.gain.setValueAtTime(0.03, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.05);
+        osc.connect(g).connect(dest);
+        osc.start(t0);
+        osc.stop(t0 + 0.06);
+      }
+    }, 1500);
+    stops.push({ stop: () => clearInterval(cricket) });
+    const padTimer = setInterval(() => padChord(ctx, [98, 146.83, 196, 246.94], ctx.currentTime + 0.1, 8, dest, 0.05), 8000);
+    stops.push({ stop: () => clearInterval(padTimer) });
+  }
+
+  if (trackId === 'forest') {
+    // Wind (filtered noise LFO) + bird chirps
+    const wind = add(ctx.createBufferSource());
+    wind.buffer = whiteNoiseBuffer(ctx, 2);
+    wind.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 800;
+    bp.Q.value = 0.4;
+    const wg = ctx.createGain();
+    wg.gain.value = 0.05;
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.07;
+    const lfoG = ctx.createGain();
+    lfoG.gain.value = 0.03;
+    lfo.connect(lfoG).connect(wg.gain);
+    add(lfo);
+    wind.connect(bp).connect(wg).connect(dest);
+    wind.start();
+    lfo.start();
+    const birds = setInterval(() => {
+      if (Math.random() > 0.6) return;
+      const when = ctx.currentTime;
+      const base = 2000 + Math.random() * 1500;
+      for (let i = 0; i < 3; i++) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(base, when + i * 0.12);
+        osc.frequency.exponentialRampToValueAtTime(base * 1.4, when + i * 0.12 + 0.08);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.04, when + i * 0.12);
+        g.gain.exponentialRampToValueAtTime(0.001, when + i * 0.12 + 0.1);
+        osc.connect(g).connect(dest);
+        osc.start(when + i * 0.12);
+        osc.stop(when + i * 0.12 + 0.12);
+      }
+    }, 4000);
+    stops.push({ stop: () => clearInterval(birds) });
+  }
+
+  if (trackId === 'ocean') {
+    // Waves: brown noise with slow swell LFO
+    const src = add(ctx.createBufferSource());
+    src.buffer = brownNoiseBuffer(ctx, 4);
+    src.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 600;
+    const g = ctx.createGain();
+    g.gain.value = 0.3;
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.08;
+    const lfoG = ctx.createGain();
+    lfoG.gain.value = 0.2;
+    lfo.connect(lfoG).connect(g.gain);
+    add(lfo);
+    src.connect(lp).connect(g).connect(dest);
+    src.start();
+    lfo.start();
+  }
+
+  if (trackId === 'drone') {
+    // Minimal warm drone (two detuned sines + slow filter)
+    [110, 110.5, 165, 220.5].forEach((f) => {
+      const osc = add(ctx.createOscillator());
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      const g = ctx.createGain();
+      g.gain.value = 0.04;
+      osc.connect(g).connect(dest);
+      osc.start();
+    });
   }
 
   if (trackId === 'chill-guitar') {

@@ -21,9 +21,56 @@ export const OUTFITS = [
   { id: 'overalls', name: 'Denim Overalls', icon: '👖', price: 1000, blurb: 'For garden-room writing sessions.', secret: false },
   { id: 'tux', name: 'Tiny Tuxedo', icon: '🤵', price: 1500, blurb: 'For finishing a big project.', secret: false },
   { id: 'crown', name: 'Paper Crown', icon: '👑', price: 1100, blurb: 'Royalty, but make it homemade.', secret: false },
+  { id: 'pajamas', name: 'Flannel Pajamas', icon: '🛌', price: 300, blurb: 'Maximum comfort. Zero shame.', secret: false },
+  { id: 'apron', name: 'Baker Apron', icon: '👨‍🍳', price: 350, blurb: 'For writers who also bake. Or pretend to.', secret: false },
+  { id: 'beanie', name: 'Chunky Beanie', icon: '🧶', price: 400, blurb: 'Warm head, warm words.', secret: false },
+  { id: 'sweater', name: 'Fisherman Sweater', icon: '🧶', price: 600, blurb: 'Cable-knit. Smells faintly of the sea.', secret: false },
+  { id: 'suit', name: 'Three-Piece Suit', icon: '🕴️', price: 900, blurb: 'For signing book deals (manifesting).', secret: false },
+  { id: 'dress', name: 'Storyteller Dress', icon: '👗', price: 850, blurb: 'Twirls well during plot twists.', secret: false },
+  { id: 'onesie', name: 'Dino Onesie', icon: '🦕', price: 700, blurb: 'Fearsome. Cozy. Unstoppable.', secret: false },
+  { id: 'labcoat', name: 'Lab Coat', icon: '🥼', price: 800, blurb: 'For writers who treat words like experiments.', secret: false },
   { id: 'wizard', name: 'Wizard Robe', icon: '🧙', price: 0, blurb: 'Secret. Found via mail from a mysterious librarian.', secret: true },
   { id: 'astronaut', name: 'Astronaut Suit', icon: '🧑‍🚀', price: 0, blurb: 'Secret. The café cat knows a guy.', secret: true },
 ];
+
+/** Buddy character presets — species/look. Changes the pixel buddy. */
+export const BUDDY_PRESETS = [
+  { id: 'writer', name: 'Writer', icon: '✍️', blurb: 'Classic human writer. Ambitious, low discipline.', defaultName: 'Bill' },
+  { id: 'cat', name: 'Cat', icon: '🐈', blurb: 'A cat who writes. Judges your word count.', defaultName: 'Miso' },
+  { id: 'robot', name: 'Robot', icon: '🤖', blurb: 'A tiny robot. Types at 400 WPM (allegedly).', defaultName: 'Beep' },
+  { id: 'ghost', name: 'Ghost', icon: '👻', blurb: 'A friendly ghost. Haunts your drafts (helpfully).', defaultName: 'Boo' },
+  { id: 'frog', name: 'Frog', icon: '🐸', blurb: 'A frog with a novel to finish. Ribbit.', defaultName: 'Pond' },
+];
+
+export function getPreset(id) {
+  return BUDDY_PRESETS.find((p) => p.id === id) || BUDDY_PRESETS[0];
+}
+
+/** Interior decorations — wide range, buy + place in your room. */
+export const DECORATIONS = [
+  { id: 'plant2', name: 'Potted Fern', icon: '🪴', price: 80, blurb: 'Thrives on neglect and encouragement.', slot: 'floor' },
+  { id: 'poster', name: 'Motivational Poster', icon: '🖼️', price: 120, blurb: '“WRITE.” It works. Don’t ask how.', slot: 'wall' },
+  { id: 'floorlamp', name: 'Floor Lamp', icon: '🛋️', price: 150, blurb: 'Warm light for late-night chapters.', slot: 'floor' },
+  { id: 'rug', name: 'Cozy Rug', icon: '🧶', price: 100, blurb: 'For dramatic pacing back and forth.', slot: 'floor' },
+  { id: 'mug', name: 'Lucky Mug', icon: '☕', price: 60, blurb: 'Coffee tastes 12% better from it.', slot: 'desk' },
+  { id: 'books', name: 'Stack of Books', icon: '📚', price: 140, blurb: 'Reference, inspiration, and doorstops.', slot: 'desk' },
+  { id: 'clock', name: 'Wall Clock', icon: '🕰️', price: 110, blurb: 'Tick. Tock. Write.', slot: 'wall' },
+  { id: 'frame', name: 'Photo Frame', icon: '🖼️', price: 90, blurb: 'A photo of you, writing. Meta.', slot: 'wall' },
+  { id: 'fairylights', name: 'Fairy Lights', icon: '✨', price: 180, blurb: 'Tiny stars. Big vibes.', slot: 'wall' },
+  { id: 'catbed', name: 'Cat Bed', icon: '🐱', price: 130, blurb: 'For the café cat. He knows.', slot: 'floor' },
+  { id: 'globe2', name: 'Desktop Globe', icon: '🌍', price: 160, blurb: 'Spin it when stuck. It helps. Science.', slot: 'desk' },
+  { id: 'telescope', name: 'Telescope', icon: '🔭', price: 220, blurb: 'For stargazing between paragraphs.', slot: 'floor' },
+  { id: 'guitar', name: 'Acoustic Guitar', icon: '🎸', price: 250, blurb: 'For writing songs about writing.', slot: 'wall' },
+  { id: 'kettle', name: 'Tea Kettle', icon: '🫖', price: 140, blurb: 'Whistles when the draft is done. Probably.', slot: 'desk' },
+  { id: 'candle', name: 'Scented Candle', icon: '🕯️', price: 70, blurb: 'Smells like a library. Allegedly.', slot: 'desk' },
+  { id: 'cushion', name: 'Floor Cushion', icon: '🛏️', price: 75, blurb: 'For floor-sitting brainstorms.', slot: 'floor' },
+  { id: 'typewriter', name: 'Vintage Typewriter', icon: '⌨️', price: 300, blurb: 'Ding! The return carriage is satisfying.', slot: 'desk' },
+  { id: 'record', name: 'Vinyl Record', icon: '💿', price: 170, blurb: 'Lofi beats, physical edition.', slot: 'wall' },
+];
+
+export function getDecoration(id) {
+  return DECORATIONS.find((d) => d.id === id) || DECORATIONS[0];
+}
 
 export const LOCATIONS = [
   { id: 'nook', name: 'Desk Nook', icon: '🪑', price: 0, blurb: 'Your first cozy corner. Desk, fridge, couch, window.', secret: false, furniture: ['desk', 'fridge', 'couch', 'window', 'bookshelf', 'plant'] },
@@ -107,6 +154,25 @@ export function buyLocation(state, locationId) {
 }
 export const buyRoom = buyLocation;
 
+export function buyDecoration(state, decorationId) {
+  const deco = getDecoration(decorationId);
+  if (state.ownedDecorations.includes(decorationId)) return { state, ok: false, reason: 'already-owned' };
+  if (!canAfford(state.coins, deco.price)) return { state, ok: false, reason: 'not-enough-coins' };
+  return {
+    state: { ...state, coins: state.coins - deco.price, ownedDecorations: [...state.ownedDecorations, decorationId], placedDecorations: [...state.placedDecorations, decorationId] },
+    ok: true,
+    reason: 'bought',
+  };
+}
+
+export function toggleDecoration(state, decorationId) {
+  if (!state.ownedDecorations.includes(decorationId)) return { state, ok: false, reason: 'not-owned' };
+  const placed = state.placedDecorations.includes(decorationId)
+    ? state.placedDecorations.filter((d) => d !== decorationId)
+    : [...state.placedDecorations, decorationId];
+  return { state: { ...state, placedDecorations: placed }, ok: true, reason: 'toggled' };
+}
+
 export function buyUpgrade(state, upgradeId) {
   const def = UPGRADES.find((u) => u.id === upgradeId);
   if (!def) return { state, ok: false, reason: 'unknown' };
@@ -123,5 +189,5 @@ export function buyUpgrade(state, upgradeId) {
 }
 
 export function defaultEconomy() {
-  return { coins: 0, ownedOutfits: ['hoodie'], outfit: 'hoodie', ownedRooms: ['nook'], room: 'nook', upgrades: defaultUpgrades() };
+  return { coins: 0, ownedOutfits: ['hoodie'], outfit: 'hoodie', ownedRooms: ['nook'], room: 'nook', upgrades: defaultUpgrades(), ownedDecorations: [], placedDecorations: [] };
 }

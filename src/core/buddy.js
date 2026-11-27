@@ -89,3 +89,29 @@ export function impatientLevel(overdueMs) {
   if (overdueMs < 180000) return 2; // tapping + noises
   return 3; // full tap-tap-tap
 }
+
+// ---------- Autonomous idle behaviors (restless buddy) ----------
+// Buddy occasionally stretches, sips coffee, dozes on the typewriter and jolts
+// awake, trips to the fridge, looks around, yawns, hums. Curated, not AI.
+
+export const IDLE_BEHAVIORS = [
+  { id: 'stretch', durationMs: 3000, line: 'Ahh… stretch! Writing is a sport.' },
+  { id: 'sip-coffee', durationMs: 2500, line: 'Mmm… coffee. Fuel for the words.' },
+  { id: 'doze-jolt', durationMs: 5000, line: 'Zzz… — JOLT! I’m awake! I was writing! …I was not writing.' },
+  { id: 'fridge-trip', durationMs: 6000, line: 'Fridge trip! Cola acquired. Worth it.' },
+  { id: 'look-around', durationMs: 2000, line: 'Hmm… the room looks… roomy today.' },
+  { id: 'yawn', durationMs: 2000, line: '*yawn* …I’m not tired. You’re tired.' },
+  { id: 'hum', durationMs: 3000, line: 'Hmm-hmm-hmm… (tuning the words)' },
+  { id: 'tap-foot', durationMs: 2000, line: 'Tap tap tap. …Sorry. Restless.' },
+  { id: 'window-gaze', durationMs: 3000, line: 'Staring out the window. It’s called research.' },
+  { id: 'plant-check', durationMs: 2500, line: 'The plant looks fine. I checked. Hero.' },
+];
+
+export function pickIdleBehavior(rng = Math.random) {
+  return IDLE_BEHAVIORS[Math.floor(rng() * IDLE_BEHAVIORS.length)];
+}
+
+/** How long to wait before the next idle behavior (8–20s, restless). */
+export function nextBehaviorDelayMs(rng = Math.random) {
+  return 8000 + Math.floor(rng() * 12000);
+}

@@ -28,7 +28,7 @@ test('migrate v1 (skills) → v2 (upgrades)', () => {
   assert.equal(m.coins, 50);
   assert.equal(m.stats.totalWords, 100);
   assert.deepEqual(m.upgrades, { typingSpeed: 1, writingQuality: 1, scopeHandling: 1 });
-  assert.equal(m.version, 2);
+  assert.equal(m.version, 3);
 });
 
 test('recordWriteDay builds streaks', () => {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PROJECT_TEMPLATES, createProject, progressOf, rewardFor } from './projects.js';
+import { PROJECT_TEMPLATES, createProject, progressOf, rewardFor, effectiveWords } from './projects.js';
 
 test('templates cover casual + book-scale projects', () => {
   const ids = PROJECT_TEMPLATES.map((t) => t.id);
@@ -40,4 +40,14 @@ test('rewardFor scales with writing quality', () => {
   const p = createProject('short-story'); // 3000w, $250 base
   assert.equal(rewardFor(p, 1), 250);
   assert.ok(rewardFor(p, 5) > rewardFor(p, 1));
+});
+
+test('effectiveWords: net mode uses editor words (deletions count)', () => {
+  assert.equal(effectiveWords(100, 500, true), 100);
+  assert.equal(effectiveWords(50, 500, true), 50); // deleted down
+});
+
+test('effectiveWords: raw mode uses max (progress never decreases)', () => {
+  assert.equal(effectiveWords(100, 500, false), 500);
+  assert.equal(effectiveWords(600, 500, false), 600);
 });

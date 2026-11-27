@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GOALS, GOAL_CATEGORIES, goalProgress, goalsByCategory, completedCount, newlyCompletedGoals } from './goals.js';
+import { GOALS, GOAL_CATEGORIES, goalProgress, goalsByCategory, completedCount, newlyCompletedGoals, createPersonalGoal, personalGoalProgress } from './goals.js';
 
 test('goals are grouped into categories', () => {
   assert.ok(GOAL_CATEGORIES.length >= 6);
@@ -40,4 +40,14 @@ test('newlyCompletedGoals respects claimed list', () => {
   assert.ok(fresh.some((g) => g.id === 'first-project'));
   const none = newlyCompletedGoals(stats, ['first-project']);
   assert.ok(!none.some((g) => g.id === 'first-project'));
+});
+
+test('personal goals: daily/weekly/total progress', () => {
+  const daily = { '2026-11-15': 300, '2026-11-14': 200, '2026-11-13': 100 };
+  const today = new Date('2026-11-15T12:00:00Z');
+  assert.equal(personalGoalProgress(createPersonalGoal('A', 500, 'daily'), daily, today).value, 300);
+  assert.equal(personalGoalProgress(createPersonalGoal('A', 500, 'weekly'), daily, today).value, 600);
+  assert.equal(personalGoalProgress(createPersonalGoal('A', 500, 'total'), daily, today).value, 600);
+  assert.equal(personalGoalProgress(createPersonalGoal('A', 500, 'daily'), daily, today).done, false);
+  assert.equal(personalGoalProgress(createPersonalGoal('A', 200, 'daily'), daily, today).done, true);
 });
