@@ -1,0 +1,45 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { defaultSave, migrate, serialize, deserialize, recordWriteDay } from './storage.js';
+
+test('defaultSave has starter outfit, location, upgrades', () => {
+  const s = defaultSave();
+  assert.equal(s.outfit, 'hoodie');
+  assert.equal(s.room, 'nook');
+  assert.equal(s.coins, 0);
+  assert.deepEqual(s.upgrades, { typingSpeed: 1, writingQuality: 1, scopeHandling: 1 });
+});
+
+test('serialize/deserialize round-trips', () => {
+  const s = defaultSave();
+  s.coins = 123;
+  const back = deserialize(serialize(s));
+  assert.equal(back.coins, 123);
+});
+
+test('deserialize bad JSON returns defaults', () => {
+  const s = deserialize('not json{{{');
+  assert.equal(s.outfit, 'hoodie');
+});
+
+test('migrate v1 (skills) → v2 (upgrades)', () => {
+  const v1 = { version: 1, coins: 50, skills: { focus: { level: 3, xp: 10 } }, stats: { totalWords: 100 } };
+  const m = migrate(v1);
+  assert.equal(m.coins, 50);
+  assert.equal(m.stats.totalWords, 100);
+  assert.deepEqual(m.upgrades, { typingSpeed: 1, writingQuality: 1, scopeHandling: 1 });
+  assert.equal(m.version, 3);
+});
+
+test('recordWriteDay builds streaks', () => {
+  let stats = defaultSave().stats;
+  stats = recordWriteDay(stats, new Date('2026-01-01T12:00:00Z'));
+  assert.equal(stats.currentStreak, 1);
+  stats = recordWriteDay(stats, new Date('2026-01-02T12:00:00Z'));
+  assert.equal(stats.currentStreak, 2);
+  assert.equal(stats.bestStreak, 2);
+  // Gap resets streak
+  stats = recordWriteDay(stats, new Date('2026-01-05T12:00:00Z'));
+  assert.equal(stats.currentStreak, 1);
+  assert.equal(stats.bestStreak, 2);
+});

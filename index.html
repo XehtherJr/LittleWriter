@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LittleWriter — writing companion</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✍️</text></svg>" />
+<link rel="stylesheet" href="src/ui/styles.css" />
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <span class="money" id="money" title="Coins earned by publishing projects">$0</span>
+    <span class="proj-title" id="proj-title"></span>
+    <div class="spacer"></div>
+    <button class="menu-btn" id="btn-menu" title="Menu">☰<span class="badge hidden" id="menu-badge">0</span></button>
+  </header>
+
+  <main class="layout">
+    <!-- Writing pane -->
+    <section class="panel editor-pane">
+      <div>
+        <span class="wordcount"><span id="wc-words">0</span> / <span id="wc-goal">0</span> <small>words</small></span>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="progress-label" id="progress-label">No active project — open the menu and start a new project.</div>
+      </div>
+      <textarea id="editor" placeholder="Start writing… your buddy writes along with you. Every keystroke moves the project forward."></textarea>
+      <div class="toolbar">
+        <button id="btn-fix" title="Apply safe grammar fixes">🛠️ Fix grammar</button>
+        <button id="btn-check" title="Re-run grammar + style check">🔍 Check</button>
+        <button id="btn-clarity" title="Serendipitous clarity suggestions">💡 Clarity ideas</button>
+        <select id="reword-target" title="Target vibe">
+          <option value="formal">More formal</option>
+          <option value="casual">More casual</option>
+          <option value="shorter">Shorter / tighter</option>
+          <option value="vivid">More vivid</option>
+        </select>
+        <button id="btn-reword" title="Reword selected sentence toward the target vibe">🔀 Reword</button>
+        <button id="btn-copy" title="Copy draft to clipboard">📋 Copy</button>
+      </div>
+      <div class="hud">
+        <span class="stat">WPM <b id="hud-wpm">0</b></span>
+        <span class="stat">Sentences <b id="hud-sent">0</b></span>
+        <span class="stat">Ease <b id="hud-ease">—</b></span>
+        <span class="stat">Grade <b id="hud-grade">—</b></span>
+        <span class="stat">Vibe <b id="hud-vibe">—</b></span>
+        <span class="stat">Pace <b id="hud-pace">—</b></span>
+        <span class="stat">Read <b id="hud-read">0 sec</b></span>
+      </div>
+      <div id="suggest-inline" class="hidden">
+        <h3>✨ Suggestions <span class="muted">(rule-based, no AI)</span></h3>
+        <div id="suggest-list"></div>
+      </div>
+      <div>
+        <h3>Grammar &amp; style</h3>
+        <div id="issues-list"><span class="muted">No issues yet. Start typing!</span></div>
+      </div>
+      <div>
+        <h3>Reword a word</h3>
+        <div style="display:flex; gap:6px;">
+          <input id="swap-word" placeholder="word (e.g. good)" style="flex:1;" />
+          <button id="btn-swap">Find swaps</button>
+        </div>
+        <div id="swap-results" style="margin-top:8px; font-size:13px;"></div>
+        <p class="muted">Local thesaurus first; live synonyms via free Datamuse API when online (no key, no payment). Definitions via free DictionaryAPI.</p>
+      </div>
+      <div>
+        <h3>Free API checks (optional)</h3>
+        <label><input type="checkbox" id="opt-languagetool" /> LanguageTool grammar (free API, no key)</label><br/>
+        <label><input type="checkbox" id="opt-datamuse" checked /> Datamuse synonyms (free API, no key)</label>
+        <p class="muted">Both optional and free forever. Local rules always run offline. Nothing is trained on your writing.</p>
+        <button id="btn-lt-check">Run LanguageTool check</button>
+        <div id="lt-results" style="margin-top:8px; font-size:13px;"></div>
+      </div>
+    </section>
+
+    <!-- Room pane -->
+    <section class="panel room-pane">
+      <h2 id="room-name">Desk Nook</h2>
+      <canvas id="buddy-canvas" width="360" height="220"></canvas>
+      <div class="room-furniture" id="room-furniture"></div>
+      <div class="speech" id="buddy-speech">Hi! I’m your writing buddy. Pick a project and let’s write together!</div>
+      <div style="border:2px solid var(--line); border-radius:10px; padding:10px;">
+        <div class="countdown" id="rest-countdown">--:--</div>
+        <div id="rest-phase" class="muted" style="text-align:center;">Timer idle. Buddy is at the desk.</div>
+        <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:8px;">
+          <button id="btn-work" class="primary">▶ Work</button>
+          <button id="btn-rest">☕ Rest</button>
+          <button id="btn-stop-timer">⏹</button>
+          <label style="font-size:13px;">Work <input id="work-min" type="number" min="1" max="120" value="25" style="width:56px;" />m</label>
+          <label style="font-size:13px;">Rest <input id="rest-min" type="number" min="1" max="30" value="5" style="width:56px;" />m</label>
+        </div>
+        <div class="muted" id="rest-activity" style="text-align:center; margin-top:6px;">Buddy is at the desk, ready to write.</div>
+      </div>
+      <div style="border:2px solid var(--line); border-radius:10px; padding:10px;">
+        <h3 style="text-align:center;">🎵 Focus music</h3>
+        <div id="music-tracks"></div>
+        <div style="display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap;">
+          <label style="font-size:13px;">Volume <input id="music-vol" type="range" min="0" max="100" value="50" /></label>
+          <label style="font-size:13px;"><input type="checkbox" id="music-mute" /> Mute</label>
+          <label style="font-size:13px;">Own file: <input id="music-file" type="file" accept="audio/*" /></label>
+          <audio id="music-audio" controls class="hidden" style="width:100%; margin-top:6px;"></audio>
+        </div>
+        <p class="muted">Built-in tracks are original procedural audio — no AI, no copyrighted songs. Chill-guitar is an original pluck engine, not RJ Pasin / Connor Elgie recordings. See CREDITS.md.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="buddy-footer">
+    <div class="win-controls">
+      <button id="btn-min" title="Minimize">–</button>
+      <button id="btn-companion" title="Toggle buddy window">⧉</button>
+    </div>
+    <span class="muted" id="streak-label">🔥 0 day streak</span>
+    <div class="spacer" style="flex:1;"></div>
+    <button id="btn-buddy-poke" title="Poke buddy">👋 Poke</button>
+    <button id="btn-export" title="Download save + draft as JSON">💾 Export</button>
+    <label class="muted">Buddy: <input id="buddy-name" style="width:90px; padding:2px 6px;" maxlength="20" /></label>
+  </footer>
+</div>
+
+<!-- Menu overlay -->
+<div id="menu-overlay" class="hidden">
+  <button data-menu="inbox"><span class="badge hidden" id="inbox-badge">0</span>Inbox</button>
+  <button data-menu="new-project">Start a New Project</button>
+  <button data-menu="upgrades">Upgrade Abilities</button>
+  <button data-menu="goals">Goals</button>
+  <button data-menu="shelf">Shelf</button>
+  <button data-menu="archive">Archive</button>
+  <button data-menu="locations">Work Locations</button>
+  <button data-menu="outfits">Outfits</button>
+  <button data-menu="decor">Decorate Space</button>
+  <button data-menu="personal">My Writing Goals</button>
+  <button data-menu="month">Writing Month</button>
+  <button data-menu="settings">Settings</button>
+  <button data-menu="quit">Quit</button>
+</div>
+
+<!-- Dialogs -->
+<div class="dialog-backdrop hidden" id="dialog-backdrop">
+  <div class="dialog" id="dialog-box"></div>
+</div>
+
+<script type="module" src="src/ui/app.js"></script>
+</body>
+</html>
