@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LittleWriter — writing companion</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✍️</text></svg>" />
+<link rel="stylesheet" href="src/ui/styles.css" />
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <h1>✍️ LittleWriter</h1>
+    <span class="pill" id="coins-pill" title="Coins earned by finishing projects">🪙 <b id="coins">0</b></span>
+    <span class="pill" id="streak-pill" title="Writing streak">🔥 <b id="streak">0</b> day streak</span>
+    <span class="pill" id="room-pill" title="Current room">🏠 <span id="room-name">Desk Nook</span></span>
+    <div class="spacer"></div>
+    <button id="btn-companion" title="Toggle the little buddy window">👁️ Buddy window</button>
+    <button id="btn-export" title="Download your save + draft as JSON">💾 Export</button>
+    <label class="pill" title="Buddy name">Buddy: <input id="buddy-name" style="width:90px; padding:2px 6px;" maxlength="20" /></label>
+  </header>
+
+  <div class="projectbar">
+    <label>Project:
+      <select id="project-select"></select>
+    </label>
+    <label id="custom-goal-wrap" class="hidden">Goal (words): <input id="custom-goal" type="number" min="25" max="10000" value="250" style="width:90px;" /></label>
+    <button id="btn-start" class="primary">▶ Start project</button>
+    <button id="btn-abandon" class="hidden">Abandon</button>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="progress-label" id="progress-label">No active project — pick one above and start writing together.</div>
+    </div>
+  </div>
+
+  <main class="layout">
+    <section class="editor-pane">
+      <div class="toolbar">
+        <button id="btn-fix" title="Apply safe grammar fixes (double spaces, a/an, repeats)">🛠️ Fix grammar</button>
+        <button id="btn-check" title="Re-run grammar + style check">🔍 Check</button>
+        <button id="btn-clarity" title="Serendipitous clarity suggestions">💡 Clarity ideas</button>
+        <span class="muted" style="font-size:12px;">Reword:</span>
+        <select id="reword-target" title="Target vibe">
+          <option value="formal">More formal</option>
+          <option value="casual">More casual</option>
+          <option value="shorter">Shorter / tighter</option>
+          <option value="vivid">More vivid</option>
+        </select>
+        <button id="btn-reword" title="Reword selected sentence toward the target vibe">🔀 Reword selection</button>
+        <button id="btn-copy" title="Copy draft to clipboard">📋 Copy</button>
+      </div>
+      <textarea id="editor" placeholder="Start writing… your buddy writes along with you. Every keystroke moves the project forward."></textarea>
+      <div class="hud" id="hud">
+        <span class="stat">Words <b id="hud-words">0</b></span>
+        <span class="stat">WPM <b id="hud-wpm">0</b></span>
+        <span class="stat">Sentences <b id="hud-sent">0</b></span>
+        <span class="stat">Ease <b id="hud-ease">—</b></span>
+        <span class="stat">Grade <b id="hud-grade">—</b></span>
+        <span class="stat">Vibe <b id="hud-vibe">—</b></span>
+        <span class="stat">Pace <b id="hud-pace">—</b></span>
+        <span class="stat">Read time <b id="hud-read">0 sec</b></span>
+      </div>
+      <div id="suggest-inline" class="card hidden" style="margin:0;">
+        <h3 style="margin-top:0;">✨ Suggestions <span class="muted">(rule-based, no AI)</span></h3>
+        <div id="suggest-list"></div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <nav class="tabs" id="tabs">
+        <button data-tab="suggest" class="active">💡 Suggest</button>
+        <button data-tab="goals">🎯 Goals</button>
+        <button data-tab="mail">✉️ Mail <span id="mail-badge" class="badge hidden">0</span></button>
+        <button data-tab="shop">🛍️ Shop</button>
+        <button data-tab="rest">☕ Rest</button>
+        <button data-tab="music">🎵 Music</button>
+      </nav>
+
+      <div class="tabpane" id="pane-suggest">
+        <h3>Writing vibe</h3>
+        <div class="card" id="vibe-card"><span class="muted">Write something and your vibe profile appears here (sentence length, formality, passive voice, filler, readability).</span></div>
+        <h3>Grammar &amp; style</h3>
+        <div id="issues-list"><span class="muted">No issues yet. Start typing!</span></div>
+        <h3>Reword a word</h3>
+        <div class="card">
+          <div style="display:flex; gap:6px;">
+            <input id="swap-word" placeholder="word (e.g. good)" style="flex:1;" />
+            <button id="btn-swap">Find swaps</button>
+          </div>
+          <div id="swap-results" style="margin-top:8px; font-size:13px;"></div>
+          <p class="muted" style="font-size:12px;">Local thesaurus first; live synonyms via free Datamuse API when online (no key, no payment). Definitions via free DictionaryAPI.</p>
+        </div>
+        <h3>Free API checks (optional)</h3>
+        <div class="card">
+          <label><input type="checkbox" id="opt-languagetool" /> LanguageTool grammar (free API, no key)</label><br/>
+          <label><input type="checkbox" id="opt-datamuse" checked /> Datamuse synonyms (free API, no key)</label>
+          <p class="muted" style="font-size:12px;">Both are optional and free forever. Local rules always run offline. Nothing is trained on your writing.</p>
+          <button id="btn-lt-check">Run LanguageTool check</button>
+          <div id="lt-results" style="margin-top:8px; font-size:13px;"></div>
+        </div>
+      </div>
+
+      <div class="tabpane hidden" id="pane-goals">
+        <h3>Long-term goals</h3>
+        <div id="goals-list"></div>
+        <p class="muted" style="font-size:12px;">Goals give direction between projects. Finishing projects is how you get there.</p>
+      </div>
+
+      <div class="tabpane hidden" id="pane-mail">
+        <h3>Mailbox</h3>
+        <div id="mail-note" class="card"><span class="muted">Mail arrives only after you finish a project — never while you’re writing, so it can’t distract you.</span></div>
+        <div id="mail-list"></div>
+      </div>
+
+      <div class="tabpane hidden" id="pane-shop">
+        <h3>Outfits <span class="muted">(locked previews entice…)</span></h3>
+        <div class="shop-grid" id="outfits-grid"></div>
+        <h3 style="margin-top:14px;">Rooms</h3>
+        <div class="shop-grid" id="rooms-grid"></div>
+        <h3 style="margin-top:14px;">Skills <span class="muted">(invest coins via XP)</span></h3>
+        <div id="skills-list"></div>
+      </div>
+
+      <div class="tabpane hidden" id="pane-rest">
+        <h3>Rest timer ☕</h3>
+        <div class="card" style="text-align:center;">
+          <div class="countdown" id="rest-countdown">--:--</div>
+          <div id="rest-phase" class="muted">Timer idle. Buddy is at the desk.</div>
+          <div style="margin-top:10px; display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
+            <button id="btn-work" class="primary">▶ Start work</button>
+            <button id="btn-rest">☕ Start rest</button>
+            <button id="btn-stop-timer">⏹ Stop</button>
+          </div>
+          <div style="margin-top:10px; font-size:13px;">
+            <label>Work <input id="work-min" type="number" min="1" max="120" value="25" style="width:60px;" /> min</label>
+            <label>Rest <input id="rest-min" type="number" min="1" max="30" value="5" style="width:60px;" /> min</label>
+          </div>
+          <p class="muted" style="font-size:12px; text-align:left;">During rest, buddy walks around the room and interacts with furniture (fridge → cola, couch → nap, window → daydream…). When the timer ends, buddy returns to the desk. If you don’t come back, buddy taps impatiently and makes little noises until you do.</p>
+        </div>
+        <div class="card" id="rest-activity-card"><b>Buddy is…</b> <span id="rest-activity">at the desk, ready to write.</span></div>
+      </div>
+
+      <div class="tabpane hidden" id="pane-music">
+        <h3>Focus music 🎵</h3>
+        <div id="music-tracks"></div>
+        <div class="card">
+          <label>Volume <input id="music-vol" type="range" min="0" max="100" value="50" /></label>
+          <label><input type="checkbox" id="music-mute" /> Mute (opt out)</label>
+          <div style="margin-top:8px;">
+            <label>Or play your own file: <input id="music-file" type="file" accept="audio/*" /></label>
+            <audio id="music-audio" controls class="hidden" style="width:100%; margin-top:8px;"></audio>
+          </div>
+          <p class="muted" style="font-size:12px;">All built-in tracks are original procedural audio (Web Audio synthesis) — no AI, no copyrighted songs, no downloads. Chill-guitar style is an original Karplus-Strong pluck engine, not RJ Pasin / Connor Elgie recordings (those are copyrighted and intentionally not bundled). See CREDITS.md.</p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="buddy-footer">
+    <span class="buddy-face" id="buddy-face">✍️</span>
+    <div class="speech" id="buddy-speech">Hi! I’m your writing buddy. Pick a project and let’s write together!</div>
+    <button id="btn-buddy-poke" title="Poke buddy (he likes it)">👋 Poke</button>
+  </footer>
+</div>
+
+<script type="module" src="src/ui/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+/**
+ * music.js — procedural focus music. NO AI, NO copyrighted songs, NO audio files.
+ *
+ * Every track is synthesized live with the Web Audio API from oscillators,
+ * filtered noise, and (for guitar) Karplus-Strong plucked-string synthesis.
+ * Nothing here is AI-generated; it is deterministic algorithmic audio.
+ *
+ * Tracks: coffee-shop, lofi, chill-guitar, rain, silent (opt-out).
+ * Users can also load their own local audio files in the UI.
+ *
+ * Copyright note: RJ Pasin / Connor Elgie-style chill guitar is NOT bundled
+ * (their recordings are copyrighted). This engine offers an original,
+ * royalty-free "chill guitar" feel instead. See CREDITS.md.
+ */
+
+export const TRACKS = [
+  { id: 'coffee-shop', name: 'Coffee Shop', icon: '☕', blurb: 'Murmur, clinks, and warm room tone. Original synthesis.' },
+  { id: 'lofi', name: 'Lofi Beats', icon: '🎧', blurb: 'Dusty chords, soft drums, vinyl crackle. Original synthesis.' },
+  { id: 'chill-guitar', name: 'Chill Guitar', icon: '🎸', blurb: 'Plucked-string arpeggios (Karplus-Strong). Original, royalty-free.' },
+  { id: 'rain', name: 'Rain on Window', icon: '🌧️', blurb: 'Soft rain + distant thunder. Original synthesis.' },
+  { id: 'silent', name: 'Silent (opt out)', icon: '🔇', blurb: 'No music. Just you and buddy.' },
+];
+
+export function getTrack(id) {
+  return TRACKS.find((t) => t.id === id) || TRACKS[0];
+}
+
+/** Create (or reuse) an AudioContext. Must be called after user gesture. */
+export function createAudioContext() {
+  const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
+  if (!AC) return null;
+  return new AC();
+}
+
+/** Brown noise buffer (for coffee shop / rain). */
+export function brownNoiseBuffer(ctx, seconds = 4) {
+  const len = Math.floor(ctx.sampleRate * seconds);
+  const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++) {
+    const white = Math.random() * 2 - 1;
+    last = (last + 0.02 * white) / 1.02;
+    data[i] = last * 3.5;
+  }
+  return buffer;
+}
+
+/** White noise buffer (for rain / crackle). */
+export function whiteNoiseBuffer(ctx, seconds = 2) {
+  const len = Math.floor(ctx.sampleRate * seconds);
+  const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  return buffer;
+}
+
+/** Karplus-Strong plucked string (algorithmic guitar, not AI). */
+export function pluckString(ctx, freq, when, velocity = 0.5, decay = 2.5) {
+  const dur = Math.max(0.5, decay);
+  const len = Math.floor(ctx.sampleRate * dur);
+  const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  const period = Math.max(2, Math.round(ctx.sampleRate / freq));
+  for (let i = 0; i < period; i++) data[i] = (Math.random() * 2 - 1) * velocity;
+  for (let i = period; i < len; i++) {
+    data[i] = 0.996 * 0.5 * (data[i - period] + data[i - period + 1] || 0);
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(1, when);
+  gain.gain.exponentialRampToValueAtTime(0.001, when + dur);
+  src.connect(gain);
+  return { src, gain };
+}
+
+/** Simple chord pad (detuned triangles). */
+export function padChord(ctx, freqs, when, dur, dest, volume = 0.08) {
+  const nodes = [];
+  for (const f of freqs) {
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.value = f;
+    osc.detune.value = (Math.random() - 0.5) * 8;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(volume, when + dur * 0.3);
+    g.gain.setValueAtTime(volume, when + dur * 0.7);
+    g.gain.linearRampToValueAtTime(0, when + dur);
+    osc.connect(g).connect(dest);
+    osc.start(when);
+    osc.stop(when + dur + 0.1);
+    nodes.push(osc);
+  }
+  return nodes;
+}
+
+/** Soft kick / hat for lofi. */
+export function softDrum(ctx, when, dest, type = 'kick') {
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  if (type === 'kick') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(120, when);
+    osc.frequency.exponentialRampToValueAtTime(40, when + 0.12);
+    g.gain.setValueAtTime(0.5, when);
+    g.gain.exponentialRampToValueAtTime(0.001, when + 0.18);
+    osc.connect(g).connect(dest);
+    osc.start(when);
+    osc.stop(when + 0.2);
+  } else {
+    // hat = short filtered noise burst
+    const src = ctx.createBufferSource();
+    src.buffer = whiteNoiseBuffer(ctx, 0.05);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 7000;
+    g.gain.setValueAtTime(0.12, when);
+    g.gain.exponentialRampToValueAtTime(0.001, when + 0.05);
+    src.connect(hp).connect(g).connect(dest);
+    src.start(when);
+    src.stop(when + 0.06);
+  }
+}
+
+/**
+ * Build a looping procedural track. Returns { stop() }.
+ * @param {AudioContext} ctx
+ * @param {string} trackId
+ * @param {GainNode} dest
+ */
+export function buildTrack(ctx, trackId, dest) {
+  if (!ctx || trackId === 'silent') return { stop() {} };
+  const stops = [];
+  const add = (node) => { stops.push(node); return node; };
+
+  if (trackId === 'coffee-shop') {
+    // Room tone: looping brown noise through lowpass
+    const src = add(ctx.createBufferSource());
+    src.buffer = brownNoiseBuffer(ctx, 4);
+    src.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 500;
+    const g = ctx.createGain();
+    g.gain.value = 0.5;
+    src.connect(lp).connect(g).connect(dest);
+    src.start();
+    // Murmur: band-passed noise with slow LFO (babble-ish, no voices)
+    const murmur = add(ctx.createBufferSource());
+    murmur.buffer = whiteNoiseBuffer(ctx, 2);
+    murmur.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 600;
+    bp.Q.value = 0.6;
+    const mg = ctx.createGain();
+    mg.gain.value = 0.06;
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.13;
+    const lfoG = ctx.createGain();
+    lfoG.gain.value = 0.04;
+    lfo.connect(lfoG).connect(mg.gain);
+    add(lfo);
+    murmur.connect(bp).connect(mg).connect(dest);
+    murmur.start();
+    lfo.start();
+    // Occasional cup clink (synthesized ping)
+    const clinkTimer = setInterval(() => {
+      if (Math.random() > 0.4) return;
+      const when = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = 1800 + Math.random() * 1200;
+      const cg = ctx.createGain();
+      cg.gain.setValueAtTime(0.05, when);
+      cg.gain.exponentialRampToValueAtTime(0.001, when + 0.4);
+      osc.connect(cg).connect(dest);
+      osc.start(when);
+      osc.stop(when + 0.5);
+    }, 7000);
+    stops.push({ stop: () => clearInterval(clinkTimer) });
+  }
+
+  if (trackId === 'rain') {
+    const src = add(ctx.createBufferSource());
+    src.buffer = whiteNoiseBuffer(ctx, 2);
+    src.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 1200;
+    const g = ctx.createGain();
+    g.gain.value = 0.25;
+    src.connect(lp).connect(g).connect(dest);
+    src.start();
+    // Distant thunder: very low brown noise swell every ~25s
+    const thunderTimer = setInterval(() => {
+      if (Math.random() > 0.5) return;
+      const when = ctx.currentTime;
+      const t = ctx.createBufferSource();
+      t.buffer = brownNoiseBuffer(ctx, 3);
+      const tlp = ctx.createBiquadFilter();
+      tlp.type = 'lowpass';
+      tlp.frequency.value = 120;
+      const tg = ctx.createGain();
+      tg.gain.setValueAtTime(0, when);
+      tg.gain.linearRampToValueAtTime(0.4, when + 0.8);
+      tg.gain.linearRampToValueAtTime(0, when + 2.8);
+      t.connect(tlp).connect(tg).connect(dest);
+      t.start(when);
+    }, 25000);
+    stops.push({ stop: () => clearInterval(thunderTimer) });
+  }
+
+  if (trackId === 'lofi') {
+    // Chord progression: Am7 – Fmaj7 – Cmaj7 – G6 (original, no samples)
+    const chords = [
+      [220, 261.63, 329.63, 392], // Am7-ish
+      [174.61, 220, 261.63, 329.63], // Fmaj7-ish
+      [196, 261.63, 329.63, 392], // Cmaj7-ish
+      [196, 246.94, 293.66, 392], // G-ish
+    ];
+    let step = 0;
+    const barDur = 4; // seconds per chord
+    const schedule = () => {
+      const when = ctx.currentTime + 0.1;
+      padChord(ctx, chords[step % chords.length], when, barDur, dest, 0.07);
+      // Soft drums: kick on 1 & 3.5, hat on 2 & 4 (lofi swing-ish)
+      softDrum(ctx, when, dest, 'kick');
+      softDrum(ctx, when + barDur * 0.5, dest, 'kick');
+      softDrum(ctx, when + barDur * 0.25, dest, 'hat');
+      softDrum(ctx, when + barDur * 0.75, dest, 'hat');
+      step++;
+    };
+    schedule();
+    const timer = setInterval(schedule, barDur * 1000);
+    stops.push({ stop: () => clearInterval(timer) });
+    // Vinyl crackle: sparse noise pops
+    const crackle = setInterval(() => {
+      if (Math.random() > 0.6) return;
+      const when = ctx.currentTime;
+      const s = ctx.createBufferSource();
+      s.buffer = whiteNoiseBuffer(ctx, 0.02);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.08, when);
+      g.gain.exponentialRampToValueAtTime(0.001, when + 0.02);
+      s.connect(g).connect(dest);
+      s.start(when);
+    }, 300);
+    stops.push({ stop: () => clearInterval(crackle) });
+  }
+
+  if (trackId === 'chill-guitar') {
+    // Pentatonic plucks over a warm pad. Original melody, Karplus-Strong.
+    const scale = [220, 261.63, 293.66, 329.63, 392, 440, 523.25]; // A minor pent-ish
+    const roots = [110, 87.31, 130.81, 98]; // A, F, C, G
+    let step = 0;
+    const pluck = () => {
+      const when = ctx.currentTime + 0.05;
+      const root = roots[Math.floor(step / 8) % roots.length];
+      padChord(ctx, [root, root * 1.5, root * 2], when, 3.2, dest, 0.05);
+      // 4 plucks per cycle, pseudo-random walk on the scale (deterministic-ish)
+      const seq = [0, 2, 4, 3, 2, 4, 5, 4];
+      for (let i = 0; i < seq.length; i++) {
+        const f = scale[seq[i] % scale.length];
+        const { src } = pluckString(ctx, f, when + i * 0.45, 0.35, 1.8);
+        const g = ctx.createGain();
+        g.gain.value = 0.5;
+        src.connect(g).connect(dest);
+        src.start(when + i * 0.45);
+        stops.push(src);
+      }
+      step++;
+    };
+    pluck();
+    const timer = setInterval(pluck, 3600);
+    stops.push({ stop: () => clearInterval(timer) });
+  }
+
+  return {
+    stop() {
+      for (const n of stops) {
+        try {
+          if (n.stop) n.stop();
+          if (n.disconnect) n.disconnect();
+        } catch { /* already stopped */ }
+      }
+    },
+  };
+}

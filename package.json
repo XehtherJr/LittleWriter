@@ -1,0 +1,49 @@
+{
+  "name": "littlewriter",
+  "version": "0.1.0",
+  "description": "LittleWriter — a cozy desktop writing companion. Type, and your little buddy writes too. Rule-based writing help (no AI), procedural focus music, rest timer, and a productivity-reward loop for casual writers.",
+  "main": "electron/main.js",
+  "author": "LittleWriter contributors",
+  "license": "Apache-2.0",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test src/core/*.test.js",
+    "test:watch": "node --test --watch src/core/*.test.js",
+    "dist:win": "electron-builder --win --x64 --publish never",
+    "dist:win:portable": "electron-builder --win --x64 --publish never --config.win.target=portable",
+    "pack": "electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.littlewriter.app",
+    "productName": "LittleWriter",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "companion.html",
+      "src/**/*",
+      "electron/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "artifactName": "LittleWriter-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopIcon": true,
+      "createStartMenuIcon": true,
+      "shortcutName": "LittleWriter"
+    }
+  }
+}
