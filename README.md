@@ -1,4 +1,4 @@
-# LittleWriter
+# ✍️ Little Writer
 
 Writing is easier with company. LittleWriter puts a small, rather restless companion beside your draft: they type when you do, wander around on breaks, and occasionally need a coffee. Finish a project to earn money for new outfits and things for the room, or skip the game and set a writing goal of your own.
 
