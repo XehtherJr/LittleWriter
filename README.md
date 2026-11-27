@@ -1,9 +1,11 @@
 # ✍️ LittleWriter
 
-A cozy **Windows desktop writing companion**. You type — your little buddy writes too.
-Every keystroke moves their work forward. Built for **casual writers**: journalers,
-hobbyists, students, office workers, report writers, storytellers, bloggers — anyone
-who needs a gentle body double to get words on the page.
+A cozy **Windows desktop writing companion** in a retro, Undertale-inspired style
+(sage-green panels, dark-brown serif, pixel-art buddy). You type — your little
+buddy writes too. Every keystroke moves their work forward. Built for **casual
+writers**: journalers, hobbyists, students, office workers, report writers,
+storytellers, bloggers — anyone who needs a gentle body double to get words on
+the page.
 
 > Inspired by **Little Writer Desktop Companion**
 > ([Steam](https://store.steampowered.com/app/4672770/Little_Writer_Desktop_Companion/)).
@@ -16,7 +18,7 @@ who needs a gentle body double to get words on the page.
 
 **Latest release:** https://github.com/XehtherJr/LittleWriter/releases/latest
 
-- **Installer:** [`LittleWriter-Setup-0.1.1.exe`](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.1.1.exe)
+- **Installer:** [`LittleWriter-Setup-0.2.0.exe`](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.2.0.exe)
   — NSIS installer (Windows 10/11, 64-bit). Creates desktop + Start Menu shortcuts.
   Just double-click and follow the prompts. Uninstall from Windows Settings.
 
@@ -51,19 +53,26 @@ data, zero payment**:
   Local rules always run first; nothing is trained on your writing.
 
 ### 🔁 Productivity ↔ reward loop (same game theory as the original)
-1. **Pick a project** — Daily Journal (150w), Hobby Note (200w), Email (100w),
-   Story Snippet (300w), Work Report (400w), School Essay (500w), Blog Post (600w), Custom.
-2. **Write** — progress bar + word counter stay visible (short-term motivator).
-   Buddy types along; Zs appear when you drift.
-3. **Finish → reward phase** — earn 🪙 coins + XP in Focus / Vocabulary / Clarity /
-   Discipline (skills boost future rewards up to +50%).
-4. **Spend** — 8 outfits (incl. 2 secrets) + 6 rooms (incl. 1 secret). Locked previews
-   stay visible to build anticipation.
-5. **Mail** — 45% chance after each project. Mail **only** arrives in the reward phase
-   (never mid-project, so it can’t distract you). Senders (café cat, librarian, teacher…)
-   can unlock secrets.
-6. **Goals** — long-term direction: first project → 10 projects, 1k → 10k words,
-   3/7-day streaks, rest breaks, rooms, outfits, skills.
+1. **Pick a project** — casual (Daily Journal 150w, Hobby Note 200w, Email 100w,
+   Story Snippet 300w, Work Report 400w, School Essay 500w, Blog Post 600w, Custom)
+   plus book-scale (Short Story 3,000w → Novella 25,000w → Novel 80,000w →
+   Duology → Trilogy → Series 1M), gated by Scope Handling. Name it, pick a
+   genre + target demographic.
+2. **Write** — `118 / 3,000 words` + progress bar stay visible (short-term
+   motivator). Buddy types along; Zs appear when you drift. Every keystroke
+   moves the manuscript forward (Typing Speed: 5 keystrokes = 1 word → 1 = 1).
+3. **Finish → Publish** — manuscript complete → Publish → confetti + earnings
+   (Writing Quality boosts sales up to ×3.25). Published works go to your Shelf.
+4. **Spend** — upgrades (Typing Speed / Writing Quality / Scope Handling),
+   9 outfits (incl. 2 secrets) + 6 work locations (incl. 1 secret). Locked
+   previews stay visible to build anticipation.
+5. **Mail** — 45% chance after publishing. Mail **only** arrives in the reward
+   phase (never mid-project, so it can’t distract you). Letters include a hint
+   box (“Elena is more likely to correspond again if you write a fantasy short
+   story targeting young adults…”) and can unlock secrets.
+6. **Goals** — 31 goals across Career / Financial / Interpersonal / Lifestyle /
+   Charity / Work Locations (first short story → first novel, $50k earned,
+   7-day streaks, rest breaks, shelf-filling…).
 
 ### ☕ Rest timer (buddy walks the room!)
 Pomodoro-style (default 25 min work / 5 min rest, adjustable 1–120 / 1–30):
@@ -102,7 +111,7 @@ Load your own local audio file anytime. See [CREDITS.md](CREDITS.md).
 
 ## 🧪 Test it (the little test)
 
-Automated (58 tests, pure domain logic — runs everywhere):
+Automated (68 tests, pure domain logic — runs everywhere):
 
 ```bash
 npm test
@@ -115,7 +124,7 @@ Manual checklist (5 minutes):
 3. **Vibe** — type a paragraph. HUD shows vibe/pace/ease. Select a sentence → “🔀 Reword selection” (formal).
 4. **Rest** — set Work 1 min / Rest 1 min → Start work → wait. Buddy walks to fridge, grabs cola. After rest, buddy taps impatiently until you click “Start work”.
 5. **Music** — Music tab → Play Coffee Shop, then Chill Guitar, then Silent. Volume + mute work.
-6. **Reward** — finish a project (set Custom goal to 25 words). Coins + XP arrive, mail may appear, shop unlocks.
+6. **Reward** — finish a project (set Custom goal to 25 words) → Publish. Coins arrive, mail may appear, shop unlocks.
 7. **Offline** — disconnect Wi-Fi. Everything still works (APIs degrade gracefully).
 
 ---
@@ -126,7 +135,7 @@ Manual checklist (5 minutes):
 
 ```bash
 npm ci
-npm test          # 58 domain-logic tests
+npm test          # 68 domain-logic tests
 npm start         # run in dev (Electron)
 npm run dist:win  # build NSIS installer into dist/
 ```
@@ -142,7 +151,7 @@ src/core/      pure domain logic — browser + Node executable, no DOM/network
   style.js     vibe profiler, clarity, rewording
   thesaurus.js local synonyms (+ optional Datamuse / DictionaryAPI free APIs)
   projects.js  casual-writer project templates
-  economy.js   coins, outfits, rooms, skills
+  economy.js   coins, outfits, locations, upgrades
   goals.js     long-term goals
   mail.js      reward-phase mail (never mid-project)
   restTimer.js Pomodoro state machine + room interactions

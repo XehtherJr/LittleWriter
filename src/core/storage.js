@@ -1,11 +1,11 @@
 /**
  * storage.js — save/load. Local only. No account, no cloud, no training data.
  * Browser: localStorage. Electron: JSON file via IPC (see electron/main.js).
- * Schema-versioned with migration.
+ * Schema-versioned with migration (v1 skills → v2 upgrades).
  */
 
 export const SAVE_KEY = 'littlewriter-save-v1';
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export function defaultSave() {
   return {
@@ -15,21 +15,28 @@ export function defaultSave() {
     outfit: 'hoodie',
     ownedRooms: ['nook'],
     room: 'nook',
-    skills: { focus: { level: 1, xp: 0 }, vocabulary: { level: 1, xp: 0 }, clarity: { level: 1, xp: 0 }, discipline: { level: 1, xp: 0 } },
+    upgrades: { typingSpeed: 1, writingQuality: 1, scopeHandling: 1 },
     activeProject: null,
-    projects: [], // completed history
+    projects: [], // history: manuscript | published | abandoned
     mail: [],
     claimedGoals: [],
     stats: {
       totalWords: 0,
+      totalEarned: 0,
       projectsCompleted: 0,
+      projectsPublished: 0,
+      shortStories: 0,
+      novels: 0,
+      mailReceived: 0,
       bestStreak: 0,
       currentStreak: 0,
       lastWriteDate: null, // YYYY-MM-DD
       restsTaken: 0,
       roomsOwned: 1,
       outfitsOwned: 1,
-      maxSkillLevel: 1,
+      maxQuality: 1,
+      maxScope: 1,
+      maxTyping: 1,
       totalKeystrokes: 0,
       totalSessions: 0,
     },
@@ -45,6 +52,8 @@ export function migrate(save) {
   if (!save) return defaultSave();
   const d = defaultSave();
   const merged = { ...d, ...save, stats: { ...d.stats, ...(save.stats || {}) }, settings: { ...d.settings, ...(save.settings || {}) }, music: { ...d.music, ...(save.music || {}) }, restTimer: { ...d.restTimer, ...(save.restTimer || {}) } };
+  // v1 → v2: skills removed, upgrades added (default 1). Keep coins/outfits/rooms.
+  if (!merged.upgrades) merged.upgrades = { ...d.upgrades };
   merged.version = SCHEMA_VERSION;
   return merged;
 }

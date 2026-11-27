@@ -12,4 +12,6 @@ contextBridge.exposeInMainWorld('littlewriter', {
   toggleCompanion: () => ipcRenderer.send('toggle-companion'),
   hideCompanion: () => ipcRenderer.send('hide-companion'),
   moveWindow: (dx, dy) => ipcRenderer.send('move-window', dx, dy),
+  minimize: () => ipcRenderer.send('minimize'),
+  quit: () => ipcRenderer.send('quit'),
 });

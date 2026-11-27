@@ -103,6 +103,11 @@ ipcMain.on('companion-state', (_e, payload) => {
 
 ipcMain.on('toggle-companion', () => toggleBuddy());
 ipcMain.on('hide-companion', () => { if (buddyWin) buddyWin.hide(); buddyVisible = false; });
+ipcMain.on('minimize', (e) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  if (win) win.minimize();
+});
+ipcMain.on('quit', () => app.quit());
 ipcMain.on('move-window', (e, dx, dy) => {
   const win = BrowserWindow.fromWebContents(e.sender);
   if (win) {

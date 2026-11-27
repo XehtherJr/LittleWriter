@@ -1,22 +1,24 @@
 /**
- * app.js — main editor window controller. Thin UI over pure src/core modules.
+ * app.js — main window controller (retro UI). Thin UI over pure src/core modules.
  * Browser-executable (open index.html) and Electron (editor window).
  */
 import { textStats, countWords, wpmBetween } from '../core/stats.js';
 import { checkGrammar, applyFix, applyAllSafeFixes, checkWithLanguageTool } from '../core/grammar.js';
 import { profileVibe, suggestClarity, rewordForVibe, suggestSwap } from '../core/style.js';
 import { getSynonyms, getDefinition } from '../core/thesaurus.js';
-import { PROJECT_TEMPLATES, createProject, progressOf, rewardFor } from '../core/projects.js';
-import { OUTFITS, ROOMS, SKILLS, getOutfit, getRoom, buyOutfit, buyRoom, skillLevel, addXp } from '../core/economy.js';
-import { allGoalProgress } from '../core/goals.js';
+import { PROJECT_TEMPLATES, GENRES, DEMOGRAPHICS, createProject, progressOf, rewardFor } from '../core/projects.js';
+import { UPGRADES, OUTFITS, LOCATIONS, getOutfit, getLocation, buyOutfit, buyLocation, buyUpgrade, upgradeCost, keystrokesPerWord, salesMultiplier, maxScopeWords } from '../core/economy.js';
+import { goalsByCategory, completedCount, GOALS } from '../core/goals.js';
 import { maybeGenerateMail, unreadCount } from '../core/mail.js';
-import { createRestTimer, startWork, startRest, stopTimer, tick, remainingMs, overdueMs, formatCountdown, restActivityFor } from '../core/restTimer.js';
+import { startWork, startRest, stopTimer, tick, remainingMs, overdueMs, formatCountdown, restActivityFor } from '../core/restTimer.js';
 import { decideBuddyState, pickLine, statsNudge, impatientLevel } from '../core/buddy.js';
 import { TRACKS, createAudioContext, buildTrack } from '../core/music.js';
 import { defaultSave, loadFromBrowser, saveToBrowser, recordWriteDay } from '../core/storage.js';
 
 const $ = (id) => document.getElementById(id);
 const editor = $('editor');
+const canvas = $('buddy-canvas');
+const ctx2d = canvas.getContext('2d');
 
 let save = loadFromBrowser() || defaultSave();
 let lastKeystrokeAt = null;
@@ -28,8 +30,9 @@ let audioCtx = null;
 let musicHandle = null;
 let musicGain = null;
 let customAudio = null;
-let lastRestPhase = save.restTimer.phase;
 let celebrateUntil = 0;
+let animFrame = 0;
+let pendingProject = null; // { templateId, name, genre, demographic, customGoalWords }
 
 // ---------- persistence ----------
 function persist() {
@@ -42,104 +45,332 @@ async function loadRemote() {
     try {
       const remote = await window.littlewriter.load();
       if (remote) save = { ...defaultSave(), ...remote };
-    } catch { /* browser fallback already loaded */ }
+    } catch { /* browser fallback */ }
   }
 }
+let persistTimer = null;
+function persistSoon() {
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(persist, 800);
+}
 
-// ---------- tabs ----------
-document.querySelectorAll('#tabs button').forEach((btn) => {
+// ---------- project words (keystroke-based, like the original) ----------
+function projectWords() {
+  const proj = save.activeProject;
+  if (!proj) return 0;
+  const editorWords = countWords(editor.value);
+  const kpw = keystrokesPerWord(save.upgrades.typingSpeed || 1);
+  const keystrokeWords = Math.floor((proj.keystrokes || 0) / kpw);
+  return Math.max(editorWords, keystrokeWords);
+}
+
+// ---------- menu & dialogs ----------
+function openDialog(html) {
+  $('dialog-box').innerHTML = `<button class="close-x" id="dlg-close">✕</button>${html}`;
+  $('dialog-backdrop').classList.remove('hidden');
+  $('dlg-close').addEventListener('click', closeDialog);
+}
+function closeDialog() {
+  $('dialog-backdrop').classList.add('hidden');
+  $('dialog-box').innerHTML = '';
+}
+$('dialog-backdrop').addEventListener('click', (e) => {
+  if (e.target === $('dialog-backdrop')) closeDialog();
+});
+
+$('btn-menu').addEventListener('click', () => $('menu-overlay').classList.toggle('hidden'));
+document.querySelectorAll('#menu-overlay button').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b === btn));
-    ['suggest', 'goals', 'mail', 'shop', 'rest', 'music'].forEach((t) => $('pane-' + t).classList.toggle('hidden', t !== btn.dataset.tab));
+    $('menu-overlay').classList.add('hidden');
+    const m = btn.dataset.menu;
+    if (m === 'inbox') showInbox();
+    else if (m === 'new-project') showProjectSelect();
+    else if (m === 'upgrades') showUpgrades();
+    else if (m === 'goals') showGoals();
+    else if (m === 'shelf') showShelf();
+    else if (m === 'archive') showArchive();
+    else if (m === 'locations') showLocations();
+    else if (m === 'outfits') showOutfits();
+    else if (m === 'settings') showSettings();
+    else if (m === 'quit') doQuit();
   });
 });
 
-// ---------- project select ----------
-function initProjectSelect() {
-  const sel = $('project-select');
-  sel.innerHTML = PROJECT_TEMPLATES.map((t) => `<option value="${t.id}">${t.icon} ${t.name} (${t.goalWords}w)</option>`).join('');
-  sel.addEventListener('change', () => {
-    $('custom-goal-wrap').classList.toggle('hidden', sel.value !== 'custom');
+function doQuit() {
+  persist();
+  if (window.littlewriter && window.littlewriter.quit) window.littlewriter.quit();
+  else window.close();
+}
+
+function showProjectSelect() {
+  if (save.activeProject && save.activeProject.status === 'active') {
+    openDialog(`<h2>Select Project</h2><p style="text-align:center; font-style:italic;">You already have an active project: <b>${save.activeProject.name}</b>. Finish it or abandon it first.</p><div style="text-align:center;"><button class="primary" onclick="document.getElementById('dlg-close').click()">OK</button></div>`);
+    return;
+  }
+  const scope = save.upgrades.scopeHandling || 1;
+  openDialog(`<h2>Select Project</h2><div class="proj-list">${PROJECT_TEMPLATES.map((t) => {
+    const locked = scope < t.scopeReq;
+    return `<div class="proj-row ${locked ? 'locked' : ''}" data-proj="${t.id}">
+      <span>${t.icon}</span><span>${t.name} (${t.goalWords.toLocaleString()} words)</span>
+      ${locked ? `<span class="req">req. ${t.scopeReq} scope handling</span>` : ''}
+    </div>`;
+  }).join('')}</div>`);
+  document.querySelectorAll('[data-proj]').forEach((row) => {
+    row.addEventListener('click', () => {
+      const tpl = PROJECT_TEMPLATES.find((t) => t.id === row.dataset.proj);
+      if (scope < tpl.scopeReq) return;
+      pendingProject = { templateId: tpl.id, name: '', genre: 'Drama', demographic: 'Young Adults', customGoalWords: tpl.goalWords };
+      showNameProject();
+    });
   });
 }
 
-function currentDraft() {
-  if (save.activeProject) return save.drafts[save.activeProject.id] || '';
-  return editor.value;
+function showNameProject() {
+  const tpl = PROJECT_TEMPLATES.find((t) => t.id === pendingProject.templateId);
+  openDialog(`<h2>Name Your Project</h2>
+    <input id="np-name" placeholder="Project name (e.g. Whatever)" value="${pendingProject.name}" style="width:100%; font-size:17px; margin-bottom:14px;" />
+    ${tpl.id === 'custom' ? `<label>Word goal: <input id="np-goal" type="number" min="25" max="1000000" value="${pendingProject.customGoalWords}" style="width:120px;" /></label>` : ''}
+    <p style="margin:10px 0 4px;">Select Genre</p>
+    <div class="pill-row" id="np-genres">${GENRES.map((g) => `<span class="pill ${g === pendingProject.genre ? 'selected' : ''}" data-genre="${g}">${g}</span>`).join('')}</div>
+    <p style="margin:10px 0 4px;">Select Target Demographic</p>
+    <div class="pill-row" id="np-demos">${DEMOGRAPHICS.map((d) => `<span class="pill ${d === pendingProject.demographic ? 'selected' : ''}" data-demo="${d}">${d}</span>`).join('')}</div>
+    <div style="text-align:center; margin-top:16px;"><button class="primary" id="np-start" style="font-size:17px; padding:10px 28px;">Start Writing</button></div>`);
+  document.querySelectorAll('[data-genre]').forEach((p) => p.addEventListener('click', () => {
+    pendingProject.genre = p.dataset.genre;
+    document.querySelectorAll('[data-genre]').forEach((x) => x.classList.toggle('selected', x === p));
+  }));
+  document.querySelectorAll('[data-demo]').forEach((p) => p.addEventListener('click', () => {
+    pendingProject.demographic = p.dataset.demo;
+    document.querySelectorAll('[data-demo]').forEach((x) => x.classList.toggle('selected', x === p));
+  }));
+  $('np-start').addEventListener('click', () => {
+    pendingProject.name = $('np-name').value.trim();
+    if ($('np-goal')) pendingProject.customGoalWords = parseInt($('np-goal').value, 10) || 250;
+    startProject();
+    closeDialog();
+  });
 }
 
-function setDraft(text) {
-  editor.value = text;
-  if (save.activeProject) save.drafts[save.activeProject.id] = text;
-  refresh();
-}
-
-$('btn-start').addEventListener('click', () => {
-  if (save.activeProject && save.activeProject.status === 'active') {
-    alert('You already have an active project. Finish it or abandon it first.');
-    return;
-  }
-  const tpl = $('project-select').value;
-  const custom = parseInt($('custom-goal').value, 10) || 250;
-  const proj = createProject(tpl, custom);
+function startProject() {
+  const proj = createProject(pendingProject.templateId, pendingProject);
   save.activeProject = proj;
   save.drafts[proj.id] = '';
   editor.value = '';
   editor.focus();
-  buddyLine = `New project: ${proj.name}! ${proj.goalWords} words. Let’s go!`;
+  buddyLine = `New project: ${proj.name}! ${proj.goalWords.toLocaleString()} words. Let’s go!`;
   persist();
   refresh();
-});
+}
 
-$('btn-abandon').addEventListener('click', () => {
-  if (!save.activeProject) return;
-  if (!confirm(`Abandon “${save.activeProject.name}”? The draft stays saved, but no reward.`)) return;
-  save.activeProject.status = 'abandoned';
-  save.projects.push(save.activeProject);
-  save.activeProject = null;
-  buddyLine = 'Okay… abandoned. We’ll try again when you’re ready.';
-  persist();
-  refresh();
-});
+function showUpgrades() {
+  openDialog(`<h2>Upgrades</h2>${UPGRADES.map((u) => {
+    const lvl = save.upgrades[u.id] || 1;
+    const maxed = lvl >= u.maxLevel;
+    const cost = maxed ? null : upgradeCost(u.id, lvl);
+    let desc = u.blurb;
+    if (u.id === 'typingSpeed') desc = `${keystrokesPerWord(lvl)} keystrokes = 1 word → ${maxed ? '—' : keystrokesPerWord(lvl + 1)} keystrokes = 1 word.`;
+    if (u.id === 'writingQuality') desc = `Better writing leads to higher sales. (×${salesMultiplier(lvl).toFixed(2)}${maxed ? '' : ` → ×${salesMultiplier(lvl + 1).toFixed(2)}`})`;
+    if (u.id === 'scopeHandling') desc = `Unlocks bigger, more ambitious projects. (Max ${maxScopeWords(lvl).toLocaleString()} words${maxed ? '' : ` → ${maxScopeWords(lvl + 1).toLocaleString()}`})`;
+    return `<div class="upgrade-row"><span style="font-size:24px;">${u.icon}</span><div class="info"><b>${u.name}: ${lvl} → ${maxed ? 'MAX' : lvl + 1}</b><div class="desc">${desc}</div></div><button data-upg="${u.id}" ${maxed || save.coins < cost ? 'disabled' : ''}>${maxed ? 'MAX' : '$' + cost}</button></div>`;
+  }).join('')}`);
+  document.querySelectorAll('[data-upg]').forEach((b) => b.addEventListener('click', () => {
+    const r = buyUpgrade(save, b.dataset.upg);
+    if (r.ok) {
+      save = r.state;
+      save.stats.maxQuality = Math.max(save.stats.maxQuality || 1, save.upgrades.writingQuality);
+      save.stats.maxScope = Math.max(save.stats.maxScope || 1, save.upgrades.scopeHandling);
+      save.stats.maxTyping = Math.max(save.stats.maxTyping || 1, save.upgrades.typingSpeed);
+      buddyLine = `Upgraded! ${UPGRADES.find((u) => u.id === b.dataset.upg).name} is now level ${save.upgrades[b.dataset.upg]}.`;
+    }
+    persist();
+    showUpgrades();
+    refresh();
+  }));
+}
 
-function completeProject() {
+function showGoals() {
+  const stats = goalStats();
+  const groups = goalsByCategory(stats);
+  const done = completedCount(stats);
+  openDialog(`<h2>Goals</h2><p style="text-align:center; font-style:italic;">Completed goals: ${done} / ${GOALS.length}</p>${groups.map((g) => `
+    <div class="goal-cat"><button data-cat="${g.category.id}">› ${g.category.name}</button>
+    <div class="hidden" id="cat-${g.category.id}">${g.items.map((x) => `<div class="goal-item ${x.done ? 'done' : ''}"><span>${x.goal.name} <span class="muted">${x.value}/${x.target}</span></span><span class="bar"><i style="width:${x.pct}%"></i></span><span class="check">${x.done ? '✓' : ''}</span></div>`).join('')}</div></div>`).join('')}`);
+  document.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => {
+    const el = $('cat-' + b.dataset.cat);
+    el.classList.toggle('hidden');
+    b.textContent = (el.classList.contains('hidden') ? '› ' : '⌄ ') + b.textContent.slice(2);
+  }));
+}
+
+function goalStats() {
+  return {
+    ...save.stats,
+    roomsOwned: save.ownedRooms.length,
+    outfitsOwned: save.ownedOutfits.length,
+    maxQuality: save.upgrades.writingQuality || 1,
+    maxScope: save.upgrades.scopeHandling || 1,
+    maxTyping: save.upgrades.typingSpeed || 1,
+  };
+}
+
+function showShelf() {
+  const shelf = save.projects.filter((p) => p.status === 'published');
+  openDialog(`<h2>Shelf</h2>${shelf.length ? shelf.map((p) => `<div class="mail-item"><b>${p.icon} ${p.name}</b> <span class="muted">(${p.genre} · ${p.demographic} · ${p.goalWords.toLocaleString()} words · earned $${p.earned || 0})</span><div class="muted">Published ${p.publishedAt ? new Date(p.publishedAt).toLocaleDateString() : ''}</div></div>`).join('') : '<p style="text-align:center; font-style:italic;">Your shelf is empty. Publish a project to fill it!</p>'}`);
+}
+
+function showArchive() {
+  const arch = save.projects.filter((p) => p.status === 'abandoned' || p.status === 'manuscript');
+  openDialog(`<h2>Archive</h2>${arch.length ? arch.map((p) => `<div class="mail-item"><b>${p.icon} ${p.name}</b> <span class="muted">(${p.status} · ${p.goalWords.toLocaleString()} words)</span></div>`).join('') : '<p style="text-align:center; font-style:italic;">Nothing archived yet.</p>'}`);
+}
+
+function showLocations() {
+  openDialog(`<h2>Work Locations</h2><div class="shop-grid">${LOCATIONS.map((r) => {
+    const owned = save.ownedRooms.includes(r.id);
+    const current = save.room === r.id;
+    const afford = save.coins >= r.price;
+    return `<div class="shop-item ${current ? 'equipped' : ''}">
+      ${!owned && r.price > 0 ? `<span class="price-tag">$${r.price.toLocaleString()}</span>` : ''}
+      <div class="${owned ? 'icon' : 'silhouette'}">${owned ? r.icon : '❓'}</div>
+      <b>${owned ? r.name : '???'}</b>${r.secret ? ' <span class="muted">(secret)</span>' : ''}
+      <div class="muted">${owned ? r.blurb : 'Locked preview — earn coins by publishing!'}</div>
+      ${current ? '<span class="badge" style="position:static;">Current</span>' : owned ? `<button data-loc="${r.id}">Move in</button>` : `<button data-buy-loc="${r.id}" ${afford && !r.secret ? '' : 'disabled'}>Buy</button>`}
+    </div>`;
+  }).join('')}</div>`);
+  document.querySelectorAll('[data-loc]').forEach((b) => b.addEventListener('click', () => { save.room = b.dataset.loc; persist(); showLocations(); refresh(); }));
+  document.querySelectorAll('[data-buy-loc]').forEach((b) => b.addEventListener('click', () => {
+    const r = buyLocation(save, b.dataset.buyLoc);
+    if (r.ok) { save = r.state; buddyLine = `Moved into ${getLocation(save.room).icon} ${getLocation(save.room).name}! Buddy is exploring already.`; }
+    persist(); showLocations(); refresh();
+  }));
+}
+
+function showOutfits() {
+  openDialog(`<h2>Outfits</h2><div class="shop-grid">${OUTFITS.map((o) => {
+    const owned = save.ownedOutfits.includes(o.id);
+    const equipped = save.outfit === o.id;
+    const afford = save.coins >= o.price;
+    return `<div class="shop-item ${equipped ? 'equipped' : ''}">
+      ${!owned && o.price > 0 ? `<span class="price-tag">$${o.price.toLocaleString()}</span>` : ''}
+      <div class="${owned ? 'icon' : 'silhouette'}">${owned ? o.icon : '❓'}</div>
+      <b>${owned ? o.name : '???'}</b>${o.secret ? ' <span class="muted">(secret)</span>' : ''}
+      <div class="muted">${owned ? o.blurb : 'Locked preview — finish projects to earn coins (or find secrets in mail).'}</div>
+      ${equipped ? '<span class="badge" style="position:static;">Equipped</span>' : owned ? `<button data-outfit="${o.id}">Equip</button>` : `<button data-buy-outfit="${o.id}" ${afford && !o.secret ? '' : 'disabled'}>Buy</button>`}
+    </div>`;
+  }).join('')}</div>`);
+  document.querySelectorAll('[data-outfit]').forEach((b) => b.addEventListener('click', () => { save.outfit = b.dataset.outfit; persist(); showOutfits(); refresh(); }));
+  document.querySelectorAll('[data-buy-outfit]').forEach((b) => b.addEventListener('click', () => {
+    const r = buyOutfit(save, b.dataset.buyOutfit);
+    if (r.ok) { save = r.state; buddyLine = `New outfit: ${getOutfit(save.outfit).icon} ${getOutfit(save.outfit).name}! Looking sharp.`; }
+    persist(); showOutfits(); refresh();
+  }));
+}
+
+function showInbox() {
+  const active = save.activeProject && save.activeProject.status === 'active';
+  openDialog(`<h2>Inbox</h2>${active ? '<p style="text-align:center; font-style:italic;">📭 Mailbox closed while you write (no distractions!). Finish your project to open it.</p>' : ''}${save.mail.length ? [...save.mail].reverse().map((m) => `
+    <div class="mail-item ${m.read ? '' : 'unread'}">
+      <div class="mail-letter"><b>${m.subject}</b><div class="from">From: ${m.senderName}</div>${m.body}</div>
+      ${m.hint ? `<div class="mail-hint">${m.hint}</div>` : ''}
+      <div class="muted">${new Date(m.receivedAt).toLocaleString()}</div>
+      ${m.read ? '' : `<button data-read="${m.id}">Mark read</button>`}
+    </div>`).join('') : '<p style="text-align:center; font-style:italic;">No mail yet. Publish a project!</p>'}`);
+  document.querySelectorAll('[data-read]').forEach((b) => b.addEventListener('click', () => {
+    const m = save.mail.find((x) => x.id === b.dataset.read);
+    if (m) { m.read = true; persist(); showInbox(); refresh(); }
+  }));
+}
+
+function showSettings() {
+  openDialog(`<h2>Settings</h2>
+    <p><label>Buddy name: <input id="set-name" value="${save.settings.buddyName || 'Bill'}" maxlength="20" /></label></p>
+    <p><label><input type="checkbox" id="set-lt" ${save.settings.languageToolEnabled ? 'checked' : ''} /> LanguageTool grammar (free API, no key)</label></p>
+    <p><label><input type="checkbox" id="set-dm" ${save.settings.datamuseEnabled ? 'checked' : ''} /> Datamuse synonyms (free API, no key)</label></p>
+    <p><label><input type="checkbox" id="set-companion" ${save.settings.showCompanion ? 'checked' : ''} /> Show buddy window</label></p>
+    <p><button id="set-export">💾 Export save + draft (JSON)</button> <button id="set-reset">🗑️ Reset save</button></p>
+    <p class="muted">All built-in music is original procedural audio (no AI, no copyrighted songs). See CREDITS.md. Local rules always run offline; nothing is trained on your writing.</p>`);
+  $('set-name').addEventListener('change', () => { save.settings.buddyName = $('set-name').value.trim() || 'Bill'; persist(); refresh(); });
+  $('set-lt').addEventListener('change', () => { save.settings.languageToolEnabled = $('set-lt').checked; persist(); });
+  $('set-dm').addEventListener('change', () => { save.settings.datamuseEnabled = $('set-dm').checked; persist(); });
+  $('set-companion').addEventListener('change', () => { save.settings.showCompanion = $('set-companion').checked; persist(); });
+  $('set-export').addEventListener('click', doExport);
+  $('set-reset').addEventListener('click', () => {
+    if (!confirm('Reset ALL progress? This cannot be undone.')) return;
+    save = defaultSave();
+    persist();
+    closeDialog();
+    refresh();
+  });
+}
+
+// ---------- manuscript / publish ----------
+function manuscriptComplete() {
   const proj = save.activeProject;
-  if (!proj) return;
-  proj.status = 'completed';
-  proj.completedAt = new Date().toISOString();
-  proj.wordsWritten = countWords(currentDraft());
-  const lvl = skillLevel(save.skills, proj.skill);
-  const coins = rewardFor(proj, lvl);
-  save.coins += coins;
-  // XP: project XP + discipline bonus
-  save.skills = addXp(save.skills, proj.skill, proj.xp);
-  save.skills = addXp(save.skills, 'discipline', Math.round(proj.xp * 0.3));
+  if (!proj || proj.status !== 'active') return;
+  proj.status = 'manuscript';
+  proj.wordsWritten = projectWords();
   save.projects.push(proj);
   save.stats.projectsCompleted += 1;
   save.stats.totalWords += proj.wordsWritten;
+  if (proj.templateId === 'short-story' || proj.templateId === 'story') save.stats.shortStories += 1;
+  if (['novel', 'duology', 'trilogy', 'series'].includes(proj.templateId)) save.stats.novels += 1;
+  save.activeProject = null;
+  celebrateUntil = Date.now() + 8000;
+  buddyLine = `Manuscript complete! Let’s publish it!`;
+  persist();
+  openDialog(`<h2>Manuscript Complete</h2><p style="text-align:center; font-size:18px;"><b>${proj.name}</b>'s manuscript is now complete!</p><p style="text-align:center; font-style:italic;">${proj.wordsWritten.toLocaleString()} words · ${proj.genre} · ${proj.demographic}</p><div style="text-align:center;"><button class="primary" id="btn-publish" style="font-size:17px; padding:10px 32px;">Publish</button></div>`);
+  $('btn-publish').addEventListener('click', () => publishProject(proj));
+  refresh();
+}
+
+function publishProject(proj) {
+  const earned = rewardFor(proj, save.upgrades.writingQuality || 1);
+  proj.status = 'published';
+  proj.publishedAt = new Date().toISOString();
+  proj.earned = earned;
+  save.coins += earned;
+  save.stats.totalEarned = (save.stats.totalEarned || 0) + earned;
+  save.stats.projectsPublished = (save.stats.projectsPublished || 0) + 1;
   save.stats.restsTaken = save.restTimer.restsTaken || save.stats.restsTaken;
   save.stats.roomsOwned = save.ownedRooms.length;
   save.stats.outfitsOwned = save.ownedOutfits.length;
-  save.stats.maxSkillLevel = Math.max(...Object.values(save.skills).map((s) => s.level));
-  // Mail (reward phase only — project is now completed)
-  const { mail, unlock } = maybeGenerateMail({ activeProject: proj, mail: save.mail, ownedOutfits: save.ownedOutfits, ownedRooms: save.ownedRooms });
+  // Mail (reward phase — no active project now)
+  const { mail, unlock } = maybeGenerateMail({ activeProject: null, mail: save.mail, ownedOutfits: save.ownedOutfits, ownedRooms: save.ownedRooms });
   if (mail) {
     save.mail.push(mail);
+    save.stats.mailReceived = (save.stats.mailReceived || 0) + 1;
     if (unlock) {
       if (unlock.type === 'outfit' && !save.ownedOutfits.includes(unlock.id)) {
         save.ownedOutfits.push(unlock.id);
-        buddyLine = `Secret unlocked: ${getOutfit(unlock.id).icon} ${getOutfit(unlock.id).name}! Check the shop.`;
+        buddyLine = `Secret unlocked: ${getOutfit(unlock.id).icon} ${getOutfit(unlock.id).name}! Check Outfits.`;
       } else if (unlock.type === 'room' && !save.ownedRooms.includes(unlock.id)) {
         save.ownedRooms.push(unlock.id);
-        buddyLine = `Secret room unlocked: ${getRoom(unlock.id).icon} ${getRoom(unlock.id).name}!`;
+        buddyLine = `Secret location unlocked: ${getLocation(unlock.id).icon} ${getLocation(unlock.id).name}!`;
       }
     }
   }
-  save.activeProject = null;
-  celebrateUntil = Date.now() + 8000;
-  buddyLine = `Project complete! +${coins} 🪙. ${mail ? 'You’ve got mail!' : 'Let’s start another one!'}`;
   persist();
+  closeDialog();
+  confetti();
+  openDialog(`<h2>Published!</h2><p style="text-align:center; font-size:20px;"><b>${proj.name}</b> earned <b>$${earned.toLocaleString()}</b>!</p>${mail ? '<p style="text-align:center; font-style:italic;">📬 You’ve got mail! (Inbox)</p>' : '<p style="text-align:center; font-style:italic;">Start a new project from the menu!</p>'}<div style="text-align:center;"><button class="primary" id="btn-ok">OK</button></div>`);
+  $('btn-ok').addEventListener('click', closeDialog);
   refresh();
+}
+
+function confetti() {
+  for (let i = 0; i < 40; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.top = '-12px';
+    el.style.transform = `rotate(${Math.random() * 360}deg)`;
+    document.body.appendChild(el);
+    const dx = (Math.random() - 0.5) * 200;
+    const dy = 300 + Math.random() * 400;
+    el.animate([
+      { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+      { transform: `translate(${dx}px, ${dy}px) rotate(${Math.random() * 720}deg)`, opacity: 0 },
+    ], { duration: 1200 + Math.random() * 1200, easing: 'cubic-bezier(.2,.8,.4,1)' }).onfinish = () => el.remove();
+  }
 }
 
 // ---------- editor events ----------
@@ -147,8 +378,10 @@ editor.addEventListener('input', () => {
   lastKeystrokeAt = Date.now();
   save.stats.totalKeystrokes += 1;
   save.stats = recordWriteDay(save.stats);
-  if (save.activeProject) save.drafts[save.activeProject.id] = editor.value;
-  // WPM (rolling 30s window)
+  if (save.activeProject) {
+    save.drafts[save.activeProject.id] = editor.value;
+    save.activeProject.keystrokes = (save.activeProject.keystrokes || 0) + 1;
+  }
   const now = Date.now();
   if (now - wpmSnapshot.at > 30000) {
     currentWpm = wpmBetween(wpmSnapshot.words, countWords(editor.value), (now - wpmSnapshot.at) / 1000);
@@ -158,10 +391,10 @@ editor.addEventListener('input', () => {
   persistSoon();
 });
 
-let persistTimer = null;
-function persistSoon() {
-  clearTimeout(persistTimer);
-  persistTimer = setTimeout(persist, 800);
+function setDraft(text) {
+  editor.value = text;
+  if (save.activeProject) save.drafts[save.activeProject.id] = text;
+  refresh();
 }
 
 $('btn-fix').addEventListener('click', () => {
@@ -169,60 +402,44 @@ $('btn-fix').addEventListener('click', () => {
   buddyLine = 'Fixed the safe stuff! Double spaces, a/an, repeats — done.';
   refresh();
 });
-
 $('btn-check').addEventListener('click', () => refresh(true));
 $('btn-clarity').addEventListener('click', () => {
   const ideas = suggestClarity(editor.value);
-  const list = $('suggest-list');
   $('suggest-inline').classList.remove('hidden');
-  list.innerHTML = ideas.length
+  $('suggest-list').innerHTML = ideas.length
     ? ideas.map((i) => `<div class="issue"><b>${i.kind}:</b> ${i.message}<div class="muted">${i.excerpt}</div><div class="muted">💡 ${i.suggestion}</div></div>`).join('')
     : '<span class="muted">No clarity ideas right now — your writing is tight!</span>';
 });
-
 $('btn-reword').addEventListener('click', () => {
   const start = editor.selectionStart, end = editor.selectionEnd;
   const selText = editor.value.slice(start, end);
-  if (!selText.trim()) {
-    alert('Select a sentence (or a few words) first, then hit Reword.');
-    return;
-  }
-  const target = $('reword-target').value;
-  const { text, swaps } = rewordForVibe(selText, target);
-  const next = editor.value.slice(0, start) + text + editor.value.slice(end);
-  setDraft(next);
-  buddyLine = swaps.length ? `Reworded toward “${target}”: ${swaps.map((s) => `${s.from}→${s.to}`).join(', ')}.` : 'No swaps found for that selection — try another word.';
+  if (!selText.trim()) { alert('Select a sentence (or a few words) first, then hit Reword.'); return; }
+  const { text, swaps } = rewordForVibe(selText, $('reword-target').value);
+  setDraft(editor.value.slice(0, start) + text + editor.value.slice(end));
+  buddyLine = swaps.length ? `Reworded: ${swaps.map((s) => `${s.from}→${s.to}`).join(', ')}.` : 'No swaps found — try another word.';
   refresh();
 });
-
 $('btn-copy').addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(editor.value);
-    buddyLine = 'Copied! Paste it anywhere.';
-  } catch { editor.select(); document.execCommand('copy'); buddyLine = 'Copied!'; }
+  try { await navigator.clipboard.writeText(editor.value); buddyLine = 'Copied! Paste it anywhere.'; }
+  catch { editor.select(); document.execCommand('copy'); buddyLine = 'Copied!'; }
 });
-
 $('btn-swap').addEventListener('click', async () => {
   const word = $('swap-word').value.trim();
   const box = $('swap-results');
   if (!word) { box.innerHTML = '<span class="muted">Type a word first.</span>'; return; }
   box.innerHTML = '<span class="muted">Looking up…</span>';
-  const useLive = $('opt-datamuse').checked;
-  const syns = await getSynonyms(word, { fetchImpl: useLive ? fetch : null });
+  const syns = await getSynonyms(word, { fetchImpl: $('opt-datamuse').checked ? fetch : null });
   const def = await getDefinition(word, { fetchImpl: fetch }).catch(() => null);
   const formal = suggestSwap(word, 'formal');
   const casual = suggestSwap(word, 'casual');
-  box.innerHTML = `
-    <b>${word}</b> ${def ? `<span class="muted">(${def.partOfSpeech}) ${def.definition}</span>` : ''}
+  box.innerHTML = `<b>${word}</b> ${def ? `<span class="muted">(${def.partOfSpeech}) ${def.definition}</span>` : ''}
     <div style="margin-top:6px;">Synonyms: ${syns.length ? syns.map((s) => `<button data-swap="${s}">${s}</button>`).join(' ') : '<span class="muted">none found locally — try another word.</span>'}</div>
     <div class="muted" style="margin-top:4px;">Formal: ${formal.join(', ') || '—'} · Casual: ${casual.join(', ') || '—'}</div>`;
   box.querySelectorAll('[data-swap]').forEach((b) => b.addEventListener('click', () => {
-    const re = new RegExp(`\\b${word}\\b`, 'gi');
-    setDraft(editor.value.replace(re, b.dataset.swap));
+    setDraft(editor.value.replace(new RegExp(`\\b${word}\\b`, 'gi'), b.dataset.swap));
     buddyLine = `Swapped “${word}” → “${b.dataset.swap}”. How’s that vibe?`;
   }));
 });
-
 $('btn-lt-check').addEventListener('click', async () => {
   const box = $('lt-results');
   box.innerHTML = '<span class="muted">Checking with LanguageTool (free API)…</span>';
@@ -240,7 +457,6 @@ $('btn-lt-check').addEventListener('click', async () => {
 function refresh(forceCheck = false) {
   const text = editor.value;
   const stats = textStats(text);
-  $('hud-words').textContent = stats.words;
   $('hud-wpm').textContent = currentWpm;
   $('hud-sent').textContent = stats.sentences;
   $('hud-ease').textContent = stats.readingEase || '—';
@@ -249,116 +465,53 @@ function refresh(forceCheck = false) {
   const vibe = profileVibe(text);
   $('hud-vibe').textContent = text.trim() ? `${vibe.vibeLabel} (${vibe.formality})` : '—';
   $('hud-pace').textContent = text.trim() ? vibe.pace : '—';
-  $('vibe-card').innerHTML = text.trim()
-    ? `<b>${vibe.vibeLabel}</b> · ${vibe.pace} · ${vibe.avgSentenceLength} w/sent · formality ${vibe.formality}<br/>
-       <span class="muted">Passive: ${vibe.passiveCount} · Filler: ${vibe.fillerCount} · First-person: ${Math.round(vibe.firstPersonRatio * 100)}% · Diversity: ${vibe.lexicalDiversity} · Ease: ${vibe.readingEase}</span>`
-    : '<span class="muted">Write something and your vibe profile appears here.</span>';
 
-  // Project progress
   const proj = save.activeProject;
   if (proj && proj.status === 'active') {
-    const p = progressOf(proj, stats.words);
+    const p = progressOf(proj, projectWords());
+    $('wc-words').textContent = p.words.toLocaleString();
+    $('wc-goal').textContent = p.goal.toLocaleString();
     $('progress-fill').style.width = p.pct + '%';
-    $('progress-label').textContent = `${proj.icon} ${proj.name}: ${p.words} / ${p.goal} words (${p.pct}%) — ${p.remaining} to go. Reward: ~${rewardFor(proj, skillLevel(save.skills, proj.skill))} 🪙`;
-    $('btn-start').classList.add('hidden');
-    $('btn-abandon').classList.remove('hidden');
-    if (p.isComplete) completeProject();
+    $('progress-label').textContent = `${proj.icon} ${proj.name}: ${p.words.toLocaleString()} / ${p.goal.toLocaleString()} words (${p.pct}%) — ${p.remaining.toLocaleString()} to go. Publish reward: ~$${rewardFor(proj, save.upgrades.writingQuality || 1).toLocaleString()}`;
+    $('proj-title').textContent = `${proj.icon} ${proj.name} — ${proj.genre} · ${proj.demographic}`;
+    if (p.isComplete) { manuscriptComplete(); return; }
   } else {
+    $('wc-words').textContent = '0';
+    $('wc-goal').textContent = '0';
     $('progress-fill').style.width = '0%';
-    $('progress-label').textContent = 'No active project — pick one above and start writing together.';
-    $('btn-start').classList.remove('hidden');
-    $('btn-abandon').classList.add('hidden');
+    $('progress-label').textContent = 'No active project — open the menu (☰) and start a new project.';
+    $('proj-title').textContent = '';
   }
 
-  // Header
-  $('coins').textContent = save.coins;
-  $('streak').textContent = save.stats.currentStreak || 0;
-  $('room-name').textContent = getRoom(save.room).name;
+  $('money').textContent = '$' + save.coins.toLocaleString();
+  $('streak-label').textContent = `🔥 ${save.stats.currentStreak || 0} day streak`;
+  $('room-name').textContent = getLocation(save.room).name;
   $('buddy-name').value = save.settings.buddyName || 'Bill';
+  $('opt-languagetool').checked = !!save.settings.languageToolEnabled;
+  $('opt-datamuse').checked = save.settings.datamuseEnabled !== false;
 
-  // Grammar issues (local, instant)
+  const unread = unreadCount(save.mail);
+  $('menu-badge').textContent = unread;
+  $('menu-badge').classList.toggle('hidden', unread === 0);
+
   if (forceCheck || text.trim()) {
     const issues = checkGrammar(text);
     const list = $('issues-list');
     list.innerHTML = issues.length
-      ? issues.slice(0, 12).map((i, idx) => `<div class="issue ${i.severity === 'info' ? 'info' : ''}"><b>${i.id}:</b> ${i.message}${i.suggestion ? `<div class="actions"><button data-fix="${idx}">Apply: ${i.suggestion}</button></div>` : ''}</div>`).join('')
+      ? issues.slice(0, 12).map((i, idx) => `<div class="issue"><b>${i.id}:</b> ${i.message}${i.suggestion ? `<div class="actions"><button data-fix="${idx}">Apply: ${i.suggestion}</button></div>` : ''}</div>`).join('')
       : '<span class="muted">✅ No local issues. Clean!</span>';
-    list.querySelectorAll('[data-fix]').forEach((b) => b.addEventListener('click', () => {
-      setDraft(applyFix(editor.value, issues[+b.dataset.fix]));
-    }));
+    list.querySelectorAll('[data-fix]').forEach((b) => b.addEventListener('click', () => setDraft(applyFix(editor.value, issues[+b.dataset.fix]))));
   }
 
-  renderGoals();
-  renderMail();
-  renderShop();
+  renderFurniture();
   renderRest();
   updateBuddy();
 }
 
-function renderGoals() {
-  const stats = { ...save.stats, roomsOwned: save.ownedRooms.length, outfitsOwned: save.ownedOutfits.length, maxSkillLevel: Math.max(...Object.values(save.skills).map((s) => s.level)) };
-  $('goals-list').innerHTML = allGoalProgress(stats).map(({ goal, value, target, pct, done }) =>
-    `<div class="goal-row"><span>${goal.icon}</span><span style="flex:1;">${goal.name} <span class="muted">${value}/${target}</span></span><span class="bar"><i style="width:${pct}%"></i></span>${done ? '<span class="badge">Done</span>' : ''}</div>`
-  ).join('');
-}
-
-function renderMail() {
-  const unread = unreadCount(save.mail);
-  const badge = $('mail-badge');
-  badge.textContent = unread;
-  badge.classList.toggle('hidden', unread === 0);
-  const active = save.activeProject && save.activeProject.status === 'active';
-  $('mail-note').innerHTML = active
-    ? '<span class="muted">📭 Mailbox closed while you write (no distractions!). Finish your project to open it.</span>'
-    : '<span class="muted">📬 Reward phase! Open your mail — secret unlocks hide in here.</span>';
-  $('mail-list').innerHTML = save.mail.length
-    ? [...save.mail].reverse().map((m) => `<div class="mail-item ${m.read ? '' : 'unread'}"><b>${m.senderIcon} ${m.senderName}</b> — <i>${m.subject}</i><div style="margin-top:4px;">${m.body}</div><div class="muted" style="font-size:11px;">${new Date(m.receivedAt).toLocaleString()}</div>${m.read ? '' : '<button data-read="' + m.id + '">Mark read</button>'}</div>`).join('')
-    : '<span class="muted">No mail yet. Finish a project!</span>';
-  $('mail-list').querySelectorAll('[data-read]').forEach((b) => b.addEventListener('click', () => {
-    const m = save.mail.find((x) => x.id === b.dataset.read);
-    if (m) { m.read = true; persist(); renderMail(); }
-  }));
-}
-
-function renderShop() {
-  $('outfits-grid').innerHTML = OUTFITS.map((o) => {
-    const owned = save.ownedOutfits.includes(o.id);
-    const equipped = save.outfit === o.id;
-    const afford = save.coins >= o.price;
-    return `<div class="shop-item ${owned ? '' : 'locked'}">
-      <div class="${owned ? 'icon' : 'silhouette'}">${owned ? o.icon : '❓'}</div>
-      <b>${owned ? o.name : '???'}</b> ${o.secret ? '<span class="badge">Secret</span>' : ''}
-      <div class="muted">${owned ? o.blurb : 'Locked preview — finish projects to earn coins (or find secrets in mail).'}</div>
-      <div style="margin-top:6px;">${equipped ? '<span class="badge">Equipped</span>' : owned ? `<button data-outfit="${o.id}">Equip</button>` : `<button data-buy-outfit="${o.id}" ${afford ? '' : 'disabled'}>Buy ${o.price} 🪙</button>`}</div>
-    </div>`;
-  }).join('');
-  $('rooms-grid').innerHTML = ROOMS.map((r) => {
-    const owned = save.ownedRooms.includes(r.id);
-    const current = save.room === r.id;
-    const afford = save.coins >= r.price;
-    return `<div class="shop-item ${owned ? '' : 'locked'}">
-      <div class="${owned ? 'icon' : 'silhouette'}">${owned ? r.icon : '❓'}</div>
-      <b>${owned ? r.name : '???'}</b> ${r.secret ? '<span class="badge">Secret</span>' : ''}
-      <div class="muted">${owned ? r.blurb : 'Locked preview — a new room means new buddy interactions!'}</div>
-      <div style="margin-top:6px;">${current ? '<span class="badge">Current</span>' : owned ? `<button data-room="${r.id}">Move in</button>` : `<button data-buy-room="${r.id}" ${afford ? '' : 'disabled'}>Buy ${r.price} 🪙</button>`}</div>
-    </div>`;
-  }).join('');
-  $('skills-list').innerHTML = SKILLS.map((s) => {
-    const cur = save.skills[s.id];
-    return `<div class="card"><b>${s.icon} ${s.name}</b> — Level ${cur.level} <span class="muted">(${cur.xp} XP)</span><div class="muted">${s.blurb}</div></div>`;
-  }).join('');
-  document.querySelectorAll('[data-outfit]').forEach((b) => b.addEventListener('click', () => { save.outfit = b.dataset.outfit; persist(); refresh(); }));
-  document.querySelectorAll('[data-room]').forEach((b) => b.addEventListener('click', () => { save.room = b.dataset.room; persist(); refresh(); }));
-  document.querySelectorAll('[data-buy-outfit]').forEach((b) => b.addEventListener('click', () => {
-    const r = buyOutfit(save, b.dataset.buyOutfit);
-    if (r.ok) { save = r.state; buddyLine = `New outfit: ${getOutfit(save.outfit).icon} ${getOutfit(save.outfit).name}! Looking sharp.`; }
-    persist(); refresh();
-  }));
-  document.querySelectorAll('[data-buy-room]').forEach((b) => b.addEventListener('click', () => {
-    const r = buyRoom(save, b.dataset.buyRoom);
-    if (r.ok) { save = r.state; buddyLine = `Moved into ${getRoom(save.room).icon} ${getRoom(save.room).name}! Buddy is exploring already.`; }
-    persist(); refresh();
-  }));
+function renderFurniture() {
+  const room = getLocation(save.room);
+  const icons = { desk: '🪑', fridge: '🧊', couch: '🛋️', window: '🪟', bookshelf: '📚', plant: '🪴', espresso: '☕', cat: '🐈', ladder: '🪜', globe: '🌍', squirrel: '🐿️', birdbath: '🐦', rain: '🌧️', skyline: '🏙️', fireplace: '🔥', snow: '❄️' };
+  $('room-furniture').innerHTML = (room.furniture || []).map((f) => `<span title="${f}">${icons[f] || '📦'}</span>`).join('');
 }
 
 // ---------- rest timer ----------
@@ -377,10 +530,7 @@ $('btn-rest').addEventListener('click', () => {
   buddyLine = 'Rest time! I’m walking around the room. Get some cola!';
   persist(); refresh();
 });
-$('btn-stop-timer').addEventListener('click', () => {
-  save.restTimer = stopTimer(save.restTimer);
-  persist(); refresh();
-});
+$('btn-stop-timer').addEventListener('click', () => { save.restTimer = stopTimer(save.restTimer); persist(); refresh(); });
 
 function renderRest() {
   const t = save.restTimer;
@@ -388,27 +538,26 @@ function renderRest() {
   if (t.phase === 'working') {
     $('rest-countdown').textContent = formatCountdown(remainingMs(t, now));
     $('rest-phase').textContent = `Working… ${t.workMinutes} min session. Buddy is typing with you.`;
-    $('rest-activity').textContent = 'at the desk, ready to write.';
+    $('rest-activity').textContent = 'Buddy is at the desk, ready to write.';
   } else if (t.phase === 'resting') {
     $('rest-countdown').textContent = formatCountdown(remainingMs(t, now));
     $('rest-phase').textContent = `Resting… ${t.restMinutes} min break. Buddy is exploring the room.`;
-    const room = getRoom(save.room);
-    const act = restActivityFor(t, room.furniture || []);
-    $('rest-activity').textContent = `${act.icon} ${act.action}`;
+    const act = restActivityFor(t, getLocation(save.room).furniture || []);
+    $('rest-activity').textContent = `Buddy is… ${act.icon} ${act.action}`;
   } else if (t.phase === 'overdue') {
     $('rest-countdown').textContent = '⏰ Overdue!';
     $('rest-phase').textContent = `Rest is over! Buddy is back at the desk, tapping impatiently (${formatCountdown(overdueMs(t, now))} overdue).`;
-    $('rest-activity').textContent = 'at the desk, tapping foot, waiting for you…';
+    $('rest-activity').textContent = 'Buddy is at the desk, tapping foot, waiting for you…';
   } else {
     $('rest-countdown').textContent = '--:--';
     $('rest-phase').textContent = 'Timer idle. Buddy is at the desk.';
-    $('rest-activity').textContent = 'at the desk, ready to write.';
+    $('rest-activity').textContent = 'Buddy is at the desk, ready to write.';
   }
 }
 
 // ---------- music ----------
 function initMusic() {
-  $('music-tracks').innerHTML = TRACKS.map((t) => `<div class="card" style="display:flex; gap:8px; align-items:center;"><span style="font-size:22px;">${t.icon}</span><span style="flex:1;"><b>${t.name}</b><div class="muted">${t.blurb}</div></span><button data-track="${t.id}">Play</button></div>`).join('');
+  $('music-tracks').innerHTML = TRACKS.map((t) => `<div class="track-row"><span style="font-size:20px;">${t.icon}</span><span class="info"><b>${t.name}</b><div class="muted">${t.blurb}</div></span><button data-track="${t.id}">Play</button></div>`).join('');
   document.querySelectorAll('[data-track]').forEach((b) => b.addEventListener('click', () => playTrack(b.dataset.track)));
   $('music-vol').value = Math.round((save.music.volume ?? 0.5) * 100);
   $('music-mute').checked = !!save.music.muted;
@@ -426,16 +575,14 @@ function initMusic() {
     const file = e.target.files[0];
     if (!file) return;
     stopMusic();
-    const url = URL.createObjectURL(file);
     const audio = $('music-audio');
-    audio.src = url;
+    audio.src = URL.createObjectURL(file);
     audio.classList.remove('hidden');
     audio.play();
     customAudio = audio;
     buddyLine = `Playing your file: ${file.name}. Enjoy!`;
   });
 }
-
 function ensureAudio() {
   if (!audioCtx) {
     audioCtx = createAudioContext();
@@ -446,48 +593,40 @@ function ensureAudio() {
   if (audioCtx.state === 'suspended') audioCtx.resume();
   return audioCtx;
 }
-
 function stopMusic() {
   if (musicHandle) { try { musicHandle.stop(); } catch {} musicHandle = null; }
-  if (customAudio) { customAudio.pause(); }
+  if (customAudio) customAudio.pause();
 }
-
 function playTrack(trackId) {
   stopMusic();
   save.music.track = trackId;
   if (trackId === 'silent' || save.music.muted) { persist(); return; }
-  const ctx = ensureAudio();
-  musicHandle = buildTrack(ctx, trackId, musicGain);
+  musicHandle = buildTrack(ensureAudio(), trackId, musicGain);
   buddyLine = `Now playing: ${TRACKS.find((t) => t.id === trackId)?.name || trackId}. Focus time!`;
   persist();
 }
 
-// ---------- buddy ----------
+// ---------- buddy + pixel canvas ----------
 function updateBuddy() {
   const now = Date.now();
   const t = save.restTimer;
-  const celebrating = now < celebrateUntil;
   const state = decideBuddyState({
     lastKeystrokeAt,
     now,
     restPhase: t.phase,
-    projectComplete: celebrating,
+    projectComplete: now < celebrateUntil,
     overdueMs: overdueMs(t, new Date()),
   });
   if (state !== buddyState) {
     buddyState = state;
     if (!buddyLine || state === 'sleepy' || state === 'impatient') buddyLine = pickLine(state);
-    // Impatient noises: soft synthesized taps (not AI)
     if (state === 'impatient') playTapSounds(impatientLevel(overdueMs(t, new Date())));
   }
-  // Stats nudge overrides occasionally
   const proj = save.activeProject;
   if (proj && proj.status === 'active' && state === 'writing' && Math.random() < 0.02) {
-    const p = progressOf(proj, countWords(editor.value));
-    buddyLine = statsNudge(p) || buddyLine;
+    buddyLine = statsNudge(progressOf(proj, projectWords())) || buddyLine;
   }
   $('buddy-speech').textContent = buddyLine;
-  $('buddy-face').textContent = { writing: '✍️', idle: '🤔', sleepy: '😴', resting: '😌', impatient: '👆', celebrating: '🎉' }[state] || '✍️';
   syncCompanion();
 }
 
@@ -508,7 +647,7 @@ function playTapSounds(level) {
       osc.start(when);
       osc.stop(when + 0.06);
     }
-  } catch { /* audio not ready yet */ }
+  } catch { /* audio not ready */ }
 }
 
 function syncCompanion() {
@@ -518,13 +657,129 @@ function syncCompanion() {
       buddyLine,
       buddyName: save.settings.buddyName || 'Bill',
       outfit: getOutfit(save.outfit),
-      room: getRoom(save.room),
+      room: getLocation(save.room),
       restTimer: save.restTimer,
-      project: save.activeProject ? { ...save.activeProject, words: countWords(editor.value) } : null,
+      project: save.activeProject ? { ...save.activeProject, words: projectWords() } : null,
     });
   }
 }
 
+// Pixel buddy renderer (retro, Undertale-inspired)
+const INK = '#2e2a24', PAPER = '#e8e4d8', SAGE = '#b7c4b5', SAGE2 = '#aab8a8';
+function px(x, y, w, h, color) { ctx2d.fillStyle = color; ctx2d.fillRect(x, y, w, h); }
+function drawBuddy() {
+  const W = canvas.width, H = canvas.height;
+  ctx2d.clearRect(0, 0, W, H);
+  ctx2d.fillStyle = SAGE2;
+  ctx2d.fillRect(0, 0, W, H);
+  // floor line
+  px(0, H - 26, W, 3, INK);
+  const t = animFrame;
+  const typing = buddyState === 'writing';
+  const sleepy = buddyState === 'sleepy';
+  const tapping = buddyState === 'impatient';
+  const walking = buddyState === 'resting';
+  const celebrating = buddyState === 'celebrating';
+  // walk offset during rest
+  let bx = W / 2 - 30;
+  if (walking) {
+    const act = restActivityFor(save.restTimer, getLocation(save.room).furniture || []);
+    const spots = { fridge: W - 90, couch: 30, window: W / 2 - 30, bookshelf: W - 140, plant: W - 60, desk: W / 2 - 30, espresso: W - 110, cat: 60, ladder: W / 2, squirrel: W - 70, fireplace: 50 };
+    bx = spots[act.furniture] ?? (W / 2 - 30);
+  }
+  const bob = walking ? Math.abs(Math.sin(t * 0.3)) * 3 : 0;
+  const jump = celebrating ? Math.abs(Math.sin(t * 0.4)) * 10 : 0;
+  const by = H - 26 - 52 - bob - jump; // buddy top
+  // lamp (left of desk)
+  const lx = bx - 52;
+  px(lx, by + 8, 4, 44, INK);
+  px(lx - 8, by + 52, 20, 6, INK);
+  px(lx - 4, by, 14, 10, INK);
+  px(lx - 1, by + 3, 8, 4, PAPER);
+  // desk
+  px(bx - 18, by + 40, 56, 6, INK);
+  px(bx - 12, by + 46, 6, 8, INK);
+  px(bx + 26, by + 46, 6, 8, INK);
+  // paper stack
+  px(bx - 6, by + 34, 20, 6, PAPER);
+  px(bx - 6, by + 34, 20, 2, INK);
+  // buddy body
+  const outfitColor = { hoodie: '#8a8f7a', scarf: '#b03a2e', cap: '#3a5a8a', glasses: '#2e2a24', overalls: '#5a6a8a', tux: '#2e2a24', crown: '#d4a017', wizard: '#5a3a8a', astronaut: '#e8e4d8' }[save.outfit] || '#8a8f7a';
+  px(bx, by + 18, 30, 24, outfitColor);
+  px(bx, by + 18, 30, 3, INK);
+  // head
+  px(bx + 2, by, 26, 20, PAPER);
+  px(bx + 2, by, 26, 3, INK);
+  px(bx + 2, by + 17, 26, 3, INK);
+  px(bx + 2, by, 3, 20, INK);
+  px(bx + 25, by, 3, 20, INK);
+  // eyes
+  if (sleepy) {
+    px(bx + 8, by + 10, 5, 2, INK);
+    px(bx + 17, by + 10, 5, 2, INK);
+  } else {
+    px(bx + 8, by + 9, 4, 5, INK);
+    px(bx + 17, by + 9, 4, 5, INK);
+  }
+  // mouth
+  px(bx + 12, by + 15, 6, 2, INK);
+  // outfit hat
+  if (save.outfit === 'cap') px(bx + 2, by - 4, 26, 5, '#3a5a8a');
+  if (save.outfit === 'crown') { px(bx + 6, by - 7, 18, 7, '#d4a017'); px(bx + 6, by - 10, 4, 4, '#d4a017'); px(bx + 13, by - 11, 4, 5, '#d4a017'); px(bx + 20, by - 10, 4, 4, '#d4a017'); }
+  if (save.outfit === 'wizard') { px(bx + 8, by - 12, 14, 12, '#5a3a8a'); px(bx + 13, by - 16, 4, 5, '#5a3a8a'); }
+  if (save.outfit === 'astronaut') { px(bx, by - 3, 30, 23, 'rgba(232,228,216,0.85)'); px(bx, by - 3, 30, 3, INK); }
+  if (save.outfit === 'scarf') px(bx, by + 18, 30, 5, '#b03a2e');
+  if (save.outfit === 'glasses') { px(bx + 6, by + 8, 8, 6, 'none'); ctx2d.strokeStyle = INK; ctx2d.lineWidth = 2; ctx2d.strokeRect(bx + 6, by + 8, 8, 6); ctx2d.strokeRect(bx + 16, by + 8, 8, 6); }
+  // arm (typing bob / tapping)
+  const armY = typing ? by + 30 + (Math.sin(t * 0.9) > 0 ? 2 : 0) : by + 30;
+  px(bx + 22, armY, 12, 5, outfitColor);
+  px(bx + 32, armY, 4, 5, INK);
+  if (tapping) {
+    const tapY = by + 52 + (Math.sin(t * 1.2) > 0 ? -3 : 0);
+    px(bx + 26, tapY, 8, 4, INK);
+  }
+  // legs
+  if (walking) {
+    const step = Math.sin(t * 0.6) > 0 ? 2 : -2;
+    px(bx + 6, by + 42, 6, 10, INK);
+    px(bx + 18, by + 42, 6, 10, INK);
+    px(bx + 6 + step, by + 52, 8, 3, INK);
+    px(bx + 18 - step, by + 52, 8, 3, INK);
+  } else {
+    px(bx + 6, by + 42, 6, 10, INK);
+    px(bx + 18, by + 42, 6, 10, INK);
+  }
+  // Zs when sleepy
+  if (sleepy) {
+    ctx2d.fillStyle = INK;
+    ctx2d.font = 'bold 14px Georgia';
+    const zo = Math.sin(t * 0.15) * 3;
+    ctx2d.fillText('Z', bx + 34, by - 4 + zo);
+    ctx2d.font = 'bold 18px Georgia';
+    ctx2d.fillText('Z', bx + 42, by - 16 + zo);
+    ctx2d.font = 'bold 22px Georgia';
+    ctx2d.fillText('Z', bx + 52, by - 30 + zo);
+  }
+  // fridge + cola during rest-fridge activity
+  if (walking) {
+    const act = restActivityFor(save.restTimer, getLocation(save.room).furniture || []);
+    if (act.furniture === 'fridge') {
+      px(W - 70, 30, 34, 60, PAPER);
+      px(W - 70, 30, 34, 3, INK);
+      px(W - 70, 87, 34, 3, INK);
+      px(W - 70, 30, 3, 60, INK);
+      px(W - 39, 30, 3, 60, INK);
+      px(W - 42, 45, 3, 12, INK);
+      px(W - 42, 65, 3, 12, INK);
+      ctx2d.font = '20px serif';
+      ctx2d.fillText('🥤', W - 64, 70);
+    }
+  }
+  animFrame++;
+  requestAnimationFrame(drawBuddy);
+}
+
+// ---------- footer / misc ----------
 $('btn-buddy-poke').addEventListener('click', () => {
   buddyLine = pickLine('writing');
   lastKeystrokeAt = Date.now();
@@ -538,13 +793,17 @@ $('btn-companion').addEventListener('click', () => {
   if (window.littlewriter && window.littlewriter.toggleCompanion) window.littlewriter.toggleCompanion();
   else window.open('companion.html', 'buddy', 'width=360,height=440,popup=yes');
 });
-$('btn-export').addEventListener('click', () => {
+$('btn-min').addEventListener('click', () => {
+  if (window.littlewriter && window.littlewriter.minimize) window.littlewriter.minimize();
+});
+function doExport() {
   const blob = new Blob([JSON.stringify({ save, draft: editor.value }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'littlewriter-export.json';
   a.click();
-});
+}
+$('btn-export').addEventListener('click', doExport);
 
 // ---------- timers ----------
 setInterval(() => {
@@ -553,7 +812,6 @@ setInterval(() => {
     save.restTimer = timer;
     if (justChanged === 'work-done') {
       buddyLine = 'Work session done! Rest time — I’m walking around the room. You should too!';
-      // Gentle chime (synthesized)
       try {
         const ctx = ensureAudio();
         [660, 880].forEach((f, i) => {
@@ -578,7 +836,6 @@ setInterval(() => {
 
 // ---------- boot ----------
 await loadRemote();
-initProjectSelect();
 initMusic();
 refresh();
 if (save.activeProject && save.activeProject.status === 'active') {
@@ -586,3 +843,4 @@ if (save.activeProject && save.activeProject.status === 'active') {
   refresh();
 }
 editor.focus();
+requestAnimationFrame(drawBuddy);
