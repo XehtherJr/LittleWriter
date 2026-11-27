@@ -20,10 +20,11 @@
     <!-- Writing pane -->
     <section class="panel editor-pane">
       <div>
-        <span class="wordcount"><span id="wc-words">0</span> / <span id="wc-goal">0</span> <small>words</small></span>
-        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        <span class="wordcount" aria-live="off"><span id="wc-words">0</span> / <span id="wc-goal">0</span> <small>words</small></span>
+        <div class="progress-track" id="project-progress" role="progressbar" aria-label="Project progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="progress-fill"></div></div>
         <div class="progress-label" id="progress-label">No active project — open the menu and start a new project.</div>
       </div>
+      <label for="editor" class="sr-only">Your draft</label>
       <textarea id="editor" placeholder="Start writing… your buddy writes along with you. Every keystroke moves the project forward."></textarea>
       <div class="toolbar">
         <button id="btn-fix" title="Apply safe grammar fixes">🛠️ Fix grammar</button>
@@ -77,11 +78,11 @@
     <!-- Room pane -->
     <section class="panel room-pane">
       <h2 id="room-name">Desk Nook</h2>
-      <canvas id="buddy-canvas" width="360" height="220"></canvas>
+      <canvas id="buddy-canvas" width="360" height="220" role="img" aria-label="Animated writing buddy at a desk; dialogue is displayed below"></canvas>
       <div class="room-furniture" id="room-furniture"></div>
-      <div class="speech" id="buddy-speech">Hi! I’m your writing buddy. Pick a project and let’s write together!</div>
+      <div class="speech" id="buddy-speech" aria-live="off">Hi! I’m your writing buddy. Pick a project and let’s write together!</div>
       <div style="border:2px solid var(--line); border-radius:10px; padding:10px;">
-        <div class="countdown" id="rest-countdown">--:--</div>
+        <div class="countdown" id="rest-countdown" role="timer" aria-label="Time remaining">--:--</div>
         <div id="rest-phase" class="muted" style="text-align:center;">Timer idle. Buddy is at the desk.</div>
         <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:8px;">
           <button id="btn-work" class="primary">▶ Work</button>
@@ -108,19 +109,19 @@
 
   <footer class="buddy-footer">
     <div class="win-controls">
-      <button id="btn-min" title="Minimize">–</button>
-      <button id="btn-companion" title="Toggle buddy window">⧉</button>
+      <button id="btn-min" title="Minimize" aria-label="Minimize window">–</button>
+      <button id="btn-companion" title="Toggle buddy window" aria-label="Toggle floating buddy window">⧉</button>
     </div>
     <span class="muted" id="streak-label">🔥 0 day streak</span>
     <div class="spacer" style="flex:1;"></div>
-    <button id="btn-buddy-poke" title="Poke buddy">👋 Poke</button>
+    <button id="btn-buddy-poke" title="Talk to buddy; discover a memory" aria-label="Talk to buddy; discover a memory">👋 Say hello</button>
     <button id="btn-export" title="Download save + draft as JSON">💾 Export</button>
     <label class="muted">Buddy: <input id="buddy-name" style="width:90px; padding:2px 6px;" maxlength="20" /></label>
   </footer>
 </div>
 
 <!-- Menu overlay -->
-<div id="menu-overlay" class="hidden">
+<div id="menu-overlay" class="hidden" aria-label="Main menu">
   <button data-menu="inbox"><span class="badge hidden" id="inbox-badge">0</span>Inbox</button>
   <button data-menu="new-project">Start a New Project</button>
   <button data-menu="upgrades">Upgrade Abilities</button>
@@ -132,14 +133,17 @@
   <button data-menu="decor">Decorate Space</button>
   <button data-menu="personal">My Writing Goals</button>
   <button data-menu="month">Writing Month</button>
+  <button data-menu="moments">Buddy Memories</button>
   <button data-menu="settings">Settings</button>
   <button data-menu="quit">Quit</button>
 </div>
 
 <!-- Dialogs -->
 <div class="dialog-backdrop hidden" id="dialog-backdrop">
-  <div class="dialog" id="dialog-box"></div>
+  <div class="dialog" id="dialog-box" role="dialog" aria-modal="true" aria-labelledby="dialog-heading" tabindex="-1"></div>
 </div>
+<div class="sr-only" id="announcement" role="status" aria-live="polite" aria-atomic="true"></div>
+
 
 <script type="module" src="src/ui/app.js"></script>
 </body>

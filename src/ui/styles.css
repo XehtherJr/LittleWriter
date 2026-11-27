@@ -282,3 +282,16 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .room-furniture span { display: inline-block; transition: transform .2s ease; cursor: default; }
 .room-furniture span:hover { transform: translateY(-3px) rotate(-4deg); }
 @media (prefers-reduced-motion: reduce) { button, .room-furniture span { transition: none; } }
+
+/* High-contrast palette keeps the same layout, but gives every control a clear edge. */
+:root.high-contrast {
+  --bg: #111111; --bg2: #333333; --panel: #111111;
+  --ink: #ffffff; --ink-soft: #ffffff; --muted: #e6e6e6;
+  --line: #ffffff; --sel: #ffffff; --sel-text: #111111; --red: #ffcf00;
+}
+.high-contrast .badge { color: #111; border-color: #fff; }
+.high-contrast .dialog-backdrop { background: rgba(0,0,0,.85); }
+.high-contrast button:focus-visible, .high-contrast input:focus-visible,
+.high-contrast textarea:focus-visible, .high-contrast select:focus-visible { outline: 3px solid #ffcf00; outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
