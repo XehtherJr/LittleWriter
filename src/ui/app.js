@@ -14,6 +14,7 @@ import { startWork, startRest, stopTimer, tick, remainingMs, overdueMs, formatCo
 import { decideBuddyState, pickLine, statsNudge, impatientLevel, pickIdleBehavior, nextBehaviorDelayMs } from '../core/buddy.js';
 import { createCapsule, openCapsule, pendingCount, isReady, lifetimeWords, localDay } from '../core/timeCapsule.js';
 import { availableMoments, nextMoment } from '../core/interactions.js';
+import { countExternal, externalProjectWords } from '../core/globalCount.js';
 import { writingMonthProgress } from '../core/writingMonth.js';
 import { TRACKS, createAudioContext, buildTrack } from '../core/music.js';
 import { defaultSave, loadFromBrowser, saveToBrowser, recordWriteDay, migrate } from '../core/storage.js';
@@ -39,6 +40,7 @@ let animFrame = 0;
 let idleBehavior = null, idleEndsAt = 0, nextIdleAt = Date.now() + nextBehaviorDelayMs();
 let previousEditorWords = 0;
 let previousFocus = null;
+let globalCounterMessage = 'Starting background counting…';
 let lastReadyCount = 0;
 let pendingProject = null; // { templateId, name, genre, demographic, customGoalWords }
 
@@ -69,7 +71,9 @@ function projectWords() {
   const editorWords = countWords(editor.value);
   const kpw = keystrokesPerWord(save.upgrades.typingSpeed || 1);
   const keystrokeWords = Math.floor((proj.keystrokes || 0) / kpw);
-  return effectiveWords(editorWords, keystrokeWords, save.settings.netWordCount);
+  return save.settings.netWordCount
+    ? editorWords + externalProjectWords(proj, kpw)
+    : effectiveWords(editorWords, keystrokeWords, false);
 }
 
 // ---------- menu & dialogs ----------
@@ -102,6 +106,7 @@ function toggleMenu(force) {
   else $('btn-menu').focus();
 }
 $('btn-menu').addEventListener('click', () => toggleMenu());
+$('external-status').addEventListener('click', showSettings);
 $('btn-menu').setAttribute('aria-expanded', 'false');
 $('btn-menu').setAttribute('aria-controls', 'menu-overlay');
 document.addEventListener('keydown', e => {
@@ -455,7 +460,10 @@ function showSettings() {
   openDialog(`<h2>Settings</h2>
     <p><label>Buddy name: <input id="set-name" value="${save.settings.buddyName || 'Bill'}" maxlength="20" /></label></p>
     <p><label>Buddy character: <select id="set-preset">${BUDDY_PRESETS.map(p => `<option value="${p.id}" ${save.settings.buddyPreset === p.id ? 'selected' : ''}>${p.icon} ${p.name} — ${p.blurb}</option>`).join('')}</select></label></p>
-    <p><label><input type="checkbox" id="set-net" ${save.settings.netWordCount ? 'checked' : ''} /> Net word count: track final document words (deletions reduce progress). Off: keystroke-based progress never decreases.</label></p>
+    <div class="global-count-setting"><label><input type="checkbox" id="set-global" ${save.settings.globalCounting && window.littlewriter?.platform === 'win32' ? 'checked' : ''} ${window.littlewriter?.platform !== 'win32' ? 'disabled' : ''} /> Count typing in other apps (Windows, on by default)</label>
+    <p class="muted">Runs automatically on Windows; turn it off here whenever you like. Counts printable presses and Backspace/Delete, not which keys you pressed, your text, or the app you're in. It cannot read another document's actual word count or reliably detect pasted/selected/deleted text. Words outside LittleWriter are estimates. Closing LittleWriter stops it. Not available in the browser.</p>
+    <p id="global-count-status" role="status">${escapeHtml(globalCounterMessage)}</p></div>
+    <p><label><input type="checkbox" id="set-net" ${save.settings.netWordCount ? 'checked' : ''} /> Net word count: accurate for this editor; outside apps use an estimated count based on key presses. Off: progress never decreases.</label></p>
     <p><label><input type="checkbox" id="set-lt" ${save.settings.languageToolEnabled ? 'checked' : ''} /> LanguageTool grammar (free API, no key)</label></p>
     <p><label><input type="checkbox" id="set-dm" ${save.settings.datamuseEnabled ? 'checked' : ''} /> Datamuse synonyms (free API, no key)</label></p>
     <p><label><input type="checkbox" id="set-contrast" ${save.settings.highContrast ? 'checked' : ''} /> High-contrast theme</label></p>
@@ -464,6 +472,15 @@ function showSettings() {
     <p><button id="set-export">💾 Export save + draft (JSON)</button> <button id="set-reset">🗑️ Reset save</button></p>
     <p class="muted">All built-in music is original procedural audio (no AI, no copyrighted songs). See CREDITS.md. Local rules always run offline; nothing is trained on your writing.</p>`);
   $('set-name').addEventListener('change', () => { save.settings.buddyName = $('set-name').value.trim() || 'Bill'; persist(); refresh(); });
+  $('set-global').onchange = async e => {
+    const requested = e.target.checked;
+    const result = await window.littlewriter?.setGlobalCounter(requested);
+    save.settings.globalCounting = !!(requested && result?.ok);
+    globalCounterMessage = result?.message || 'System-wide counting is unavailable.';
+    $('global-count-status').textContent = globalCounterMessage;
+    e.target.checked = save.settings.globalCounting;
+    persist();
+  };
   $('set-net').onchange = e => { save.settings.netWordCount = e.target.checked; persist(); refresh(); };
   $('set-preset').onchange = e => { save.settings.buddyPreset = e.target.value; persist(); refresh(); };
   $('set-lt').addEventListener('change', () => { save.settings.languageToolEnabled = $('set-lt').checked; persist(); });
@@ -471,9 +488,15 @@ function showSettings() {
   $('set-contrast').onchange = e => { save.settings.highContrast = e.target.checked; applyTheme(); persist(); };
   $('set-companion').addEventListener('change', () => { save.settings.showCompanion = $('set-companion').checked; persist(); });
   $('set-export').addEventListener('click', doExport);
-  $('set-reset').addEventListener('click', () => {
+  $('set-reset').addEventListener('click', async () => {
     if (!confirm('Reset ALL progress? This cannot be undone.')) return;
+    if (window.littlewriter?.setGlobalCounter) await window.littlewriter.setGlobalCounter(false);
     save = defaultSave();
+    if (window.littlewriter?.platform === 'win32') {
+      const result = await window.littlewriter.setGlobalCounter(true);
+      save.settings.globalCounting = !!result?.ok;
+      globalCounterMessage = result?.message || 'Background counting unavailable.';
+    }
     persist();
     closeDialog();
     refresh();
@@ -696,6 +719,9 @@ function refresh(forceCheck = false) {
   }
 
   updateCapsuleStatus(true);
+  $('external-status').textContent = save.settings.globalCounting && window.littlewriter?.platform === 'win32'
+    ? `Background writing: ~${Math.floor((save.stats.externalChars?.[new Date().toISOString().slice(0, 10)] || 0) / 5).toLocaleString()} words today (estimated) · Settings`
+    : window.littlewriter?.platform === 'win32' ? 'Background counting off · Settings' : 'Background counting available in Windows app';
   renderFurniture();
   renderRest();
   updateBuddy();
@@ -1048,6 +1074,30 @@ setInterval(() => {
 
 // ---------- boot ----------
 await loadRemote();
+if (window.littlewriter?.onGlobalCount) {
+  window.littlewriter.onGlobalCount(({ presses, deletes }) => {
+    if (!save.settings.globalCounting) return;
+    const day = new Date().toISOString().slice(0, 10);
+    const result = countExternal(save.stats, save.activeProject, presses, deletes, day, keystrokesPerWord(save.upgrades.typingSpeed || 1));
+    save.stats = result.stats;
+    if (result.project) save.activeProject = result.project;
+    if (presses > 0) lastKeystrokeAt = Date.now();
+    if (result.wordsAdded) save.stats = recordWriteDay(save.stats);
+    refresh(); persistSoon();
+  });
+  window.littlewriter.onGlobalCounterStatus(message => {
+    save.settings.globalCounting = false;
+    globalCounterMessage = message;
+    if ($('set-global')) $('set-global').checked = false;
+    if ($('global-count-status')) $('global-count-status').textContent = message;
+    persist(); refresh();
+  });
+  if (window.littlewriter.platform === 'win32' && save.settings.globalCounting) {
+    const result = await window.littlewriter.setGlobalCounter(true);
+    if (!result?.ok) save.settings.globalCounting = false;
+    globalCounterMessage = result?.message || 'System-wide counting is unavailable.';
+  }
+}
 lastReadyCount = pendingCount(save.capsules, save.stats.dailyWords);
 applyTheme();
 initMusic();
