@@ -37,8 +37,8 @@ jobs:
         shell: powershell
         timeout-minutes: 2
         run: |
-          $output = & ./electron/global-keys.ps1 -SelfTest
-          if ($output -notcontains 'SELFTEST_OK') { Write-Output "::error title=Windows hook self-test::No SELFTEST_OK marker. Output: $output"; exit 1 }
+          $output = & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./electron/global-keys.ps1 -SelfTest
+          if ($LASTEXITCODE -ne 0 -or $output -notcontains 'SELFTEST_OK') { Write-Output "::error title=Windows hook self-test::No SELFTEST_OK marker. Output: $output"; exit 1 }
       - name: Build Windows installer + portable
         run: npm run dist:win
       - name: Verify packaged background helper and update manifest
