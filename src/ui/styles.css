@@ -24,3 +24,7 @@ footer{padding:16px 0 22px;border-top:1px solid var(--edge);color:var(--muted);f
 @media(max-width:850px){#app{padding:0 16px}.mast{height:68px}.brand small{display:none}.home{grid-template-columns:1fr;gap:20px;padding:20px 0}.sidebar{padding:0 0 20px}.stage{box-shadow:5px 5px var(--edge)}.menu{top:60px;right:16px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 :root.high-contrast{--paper:#161616;--paper2:#262626;--ink:#f4f4f4;--muted:#e1e1e1;--edge:#777;--accent:#ffda68;--bright:#222} .high-contrast body{background:#090909}.high-contrast .stage,.high-contrast .menu,.high-contrast .sheet{background:var(--paper)}.high-contrast .action{background:#222;color:#fff}
+
+.sheet details { margin: 15px 0; padding: 10px 0; border-top: 1px solid var(--edge); }
+.sheet summary { cursor: pointer; font-weight: bold; }
+.sheet textarea { width: 100%; border: 1.5px solid var(--ink); background: var(--bright); padding: 9px; resize: vertical; }

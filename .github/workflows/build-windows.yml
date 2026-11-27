@@ -33,6 +33,12 @@ jobs:
       - name: Validate optional Windows keyboard counter
         shell: powershell
         run: ./electron/global-keys.ps1 -ValidateOnly
+      - name: Exercise Windows hook with synthetic keys
+        shell: powershell
+        timeout-minutes: 2
+        run: |
+          $output = & ./electron/global-keys.ps1 -SelfTest
+          if ($LASTEXITCODE -ne 0 -or $output -notcontains 'SELFTEST_OK') { throw "Windows keyboard hook self-test failed: $output" }
       - name: Build Windows installer + portable
         run: npm run dist:win
       - name: Verify packaged background helper and update manifest

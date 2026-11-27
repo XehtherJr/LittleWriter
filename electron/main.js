@@ -38,50 +38,81 @@ function configureUpdates() {
   setInterval(() => autoUpdater.checkForUpdates().catch(()=>{}), 6*60*60*1000);
 }
 let globalCounter = null;
+let counterStartPromise = null;
+let counterStartCancel = null;
 let counterBuffer = '';
 let counterRequested = false;
 function counterStatus(message) {
   if (editorWin && !editorWin.isDestroyed()) editorWin.webContents.send('global-counter-status', message);
 }
 function stopCounter() {
+  counterStartCancel?.({ok:false,message:'Background counting was stopped before it started.'});
   counterRequested = false;
   if (globalCounter) { globalCounter.kill(); globalCounter = null; }
   counterBuffer = '';
 }
 function startCounter() {
-  if (process.platform !== 'win32') return { ok: false, message: 'System-wide counting is available in the Windows app only.' };
-  if (globalCounter) return { ok: true, message: 'Counting keys outside LittleWriter.' };
+  if (process.platform !== 'win32') return Promise.resolve({ ok: false, message: 'System-wide counting is available in the Windows app only.' });
+  if (counterStartPromise) return counterStartPromise;
+  if (globalCounter) return Promise.resolve({ ok: true, message: 'Counting keys outside LittleWriter.' });
+  const helperPath = app.isPackaged ? path.join(process.resourcesPath, 'global-keys.ps1') : path.join(__dirname, 'global-keys.ps1');
+  if (!fs.existsSync(helperPath)) return Promise.resolve({ ok: false, message: 'Background counter helper is missing. Reinstall or update LittleWriter.' });
   counterRequested = true;
-  try {
-    const helperPath = app.isPackaged ? path.join(process.resourcesPath, 'global-keys.ps1') : path.join(__dirname, 'global-keys.ps1');
-    if (!fs.existsSync(helperPath)) return { ok: false, message: 'Background counter helper is missing. Reinstall or update LittleWriter.' };
-    const proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', helperPath], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-    globalCounter = proc;
-    proc.stdout.setEncoding('utf8');
-    proc.stdout.on('data', chunk => {
-      if (globalCounter !== proc) return;
-      counterBuffer += chunk;
-      if (counterBuffer.length > 100000) counterBuffer = ''; // never store an unbounded stream
-      const lines = counterBuffer.split(/\r?\n/);
-      counterBuffer = lines.pop();
-      // The helper emits only + or -, never actual keys. Ignore own editor focus.
-      if (editorWin && !editorWin.isDestroyed() && !editorWin.isFocused()) {
-        const presses = lines.filter(line => line === '+').length;
-        const deletes = lines.filter(line => line === '-').length;
-        if (presses || deletes) editorWin.webContents.send('global-key-count', { presses, deletes });
-      }
-    });
-    let error = '';
-    proc.stderr.setEncoding('utf8');
-    proc.stderr.on('data', chunk => { error = (error + chunk).slice(-400); });
-    proc.on('error', err => { if (globalCounter === proc) { globalCounter = null; counterStatus('Global counting unavailable: ' + err.message); } });
-    proc.on('exit', code => {
-      if (globalCounter !== proc) return;
+  counterStartPromise = new Promise(resolve => {
+    let proc, settled = false, error = '';
+    const finish = result => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      counterStartPromise = null;
+      counterStartCancel = null;
+      resolve(result);
+    };
+    counterStartCancel = finish;
+    const timeout = setTimeout(() => {
+      if (globalCounter === proc) { proc.kill(); globalCounter = null; counterRequested = false; }
+      finish({ ok: false, message: 'Background counter did not start in time. Retry from Settings.' });
+    }, 15000);
+    try {
+      proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', helperPath], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      globalCounter = proc;
+      proc.stdout.setEncoding('utf8');
+      proc.stdout.on('data', chunk => {
+        if (globalCounter !== proc) return;
+        counterBuffer += chunk;
+        if (counterBuffer.length > 100000) counterBuffer = '';
+        const lines = counterBuffer.split(/\r?\n/);
+        counterBuffer = lines.pop();
+        if (lines.includes('READY')) finish({ ok: true, message: 'Counting writing outside LittleWriter.' });
+        // The hook sends only anonymous + and - lines, never the actual key.
+        if (settled && editorWin && !editorWin.isDestroyed() && !editorWin.isFocused()) {
+          const presses = lines.filter(line => line === '+').length;
+          const deletes = lines.filter(line => line === '-').length;
+          if (presses || deletes) editorWin.webContents.send('global-key-count', { presses, deletes });
+        }
+      });
+      proc.stderr.setEncoding('utf8');
+      proc.stderr.on('data', chunk => { error = (error + chunk).slice(-400); });
+      proc.on('error', err => {
+        if (globalCounter !== proc) return;
+        globalCounter = null;
+        counterRequested = false;
+        finish({ ok: false, message: 'Global counting unavailable: ' + err.message });
+        counterStatus('Global counting unavailable: ' + err.message);
+      });
+      proc.on('exit', code => {
+        if (globalCounter !== proc) return;
+        globalCounter = null;
+        const message = `Global counting stopped (${error.trim() || 'helper exited ' + code}). Retry from Settings.`;
+        if (counterRequested) { finish({ ok: false, message }); counterStatus(message); }
+      });
+    } catch (err) {
       globalCounter = null;
-      if (counterRequested) counterStatus(`Global counting stopped (${error.trim() || 'helper exited ' + code}). Restart from Settings.`);
-    });
-    return { ok: true, message: 'Starting private, system-wide key counting…' };
-  } catch (err) { globalCounter = null; counterRequested = false; return { ok: false, message: err.message }; }
+      counterRequested = false;
+      finish({ ok: false, message: err.message });
+    }
+  });
+  return counterStartPromise;
 }
 
 const SAVE_FILE = () => path.join(app.getPath('userData'), 'littlewriter-save.json');
