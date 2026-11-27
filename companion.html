@@ -1,41 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8" />
-<title>LittleWriter Buddy</title>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>LittleWriter · Buddy</title>
 <style>
-  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; font-family: Georgia, "Times New Roman", serif; }
-  #stage { width: 340px; height: 400px; position: relative; }
-  #room {
-    position: absolute; inset: 0;
-    background: #b7c4b5; border: 2px solid #2e2a24; border-radius: 12px;
-    overflow: hidden;
-  }
-  #bubble {
-    position: absolute; top: 10px; left: 10px; right: 10px;
-    background: #b7c4b5; color: #2e2a24;
-    border: 2px solid #2e2a24; border-radius: 10px;
-    padding: 8px 10px; font-size: 13px; font-style: italic; z-index: 10;
-  }
-  #buddy-canvas { position: absolute; left: 0; bottom: 0; width: 340px; height: 220px; image-rendering: pixelated; }
-  #timer-ring {
-    position: absolute; bottom: 8px; right: 8px;
-    background: #3a332a; color: #e8e4d8;
-    border-radius: 999px; padding: 4px 12px; font-size: 12px; z-index: 10;
-    font-variant-numeric: tabular-nums;
-  }
-  #drag-hint { position: absolute; bottom: 8px; left: 8px; color: #5f594c; font-size: 10px; z-index: 10; font-style: italic; }
-</style>
-</head>
-<body>
-<div id="stage">
-  <div id="room">
-    <div id="bubble">…</div>
-    <canvas id="buddy-canvas" width="340" height="220"></canvas>
-    <div id="timer-ring">☕ --:--</div>
-    <div id="drag-hint">drag to move • double-click to hide</div>
-  </div>
-</div>
-<script type="module" src="src/ui/companion.js"></script>
-</body>
-</html>
+*{box-sizing:border-box}html,body{width:340px;height:268px;margin:0;background:transparent;overflow:hidden;color:#332c27;font:13px Georgia,serif}
+#card{margin:3px;background:#eee6d2;border:2px solid #332c27;box-shadow:3px 3px #332c27;width:331px;height:259px;padding:5px}
+header{height:26px;display:flex;justify-content:space-between;align-items:center;padding:0 4px;font-size:11px;letter-spacing:.12em;font-weight:700;user-select:none;-webkit-app-region:drag}
+header button,footer button{-webkit-app-region:no-drag;cursor:pointer;border:0;background:none;color:#332c27;font:inherit}header button:hover,footer button:hover{text-decoration:underline}
+canvas{width:317px;height:178px;image-rendering:pixelated;display:block}
+footer{height:38px;display:flex;align-items:center;gap:8px;padding:0 5px}#line{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font-style:italic;font-size:12px}#open{font-weight:700;white-space:nowrap}
+</style></head><body><div id="card"><header><span id="title">BUDDY’S ROOM</span><button id="hide" aria-label="Hide buddy">×</button></header>
+<canvas id="scene" width="320" height="180" role="img" aria-label="Pixel-art buddy working in a room"></canvas>
+<footer><span id="line">The desk is yours. I’ll be right here.</span><button id="open" aria-label="Open LittleWriter controls">OPEN ↗</button></footer></div>
+<script type="module" src="src/ui/companion.js"></script></body></html>

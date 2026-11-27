@@ -5,6 +5,11 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('littlewriter', {
   platform: process.platform,
+  version: require('../package.json').version,
+  openEditor: () => ipcRenderer.send('open-editor'),
+  checkUpdates: () => ipcRenderer.invoke('check-updates'),
+  onUpdateStatus: cb => ipcRenderer.on('update-status', (_event, state) => cb(state)),
+  installUpdate: () => ipcRenderer.send('install-update'),
   setGlobalCounter: (enabled) => ipcRenderer.invoke('global-counter', Boolean(enabled)),
   onGlobalCount: (cb) => ipcRenderer.on('global-key-count', (_event, counts) => cb(counts)),
   onGlobalCounterStatus: (cb) => ipcRenderer.on('global-counter-status', (_event, message) => cb(message)),

@@ -143,51 +143,36 @@ export function buildTrack(ctx, trackId, dest) {
   const add = (node) => { stops.push(node); return node; };
 
   if (trackId === 'coffee-shop') {
-    // Room tone: looping brown noise through lowpass
-    const src = add(ctx.createBufferSource());
-    src.buffer = brownNoiseBuffer(ctx, 4);
-    src.loop = true;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 500;
-    const g = ctx.createGain();
-    g.gain.value = 0.5;
-    src.connect(lp).connect(g).connect(dest);
-    src.start();
-    // Murmur: band-passed noise with slow LFO (babble-ish, no voices)
-    const murmur = add(ctx.createBufferSource());
-    murmur.buffer = whiteNoiseBuffer(ctx, 2);
-    murmur.loop = true;
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 600;
-    bp.Q.value = 0.6;
-    const mg = ctx.createGain();
-    mg.gain.value = 0.06;
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = 0.13;
-    const lfoG = ctx.createGain();
-    lfoG.gain.value = 0.04;
-    lfo.connect(lfoG).connect(mg.gain);
-    add(lfo);
-    murmur.connect(bp).connect(mg).connect(dest);
-    murmur.start();
-    lfo.start();
-    // Occasional cup clink (synthesized ping)
-    const clinkTimer = setInterval(() => {
-      if (Math.random() > 0.4) return;
-      const when = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.value = 1800 + Math.random() * 1200;
-      const cg = ctx.createGain();
-      cg.gain.setValueAtTime(0.05, when);
-      cg.gain.exponentialRampToValueAtTime(0.001, when + 0.4);
-      osc.connect(cg).connect(dest);
-      osc.start(when);
-      osc.stop(when + 0.5);
-    }, 7000);
-    stops.push({ stop: () => clearInterval(clinkTimer) });
+    // A room with a pianist in the next corner: quiet chords, plucked notes,
+    // an occasional cup. The old noise bed sounded like wind, so remove it.
+    const chords = [[220,261.63,329.63,392],[174.61,220,261.63,329.63],
+      [196,246.94,293.66,392],[164.81,220,261.63,329.63]];
+    let bar = 0;
+    const play = () => {
+      const when = ctx.currentTime + 0.08;
+      const notes = chords[bar++ % chords.length];
+      padChord(ctx, notes, when, 5.9, dest, 0.027);
+      for (let i = 0; i < 4; i++) {
+        const osc = ctx.createOscillator(); osc.type = 'sine';
+        osc.frequency.value = notes[[0,2,1,3][i]] * 2;
+        const g = ctx.createGain(); const start = when + i * 1.25;
+        g.gain.setValueAtTime(0,start);
+        g.gain.linearRampToValueAtTime(0.075,start+0.02);
+        g.gain.exponentialRampToValueAtTime(0.001,start+1.1);
+        osc.connect(g).connect(dest); osc.start(start); osc.stop(start+1.15);
+      }
+    };
+    play();
+    stops.push({ stop: (() => { const id = setInterval(play, 6000); return () => clearInterval(id); })() });
+    const clink = setInterval(() => {
+      if (Math.random() > 0.65) return;
+      const when=ctx.currentTime;
+      const osc=ctx.createOscillator();osc.type='sine';osc.frequency.value=1100+Math.random()*600;
+      const g=ctx.createGain();g.gain.setValueAtTime(0.018,when);
+      g.gain.exponentialRampToValueAtTime(0.001,when+0.35);
+      osc.connect(g).connect(dest);osc.start(when);osc.stop(when+0.4);
+    }, 8000);
+    stops.push({stop:()=>clearInterval(clink)});
   }
 
   if (trackId === 'rain') {

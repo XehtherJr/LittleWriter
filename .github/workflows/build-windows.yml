@@ -35,6 +35,11 @@ jobs:
         run: ./electron/global-keys.ps1 -ValidateOnly
       - name: Build Windows installer + portable
         run: npm run dist:win
+      - name: Verify packaged background helper and update manifest
+        shell: powershell
+        run: |
+          if (-not (Test-Path 'dist/win-unpacked/resources/global-keys.ps1')) { throw 'Counter helper missing from packaged app' }
+          if (-not (Test-Path 'dist/latest.yml')) { throw 'Update manifest missing' }
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
