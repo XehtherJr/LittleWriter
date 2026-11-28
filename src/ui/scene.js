@@ -84,8 +84,7 @@ export function drawScene(ctx, state={}, now=performance.now()) {
   } else {rect(ctx,x-8+step,y+34,7,17,C.dark);rect(ctx,x+6-step,y+34,7,17,C.dark);}
   rect(ctx,x-11,y+16,28,23,C.dark);rect(ctx,x-9,y+18,24,19,outfit);
   rect(ctx,x-14,y+20,5,15,outfit);rect(ctx,x+16,y+20,5,15,outfit);
-  if(behavior==='sip-coffee') { rect(ctx,x+21,y+17,6,7,C.coral);rect(ctx,x+27,y+19,2,3,C.coral); }
-  else if(behavior==='stretch') {rect(ctx,x-15,y+6,5,14,outfit);rect(ctx,x+17,y+6,5,14,outfit);}
+  if(behavior==='stretch') {rect(ctx,x-15,y+6,5,14,outfit);rect(ctx,x+17,y+6,5,14,outfit);}
   else if(atDesk){
     const active=Date.now()-(state.typingPulse||0)<950;
     const tap=active?Math.round(Math.sin(t*22)*3):Math.round(Math.sin(t*3)*1);
