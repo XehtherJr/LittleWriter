@@ -44,6 +44,8 @@ public static class SmokeKey {
     throw "No external typing persisted. Preference=$($saved.settings.globalCounting), keys=$($saved.stats.totalKeystrokes), saveBytes=$($saveText.Length); children=$children; stderr=$($errText.Substring(0, [Math]::Min(6500, $errText.Length)))"
   }
   if (-not $state.settings.globalCounting) { throw 'Counter preference changed unexpectedly.' }
+  $errText = Get-Content (Join-Path $root 'stderr.txt') -Raw -ErrorAction SilentlyContinue
+  if ($errText -notmatch 'Companion controls ready: true') { throw "Companion preload or controls failed: $errText" }
   Write-Output "Packaged Electron app saved $($state.stats.totalKeystrokes) external presses."
 } finally {
   $env:LITTLEWRITER_SMOKE_USER_DATA = $oldSmokeDir

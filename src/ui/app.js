@@ -17,9 +17,10 @@ const $ = id => document.getElementById(id);
 const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let save = loadFromBrowser() || defaultSave();
 let line = 'The desk is yours. I’ll be right here.';
+let typingPulseAt = 0;
 let lastWriting = 0, nextIdle = Date.now() + nextBehaviorDelayMs();
 let behavior = null, behaviorStartedAt = 0;
-let audio = null, master = null, track = null, lastFocus = null;
+let audio = null, master = null, track = null, importedAudio = null, importedUrl = null, lastFocus = null;
 let updateMessage = '', updateReady = false;
 // Persist the user's preference, not whether this particular helper process survived.
 let counterActive = false, counterError = '';
@@ -41,19 +42,20 @@ function sceneState() {
   const now=Date.now(), phase=save.restTimer.phase;
   const mood=decideBuddyState({lastKeystrokeAt:lastWriting||null, now, restPhase:phase, projectComplete:false, overdueMs:0});
   return { mood, phase, timer:save.restTimer, behavior:behavior?.id, behaviorStartedAt,
-    behaviorDuration:(behavior?.durationMs||5000)/1000, furniture:getLocation(save.room).furniture,
+    behaviorDuration:(behavior?.durationMs||5000)/1000, furniture:getLocation(save.room).furniture, room:save.room,
     decorations:save.placedDecorations, outfit:save.outfit, preset:save.settings.buddyPreset };
 }
 let lastSceneFrame = -Infinity;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function animate(now) {
   // The control room is usually hidden while writing. Never spin its canvas at 60 fps.
-  if (!document.hidden && now-lastSceneFrame >= (reducedMotion.matches ? 1000 : 50)) {
+  if (!document.hidden && now-lastSceneFrame >= (reducedMotion.matches ? 1000 : 33)) {
     drawScene(ctx,sceneState(),reducedMotion.matches?0:now); lastSceneFrame=now;
   }
   requestAnimationFrame(animate);
 }
 function sync() { window.littlewriter?.sendCompanion?.({ ...sceneState(), buddyName:save.settings.buddyName, line,
+  counting:counterActive, musicPlaying:!!track||!!importedAudio&&!importedAudio.paused, lastWriting, typingPulse:typingPulseAt,
   words:save.activeProject ? projectWords() : 0, goal:save.activeProject?.goalWords || 0, coins:save.coins }); }
 function announce(text) { line=text; $('buddy-line').textContent=text; $('announce').textContent=text; sync(); }
 function render() {
@@ -72,7 +74,7 @@ function render() {
   $('choose-project').textContent=p?'Change writing goal  →':'Set a writing goal  →';
   $('timer-label').textContent=save.restTimer.phase==='idle'?'Buddy can wander while you rest.':save.restTimer.phase==='overdue'?'Break is over. Ready to return?':`${save.restTimer.phase==='resting'?'Rest':'Work'} · ${formatCountdown(remainingMs(save.restTimer))}`;
   $('rest-button').textContent=save.restTimer.phase==='resting'?'Back to work':save.restTimer.phase==='overdue'?'I’m back':'Rest · 5m';
-  $('sound-label').textContent=save.music.muted || save.music.track==='silent'?'Off':audio?TRACKS.find(t=>t.id===save.music.track)?.name || 'Playing':'Off until you choose a track.';
+  $('sound-label').textContent=save.music.muted || save.music.track==='silent'?'Off':save.music.track==='local'&&importedAudio?'Local recording':audio?TRACKS.find(t=>t.id===save.music.track)?.name || 'Playing':'Off until you choose a track.';
   $('count-status').textContent=counterActive ? 'Counting presses in the background, not text. Words are estimates.' : save.settings.globalCounting && window.littlewriter?.platform==='win32' ? `Background counting is unavailable. ${counterError}` : 'Background counting is paused.';
   $('count-toggle').textContent=counterActive?'Pause':save.settings.globalCounting?'Retry':'Resume';
   document.documentElement.classList.toggle('high-contrast',!!save.settings.highContrast);
@@ -113,7 +115,7 @@ function openSheet(title,html,bind=()=>{}) {
   $('backdrop').classList.remove('hidden'); $('app').inert=true; $('menu').inert=true;
   $('close-sheet').onclick=closeSheet; $('sheet').focus(); bind();
 }
-function closeSheet() { $('backdrop').classList.add('hidden');$('app').inert=false;$('menu').inert=false;$('sheet').innerHTML='';if(lastFocus?.isConnected)lastFocus.focus();lastFocus=null; }
+function closeSheet() { if(!save.onboardingDone && $('welcome-start'))return; $('backdrop').classList.add('hidden');$('app').inert=false;$('menu').inert=false;$('sheet').innerHTML='';if(lastFocus?.isConnected)lastFocus.focus();lastFocus=null; }
 function projectSheet() {
   const p=save.activeProject;
   const scope=save.upgrades.scopeHandling;
@@ -150,9 +152,10 @@ function upgradesSheet() { openSheet('Abilities',`<p>$${save.coins.toLocaleStrin
 function goalsSheet() {openSheet('Milestones',`<p>Something to look back on.</p>${GOALS.map(g=>{const progress=goalProgress(g,save.stats);return `<div class="choice"><span><b>${progress.done?'✓ ':''}${safe(g.name)}</b></span><span class="price">${Math.round(progress.pct)}%</span></div>`;}).join('')}`);}
 function mailSheet() {openSheet('Letters', save.mail.length?[...save.mail].reverse().map(m=>`<article class="choice"><span><b>${safe(m.subject)}</b><small>From ${safe(m.senderName)}</small><p>${safe(m.body)}</p></span></article>`).join(''):'<p>The mailbox is quiet for now.</p>');}
 function ensureAudio() {if(!audio) {audio=createAudioContext(); master=audio.createGain();master.gain.value=save.music.volume||.4;master.connect(audio.destination);}audio?.resume();return audio;}
-function playMusic(id){track?.stop();track=null;save.music.track=id;save.music.muted=id==='silent';if(!save.music.muted)track=buildTrack(ensureAudio(),id,master);persist();render();musicSheet();}
-function musicSheet() {openSheet('Sound',`<p>Something soft to fill the room. No recordings are bundled.</p>${TRACKS.map(t=>`<button class="choice" data-track="${t.id}"><span><b>${safe(t.name)}</b></span><span class="price">${save.music.track===t.id&&!save.music.muted?'Playing':'Play'}</span></button>`).join('')}<label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" value="${Math.round(save.music.volume*100)}">`,()=>{
-  document.querySelectorAll('[data-track]').forEach(b=>b.onclick=()=>playMusic(b.dataset.track));$('volume').oninput=e=>{save.music.volume=+e.target.value/100;if(master)master.gain.value=save.music.volume;persistSoon();};
+function playMusic(id){importedAudio?.pause();importedAudio=null;if(importedUrl){URL.revokeObjectURL(importedUrl);importedUrl=null;}track?.stop();track=null;save.music.track=id;save.music.muted=id==='silent';if(!save.music.muted)track=buildTrack(ensureAudio(),id,master);persist();render();musicSheet();}
+function musicSheet() {openSheet('Sound',`<p>Something soft to fill the room. No recordings are bundled.</p>${TRACKS.map(t=>`<button class="choice" data-track="${t.id}"><span><b>${safe(t.name)}</b></span><span class="price">${save.music.track===t.id&&!save.music.muted?'Playing':'Play'}</span></button>`).join('')}<details><summary>Play a local recording</summary><p>Download a licensed recording, then choose its audio file here. It stays on your device and is not copied into your save.</p><input id="local-track" type="file" accept="audio/ogg,audio/mpeg,audio/mp3,audio/wav,audio/flac" aria-label="Choose local music file"><p><a href="https://opengameart.org/content/chill-lofi-inspired-loop-edit" target="_blank" rel="noopener noreferrer">Chill lofi inspired [loop edit]</a> · omfgdude / qubodup · CC0. Download from OpenGameArt, then choose the file above.</p></details><label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" value="${Math.round(save.music.volume*100)}">`,()=>{
+  document.querySelectorAll('[data-track]').forEach(b=>b.onclick=()=>playMusic(b.dataset.track));$('volume').oninput=e=>{save.music.volume=+e.target.value/100;if(master)master.gain.value=save.music.volume;if(importedAudio)importedAudio.volume=save.music.volume;persistSoon();};
+  $('local-track').onchange=e=>{const file=e.target.files?.[0];if(!file)return;track?.stop();track=null;importedAudio?.pause();if(importedUrl)URL.revokeObjectURL(importedUrl);importedUrl=URL.createObjectURL(file);importedAudio=new Audio(importedUrl);importedAudio.loop=true;importedAudio.volume=save.music.volume;importedAudio.play().catch(()=>{});save.music.muted=false;save.music.track='local';persist();render();};
 });}
 function keepsakesSheet() {
   const words=save.stats.dailyWords || {};
@@ -202,12 +205,41 @@ $('rest-button').onclick=()=>{save.restTimer=save.restTimer.phase==='resting'||s
 function startTicker() { return setInterval(()=>{const result=tick(save.restTimer);if(result.justChanged){save.restTimer=result.timer;persist();announce(result.justChanged==='rest-done'?'Break is over. Ready when you are.':'Time for a break. I’ll be nearby.');}else if(behavior && Date.now()-behaviorStartedAt>behavior.durationMs)behavior=null;
   if(!behavior&&Date.now()>nextIdle&&save.restTimer.phase!=='resting'){behavior=pickIdleBehavior();behaviorStartedAt=Date.now();nextIdle=behaviorStartedAt+behavior.durationMs+nextBehaviorDelayMs();line=behavior.line;$('buddy-line').textContent=line;}
   render();},1000); }
+function onboardingSheet() {
+  openSheet('Meet your writing buddy', `<p>One tiny companion, wherever you write. Pick a starting look. You can change it later.</p>
+    <label for="welcome-name">Buddy's name</label><input id="welcome-name" maxlength="20" value="${safe(save.settings.buddyName)}">
+    <label for="welcome-character">Buddy</label><select id="welcome-character"><option value="writer">Writer</option><option value="cat">Cat</option><option value="robot">Robot</option><option value="frog">Frog</option><option value="ghost">Ghost</option></select>
+    <label for="welcome-outfit">Starting outfit</label><select id="welcome-outfit"><option value="hoodie">Cozy hoodie</option><option value="pajamas">Flannel pajamas</option></select>
+    <label for="welcome-room">Starting room</label><select id="welcome-room"><option value="nook">Bookish nook</option><option value="cafe">Coffee shop corner</option></select>
+    <p class="muted">Windows starts counting anonymous key presses outside this app automatically. Pause anytime. Counts are estimates, never captured text.</p>
+    <button id="welcome-start" class="action">Let's begin →</button>`,()=>{
+      $('welcome-character').value=save.settings.buddyPreset;
+      $('welcome-start').onclick=()=>{
+        save.settings.buddyName=$('welcome-name').value.trim().slice(0,20)||'Buddy';
+        save.settings.buddyPreset=$('welcome-character').value;
+        save.outfit=$('welcome-outfit').value;
+        if(!save.ownedOutfits.includes(save.outfit))save.ownedOutfits.push(save.outfit);
+        save.room=$('welcome-room').value;
+        if(!save.ownedRooms.includes(save.room))save.ownedRooms.push(save.room);
+        save.onboardingDone=true;persist();closeSheet();render();announce(`Here we go. ${save.settings.buddyName} is ready when you are.`);
+      };
+  });
+  // This setup cannot be dismissed before the user has chosen a buddy.
+  $('close-sheet').hidden=true;
+}
 async function boot(){try{const remote=await window.littlewriter?.load?.();if(remote)save=migrate(remote);}catch{}
   window.littlewriter?.onGlobalCount?.(({presses,deletes})=>{if(!save.settings.globalCounting)return;const day=todayKey();const result=countExternal(save.stats,save.activeProject,presses,deletes,day);
-    save.stats=result.stats;if(result.project)save.activeProject=result.project;if(presses>0)lastWriting=Date.now();if(result.wordsAdded)save.stats=recordWriteDay(save.stats);finishProject();renderCountSoon();persistSoon();});
+    save.stats=result.stats;if(result.project)save.activeProject=result.project;if(presses>0){lastWriting=Date.now();typingPulseAt=lastWriting;}if(result.wordsAdded)save.stats=recordWriteDay(save.stats);finishProject();renderCountSoon();persistSoon();});
   window.littlewriter?.onGlobalCounterStatus?.(message=>{counterActive=false;counterError=message;render();announce(message);});
+  window.littlewriter?.onBuddyAction?.(action=>{
+    if(action==='rest') $('rest-button').click();
+    if(action==='hello') announce(pickLine(decideBuddyState({lastKeystrokeAt:lastWriting||null,now:Date.now(),restPhase:save.restTimer.phase})));
+    if(action==='music') { if(importedAudio&&!importedAudio.paused){importedAudio.pause();save.music.muted=true;persist();render();} else if(importedAudio&&save.music.track==='local'){importedAudio.play().catch(()=>{});save.music.muted=false;persist();render();} else if(track) {track.stop();track=null;save.music.muted=true;persist();render();} else if(save.music.track!=='silent'&&save.music.track!=='local'){save.music.muted=false;track=buildTrack(ensureAudio(),save.music.track,master);persist();render();} else {window.littlewriter?.openEditor?.();musicSheet();} }
+    if(action==='count') $('count-toggle').click();
+  });
   window.littlewriter?.onUpdateStatus?.(status=>{updateMessage=status.message;if(status.state==='downloaded')updateReady=true;if(status.state==='downloaded')updateMessage='Update ready — install from Settings';render();if(status.state==='downloaded'&&!$('backdrop').classList.contains('hidden')){const node=$('update-status');if(node){node.innerHTML='Update ready. <button id="install-update" class="small">Restart to install</button>';$('install-update').onclick=()=>window.littlewriter.installUpdate();}}});
-  if(window.littlewriter?.platform==='win32'&&save.settings.globalCounting){const r=await window.littlewriter.setGlobalCounter(true);counterActive=!!r?.ok;if(!r?.ok){counterError=r?.message||'Background counting could not start.';announce(counterError);}}
-  $('version').textContent=window.littlewriter?.version?`v${window.littlewriter.version}`:'';render();startTicker();requestAnimationFrame(animate);
+  $('version').textContent=window.littlewriter?.version?`v${window.littlewriter.version}`:'';
+  render();startTicker();requestAnimationFrame(animate);if(!save.onboardingDone)onboardingSheet();
+  if(window.littlewriter?.platform==='win32'&&save.settings.globalCounting){const r=await window.littlewriter.setGlobalCounter(true);counterActive=!!r?.ok;if(!r?.ok){counterError=r?.message||'Background counting could not start.';announce(counterError);}render();}
 }
 boot();

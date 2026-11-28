@@ -3,7 +3,7 @@
  * Editor window + transparent always-on-top buddy window + tray + file save.
  * No native modules, no payment, no telemetry.
  */
-const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { writeSave, readSave } = require('./save-store.cjs');
@@ -144,6 +144,10 @@ function createEditor() {
     editorWin.webContents.on('console-message', (_event, ...details) => console.error('Renderer console: ' + JSON.stringify(details).slice(0, 1800)));
     editorWin.webContents.on('did-fail-load', (_event, code, description) => console.error('Renderer load failed: ' + code + ' ' + description));
   }
+  editorWin.webContents.setWindowOpenHandler(({url}) => {
+    if (url === 'https://opengameart.org/content/chill-lofi-inspired-loop-edit') shell.openExternal(url);
+    return { action: 'deny' };
+  });
   editorWin.loadFile(path.join(__dirname, '..', 'index.html'));
   editorWin.once('ready-to-show', () => { if (!fs.existsSync(SAVE_FILE())) editorWin.show(); });
   editorWin.on('close', event => { if (!quitting) {event.preventDefault();editorWin.hide();} });
@@ -152,8 +156,8 @@ function createEditor() {
 
 function createBuddy() {
   buddyWin = new BrowserWindow({
-    width: 340,
-    height: 268,
+    width: 360,
+    height: 276,
     transparent: true,
     frame: false,
     alwaysOnTop: true,
@@ -167,14 +171,20 @@ function createBuddy() {
     },
   });
   buddyWin.loadFile(path.join(__dirname, '..', 'companion.html'));
-  buddyWin.webContents.on('did-finish-load', () => { if(latestCompanion) buddyWin?.webContents.send('companion-state',latestCompanion); });
+  buddyWin.webContents.on('did-finish-load', () => {
+    if(latestCompanion) buddyWin?.webContents.send('companion-state',latestCompanion);
+    if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
+      buddyWin.webContents.executeJavaScript("Boolean(window.littlewriter?.openEditor && window.littlewriter?.buddyAction && document.getElementById('open')?.onclick && document.getElementById('hide')?.onclick)")
+        .then(ok => console.error('Companion controls ready: ' + ok)).catch(error => console.error('Companion controls failed: ' + error.message));
+    }
+  });
   buddyWin.setAlwaysOnTop(true, 'floating');
   buddyWin.setVisibleOnAllWorkspaces(true);
   // Position bottom-right by default
   const { screen } = require('electron');
   const display = screen.getPrimaryDisplay();
   const { width, height } = display.workAreaSize;
-  buddyWin.setPosition(width - 360, height - 288);
+  buddyWin.setPosition(Math.max(0,width - 380), Math.max(0,height - 296));
   buddyWin.on('closed', () => { buddyWin = null; });
 }
 
@@ -215,7 +225,8 @@ ipcMain.handle('load', event => {
   return readSave(SAVE_FILE());
 });
 
-ipcMain.on('companion-state', (_e, payload) => {
+ipcMain.on('companion-state', (event, payload) => {
+  if (event.sender !== editorWin?.webContents) return;
   latestCompanion = payload;
   if (buddyWin && !buddyWin.isDestroyed()) buddyWin.webContents.send('companion-state', payload);
 });
@@ -225,7 +236,11 @@ ipcMain.handle('global-counter', (event, enabled) => {
   if (!enabled) { stopCounter(); return { ok: true, message: 'System-wide counting off.' }; }
   return startCounter();
 });
-ipcMain.on('open-editor', openEditor);
+ipcMain.on('open-editor', event => { if (event.sender === buddyWin?.webContents || event.sender === editorWin?.webContents) openEditor(); });
+ipcMain.on('buddy-action', (event, action) => {
+  if (event.sender !== buddyWin?.webContents || !['rest', 'hello', 'music', 'count'].includes(action)) return;
+  if (editorWin && !editorWin.isDestroyed()) editorWin.webContents.send('buddy-action', action);
+});
 ipcMain.handle('check-updates', async () => {
   if (!app.isPackaged) return {message:'Update checks work in the installed app.'};
   try { await autoUpdater.checkForUpdates(); return {message:updateNote.message}; }
@@ -234,7 +249,7 @@ ipcMain.handle('check-updates', async () => {
 function installUpdate() { if(updateReady) {quitting=true;stopCounter();autoUpdater.quitAndInstall(false,true);} }
 ipcMain.on('install-update', installUpdate);
 ipcMain.on('toggle-companion', () => toggleBuddy());
-ipcMain.on('hide-companion', () => { if (buddyWin) buddyWin.hide(); buddyVisible = false; });
+ipcMain.on('hide-companion', event => { if (event.sender !== buddyWin?.webContents) return; if (buddyWin) buddyWin.hide(); buddyVisible = false; createTray(); });
 ipcMain.on('minimize', (e) => {
   const win = BrowserWindow.fromWebContents(e.sender);
   if (win) win.minimize();
