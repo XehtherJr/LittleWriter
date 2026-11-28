@@ -203,9 +203,8 @@ function createBuddy() {
 }
 
 function createTray() {
-  const icon = nativeImage.createFromDataURL(
-    'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><text y="26" font-size="26">✍️</text></svg>').toString('base64')
-  );
+  const icon = nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'icon.png'));
+  if (icon.isEmpty()) console.error('Could not load LittleWriter tray icon.');
   if (tray) { tray.destroy(); tray = null; }
   tray = new Tray(icon);
   tray.setToolTip('LittleWriter');
