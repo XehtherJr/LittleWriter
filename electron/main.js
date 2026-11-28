@@ -82,7 +82,7 @@ function startCounter() {
     const timeout = setTimeout(() => {
       if (globalCounter === proc) { proc.kill(); globalCounter = null; counterRequested = false; }
       finish({ ok: false, message: 'Background counter did not start in time. Retry from Settings.' });
-    }, 15000);
+    }, 30000);
     try {
       proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', helperPath], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
       globalCounter = proc;
@@ -93,7 +93,10 @@ function startCounter() {
         if (counterBuffer.length > 100000) counterBuffer = '';
         const lines = counterBuffer.split(/\r?\n/);
         counterBuffer = lines.pop();
-        if (lines.includes('READY')) finish({ ok: true, message: 'Counting writing outside LittleWriter.' });
+        if (lines.includes('READY')) {
+          if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error('Counter ready for smoke');
+          finish({ ok: true, message: 'Counting writing outside LittleWriter.' });
+        }
         // The hook sends only anonymous + and - lines, never the actual key.
         if (settled && editorWin && !editorWin.isDestroyed() && !editorWin.isFocused()) {
           const presses = lines.filter(line => line === '+').length;
@@ -203,9 +206,8 @@ function createBuddy() {
 }
 
 function createTray() {
-  const icon = nativeImage.createFromDataURL(
-    'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><text y="26" font-size="26">✍️</text></svg>').toString('base64')
-  );
+  const icon = nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'icon.png'));
+  if (icon.isEmpty()) console.error('Could not load LittleWriter tray icon.');
   if (tray) { tray.destroy(); tray = null; }
   tray = new Tray(icon);
   tray.setToolTip('LittleWriter');

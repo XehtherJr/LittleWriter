@@ -1,4 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <rect width="256" height="256" rx="48" fill="#1a1d24"/>
-  <text x="128" y="170" font-size="140" text-anchor="middle">✍️</text>
+  <!-- Original LittleWriter mark: a tiny writer and their open book. No emoji or external artwork. -->
+  <rect x="3" y="3" width="250" height="250" rx="45" fill="#30333b"/>
+  <rect x="15" y="15" width="226" height="226" rx="34" fill="#567477"/>
+  <path d="M34 154h188v57H34z" fill="#38484b"/>
+  <path d="M42 56h172v128H42z" fill="#a8b1a1"/>
+  <path d="M49 63h158v109H49z" fill="#d8d9c1"/>
+  <!-- A lamp and a single warm pool of light frame the character. -->
+  <path d="M180 58h9v39h-9zM163 93h43v11h-43z" fill="#30333b"/>
+  <path d="M170 104h29l11 16h-51z" fill="#e4ae77"/>
+  <path d="M175 113h21v4h-21z" fill="#f5dba2"/>
+  <!-- Hood, face and little tuft: readable even as a taskbar icon. -->
+  <path d="M63 89h17V76h13V65h49v11h13v13h16v69H63z" fill="#30333b"/>
+  <path d="M71 93h15V80h13V74h38v6h14v13h12v56H71z" fill="#738f79"/>
+  <path d="M87 103h59v48H87z" fill="#e5bf9b"/>
+  <path d="M87 102h11V84h38v18h11v11h-15v-12H99v12H87z" fill="#30333b"/>
+  <path d="M99 116h8v9h-8zm27 0h8v9h-8z" fill="#30333b"/>
+  <path d="M110 137h17v4h-17z" fill="#b46d62"/>
+  <path d="M63 147h104v36H63z" fill="#30333b"/>
+  <path d="M71 151h88v28H71z" fill="#819784"/>
+  <!-- Two hands on a spreading manuscript. -->
+  <path d="M62 164h20v12H62zm83 0h21v12h-21z" fill="#e5bf9b"/>
+  <path d="M44 171h64l20 11 20-11h65v42h-66l-19 10-20-10H44z" fill="#30333b"/>
+  <path d="M51 177h54l18 10v27l-18-8H51zm154 0h-53l-19 10v27l19-8h53z" fill="#f8efd8"/>
+  <path d="M128 186v28" stroke="#bc8563" stroke-width="5"/>
+  <path d="M61 185h42m-42 9h34m54-9h46m-46 9h36" stroke="#b7ab94" stroke-width="4"/>
+  <path d="M37 33h10v10H37zm158 4h11v11h-11z" fill="#f6d58a"/>
 </svg>

@@ -42,7 +42,17 @@ jobs:
           $output = & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./electron/global-keys.ps1 -SelfTest
           if ($LASTEXITCODE -ne 0 -or $output -notcontains 'SELFTEST_OK') { Write-Output "::error title=Windows hook self-test::No SELFTEST_OK marker. Output: $output"; exit 1 }
       - name: Build Windows installer + portable
-        run: npm run dist:win
+        shell: powershell
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'littlewriter-build.log'
+          & npm run dist:win *> $log
+          if ($LASTEXITCODE -ne 0) {
+            $tail = (Get-Content $log | Where-Object { $_ -match 'Error|error|Warning|warning|installer.nsh|Invalid|failed|\.nsi:' } | Select-Object -Last 8) -join ' | '
+            Write-Output "::error title=Windows installer build::$tail"
+            Get-Content $log -Tail 50
+            exit 1
+          }
+          Get-Content $log -Tail 25
       - name: Verify packaged background helper and update manifest
         shell: powershell
         run: |

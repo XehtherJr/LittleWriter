@@ -14,8 +14,14 @@ try {
   $env:LITTLEWRITER_SMOKE_USER_DATA = $saveDir
   $proc = Start-Process -FilePath $exe -ArgumentList '--disable-gpu' -PassThru -RedirectStandardOutput (Join-Path $root 'stdout.txt') -RedirectStandardError (Join-Path $root 'stderr.txt')
   $env:LITTLEWRITER_SMOKE_USER_DATA = $oldSmokeDir
-  Start-Sleep -Seconds 12 # first Electron launch + PowerShell Add-Type compilation
-  if ($proc.HasExited) { throw 'The packaged app exited before receiving typing.' }
+  $ready = $false
+  for ($i = 0; $i -lt 90; $i++) {
+    Start-Sleep -Milliseconds 400
+    if ($proc.HasExited) { throw 'The packaged app exited before receiving typing.' }
+    $startupLog = Get-Content (Join-Path $root 'stderr.txt') -Raw -ErrorAction SilentlyContinue
+    if ($startupLog -match 'Counter ready for smoke') { $ready = $true; break }
+  }
+  if (-not $ready) { throw "Packaged counter never became ready: $startupLog" }
   Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
