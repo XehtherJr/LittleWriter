@@ -180,7 +180,7 @@ function keepsakesSheet() {
   });
 }
 function settingsSheet() {openSheet('Settings',`<label for="buddy-name">Buddy’s name</label><input id="buddy-name" maxlength="20" value="${safe(save.settings.buddyName)}">
-  <label for="buddy-preset">Character</label><select id="buddy-preset">${['writer','cat','robot','ghost','frog'].map(id=>`<option value="${id}" ${id===save.settings.buddyPreset?'selected':''}>${id[0].toUpperCase()+id.slice(1)}</option>`).join('')}</select>
+  <label for="buddy-preset">Character</label><select id="buddy-preset">${['writer','juniper','frog','cat','robot','ghost'].map(id=>`<option value="${id}" ${id===save.settings.buddyPreset?'selected':''}>${id[0].toUpperCase()+id.slice(1)}</option>`).join('')}</select>
   <p><label><input id="global-count" type="checkbox" ${save.settings.globalCounting&&window.littlewriter?.platform==='win32'?'checked':''} ${window.littlewriter?.platform!=='win32'?'disabled':''}> Count typing in other apps</label><small>On by default on Windows. Only counts presses, not text or app names. Word count is approximate. Pausing stops the helper immediately.</small></p>
   <p id="global-error" class="error" role="status">${safe(counterError)}</p>
   <p><label><input id="high-contrast" type="checkbox" ${save.settings.highContrast?'checked':''}> High contrast</label></p>
@@ -198,7 +198,7 @@ function settingsSheet() {openSheet('Settings',`<label for="buddy-name">Buddy’
   $('open-releases').onclick=()=>window.littlewriter?.openReleases?.();
   $('check-update').onclick=async()=>{const r=await window.littlewriter?.checkUpdates?.();$('update-status').textContent=r?.message||'Updates are available in the Windows installer.';};
 });}
-const views={project:projectSheet,upgrades:upgradesSheet,outfits:()=>shopSheet('outfits'),decor:()=>shopSheet('decor'),goals:goalsSheet,mail:mailSheet,music:musicSheet,keepsakes:keepsakesSheet,settings:settingsSheet};
+const views={project:projectSheet,upgrades:upgradesSheet,outfits:()=>shopSheet('outfits'),decor:()=>shopSheet('decor'),locations:()=>shopSheet('locations'),goals:goalsSheet,mail:mailSheet,music:musicSheet,keepsakes:keepsakesSheet,settings:settingsSheet};
 $('menu-toggle').onclick=()=>{const open=$('menu').classList.toggle('hidden')===false;$('menu-toggle').setAttribute('aria-expanded',String(open));};
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{$('menu').classList.add('hidden');$('menu-toggle').setAttribute('aria-expanded','false');views[b.dataset.view]?.();});
 $('backdrop').onclick=e=>{if(e.target===$('backdrop'))closeSheet();};
@@ -214,7 +214,7 @@ function onboardingSheet() {
     <canvas id="welcome-preview" width="320" height="180" role="img" aria-label="Preview of your selected companion and room"></canvas>
     <label for="welcome-name">Buddy's name</label><input id="welcome-name" maxlength="20" value="${safe(save.settings.buddyName)}">
     <label for="welcome-character">Buddy</label><select id="welcome-character"><option value="writer">Writer</option><option value="juniper">Storyteller</option><option value="frog">Frog</option><option value="cat">Cat</option><option value="robot">Robot</option><option value="ghost">Ghost</option></select>
-    <label for="welcome-outfit">Outfit</label><select id="welcome-outfit">${[...new Set([save.outfit,'hoodie','pajamas'])].map(id=>`<option value="${safe(id)}">${safe(OUTFITS.find(o=>o.id===id)?.name||id)}</option>`).join('')}</select>
+    <label for="welcome-outfit">Outfit</label><select id="welcome-outfit">${[...new Set([save.outfit,'hoodie','pajamas','scarf'])].map(id=>`<option value="${safe(id)}">${safe(OUTFITS.find(o=>o.id===id)?.name||id)}</option>`).join('')}</select>
     <label for="welcome-room">Room</label><select id="welcome-room">${[...new Set([save.room,'nook','cafe'])].map(id=>`<option value="${safe(id)}">${safe(LOCATIONS.find(r=>r.id===id)?.name||id)}</option>`).join('')}</select>
     <p><label><input id="welcome-count" type="checkbox" checked> Count my typing in other apps</label><small>Recommended on Windows. Only anonymous key totals; pause anytime. Old saves may have been paused by an earlier helper failure.</small></p>
     <button id="welcome-start" class="action">Let's begin →</button>`,()=>{

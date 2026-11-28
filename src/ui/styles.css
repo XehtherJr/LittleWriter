@@ -56,3 +56,5 @@ body { background:#d8dfd4; }
 @media(max-width:850px){.home{grid-template-columns:1fr}.sidebar{padding:14px}}
 
 #welcome-preview{display:block;width:min(100%,400px);height:auto;margin:12px auto;border:3px solid #59675b;image-rendering:pixelated;background:#aab79c}
+
+.room-nav{display:flex;justify-content:space-around;gap:8px;border-top:1px solid #aab79c;margin-top:12px;padding:8px 0 1px;font:12px 'Segoe UI',sans-serif}.room-nav span,.room-nav button{padding:5px 8px}.room-nav span{font-weight:700;border-bottom:2px solid #59675b}.room-nav button:hover{background:#e6ebdd;text-decoration:underline}
