@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultSave, migrate, serialize, deserialize, recordWriteDay } from './storage.js';
+import { defaultSave, migrate, serialize, deserialize, recordWriteDay, todayKey } from './storage.js';
 
 test('defaultSave has starter outfit, location, upgrades', () => {
   const s = defaultSave();
@@ -51,4 +51,12 @@ test('new saves count automatically; v4 opt-out survives migration', () => {
   saved.settings.globalCounting = false;
   assert.equal(deserialize(serialize(saved)).settings.globalCounting, false);
   assert.equal(migrate({ version: 3, settings: { globalCounting: false } }).settings.globalCounting, true);
+});
+
+test('writing day uses local calendar, including DST-adjacent midnights', () => {
+  assert.equal(todayKey(new Date(2026, 2, 8, 0, 30)), '2026-03-08');
+  const after = new Date(2026, 2, 9, 0, 30);
+  const before = new Date(2026, 2, 8, 23, 30);
+  const first = recordWriteDay(defaultSave().stats, before);
+  assert.equal(recordWriteDay(first, after).currentStreak, 2);
 });

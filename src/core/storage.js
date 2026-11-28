@@ -116,7 +116,7 @@ export function saveToBrowser(save) {
 }
 
 export function todayKey(date = new Date()) {
-  return date.toISOString().slice(0, 10);
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 }
 
 /** Update streak stats for a write on `date`. Returns new stats. */
@@ -124,7 +124,7 @@ export function recordWriteDay(stats, date = new Date()) {
   const key = todayKey(date);
   const next = { ...stats };
   if (next.lastWriteDate === key) return next;
-  const yesterday = new Date(date.getTime() - 86400000);
+  const yesterday = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
   const yKey = todayKey(yesterday);
   next.currentStreak = next.lastWriteDate === yKey ? (next.currentStreak || 0) + 1 : 1;
   next.bestStreak = Math.max(next.bestStreak || 0, next.currentStreak);

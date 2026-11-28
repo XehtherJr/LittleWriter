@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - name: Test local-calendar behavior across DST
+        run: TZ=America/Chicago npm test
 
   build-win:
     needs: test
@@ -33,6 +35,12 @@ jobs:
       - name: Validate optional Windows keyboard counter
         shell: powershell
         run: ./electron/global-keys.ps1 -ValidateOnly
+      - name: Exercise Windows hook with synthetic keys
+        shell: powershell
+        timeout-minutes: 2
+        run: |
+          $output = & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./electron/global-keys.ps1 -SelfTest
+          if ($LASTEXITCODE -ne 0 -or $output -notcontains 'SELFTEST_OK') { Write-Output "::error title=Windows hook self-test::No SELFTEST_OK marker. Output: $output"; exit 1 }
       - name: Build Windows installer + portable
         run: npm run dist:win
       - name: Verify packaged background helper and update manifest
@@ -40,6 +48,12 @@ jobs:
         run: |
           if (-not (Test-Path 'dist/win-unpacked/resources/global-keys.ps1')) { throw 'Counter helper missing from packaged app' }
           if (-not (Test-Path 'dist/latest.yml')) { throw 'Update manifest missing' }
+      - name: Smoke-test packaged Electron background count
+        shell: powershell
+        timeout-minutes: 3
+        run: |
+          try { ./scripts/smoke-windows.ps1 }
+          catch { Write-Output "::error title=Packaged Electron smoke test::$($_.Exception.Message)"; exit 1 }
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:

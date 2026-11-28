@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GOALS, GOAL_CATEGORIES, goalProgress, goalsByCategory, completedCount, newlyCompletedGoals, createPersonalGoal, personalGoalProgress } from './goals.js';
+import { GOALS, GOAL_CATEGORIES, goalProgress, goalsByCategory, completedCount, newlyCompletedGoals, createPersonalGoal, personalGoalProgress, lastNDates } from './goals.js';
 
 test('goals are grouped into categories', () => {
   assert.ok(GOAL_CATEGORIES.length >= 6);
@@ -50,4 +50,17 @@ test('personal goals: daily/weekly/total progress', () => {
   assert.equal(personalGoalProgress(createPersonalGoal('A', 500, 'total'), daily, today).value, 600);
   assert.equal(personalGoalProgress(createPersonalGoal('A', 500, 'daily'), daily, today).done, false);
   assert.equal(personalGoalProgress(createPersonalGoal('A', 200, 'daily'), daily, today).done, true);
+});
+
+
+test('lifetime word milestone includes free writing, not just published manuscripts', () => {
+  const g = GOALS.find(g => g.id === 'words-1k');
+  assert.equal(goalProgress(g, { totalWords: 0, dailyWords: { '2026-11-27': 1200 } }).done, true);
+  assert.equal(goalProgress(g, { totalWords: 1200, dailyWords: { '2026-11-27': 1200 } }).value, 1000);
+});
+
+
+test('rolling weekly dates stay consecutive across spring daylight-saving shift', () => {
+  const days = lastNDates(3, new Date(2026, 2, 9));
+  assert.deepEqual(days, ['2026-03-07', '2026-03-08', '2026-03-09']);
 });

@@ -1,3 +1,4 @@
+import { todayKey } from './storage.js';
 /**
  * goals.js — long-term goals grouped by category (like the original).
  * Pure progress tracking. No AI.
@@ -53,7 +54,9 @@ export const GOALS = [
 ];
 
 export function goalProgress(goal, stats) {
-  const value = Math.min(goal.target, Math.max(0, stats[goal.stat] || 0));
+  // Lifetime milestones include free writing, even without a published project.
+  const effort = goal.stat === 'totalWords' ? Object.values(stats.dailyWords || {}).reduce((sum, n) => sum + (Number.isFinite(n) && n > 0 ? n : 0), 0) : 0;
+  const value = Math.min(goal.target, Math.max(0, stats[goal.stat] || 0, effort));
   return { value, target: goal.target, pct: Math.round((value / goal.target) * 100), done: value >= goal.target };
 }
 
@@ -96,17 +99,17 @@ function sumDaily(dailyWords, dates) {
 export function lastNDates(n, endDate = new Date()) {
   const out = [];
   for (let i = n - 1; i >= 0; i--) {
-    const d = new Date(endDate.getTime() - i * 86400000);
-    out.push(d.toISOString().slice(0, 10));
+    const d = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate() - i);
+    out.push(todayKey(d));
   }
   return out;
 }
 
 /** Progress for a personal goal given dailyWords map. */
 export function personalGoalProgress(goal, dailyWords = {}, today = new Date()) {
-  const todayKey = today.toISOString().slice(0, 10);
+  const currentDay = todayKey(today);
   let value = 0;
-  if (goal.timeframe === 'daily') value = dailyWords[todayKey] || 0;
+  if (goal.timeframe === 'daily') value = dailyWords[currentDay] || 0;
   else if (goal.timeframe === 'weekly') value = sumDaily(dailyWords, lastNDates(7, today));
   else value = Object.values(dailyWords).reduce((a, b) => a + (b || 0), 0);
   return {

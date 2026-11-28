@@ -1,7 +1,7 @@
-# Windows-only, opt-in key counter. Never prints a key code, character, title or app name.
+# Windows-only, default-on key counter. Never prints a key code, character, title or app name.
 # Each printable keydown emits only "+"; Backspace/Delete emit "-".
 # Electron ignores events while its editor is focused to prevent double counting.
-param([switch]$ValidateOnly)
+param([switch]$ValidateOnly, [switch]$SelfTest)
 $ErrorActionPreference = 'Stop'
 Add-Type -ReferencedAssemblies System.Windows.Forms -TypeDefinition @'
 using System;
@@ -16,6 +16,8 @@ public class LittleWriterCounter {
   private static readonly HashSet<int> Down = new HashSet<int>();
   private static readonly HookProc Callback = Handle;
   private static IntPtr hook = IntPtr.Zero;
+  private static int selfPresses = 0, selfDeletes = 0;
+  [DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extraInfo);
   private delegate IntPtr HookProc(int code, IntPtr msg, IntPtr data);
   [StructLayout(LayoutKind.Sequential)] private struct KeyData { public int vkCode; public int scanCode; public int flags; public int time; public IntPtr extraInfo; }
   [DllImport("user32.dll", SetLastError=true)] private static extern IntPtr SetWindowsHookEx(int id, HookProc proc, IntPtr module, uint thread);
@@ -37,22 +39,39 @@ public class LittleWriterCounter {
       if ((action == WM_KEYDOWN || action == WM_SYSKEYDOWN) && Down.Add(vk)) {
         // Don't treat shortcuts or keyboard navigation as writing.
         if (!Held(0x11) && !Held(0x12) && !Held(0x5B) && !Held(0x5C)) {
-          if (Printable(vk)) Console.WriteLine("+");
-          else if (vk == 0x08 || vk == 0x2E) Console.WriteLine("-");
+          if (Printable(vk)) { selfPresses++; Console.WriteLine("+"); }
+          else if (vk == 0x08 || vk == 0x2E) { selfDeletes++; Console.WriteLine("-"); }
         }
       }
     }
     return CallNextHookEx(hook, code, msg, data);
   }
-  public static void Run() {
+  public static void Run(bool selfTest) {
     using (var process = Process.GetCurrentProcess())
     using (var module = process.MainModule) {
       hook = SetWindowsHookEx(WH_KEYBOARD_LL, Callback, GetModuleHandle(module.ModuleName), 0);
     }
     if (hook == IntPtr.Zero) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
-    try { Application.Run(); }
+    Console.WriteLine("READY");
+    Timer testTimer = null;
+    if (selfTest) {
+      int stage = 0;
+      testTimer = new Timer();
+      testTimer.Interval = 400;
+      testTimer.Tick += (sender, args) => {
+        if (stage == 0) {
+          keybd_event(0x41, 0, 0, UIntPtr.Zero); keybd_event(0x41, 0, 2, UIntPtr.Zero);
+        } else if (stage == 1) {
+          keybd_event(0x08, 0, 0, UIntPtr.Zero); keybd_event(0x08, 0, 2, UIntPtr.Zero);
+        } else { testTimer.Stop(); Application.ExitThread(); }
+        stage++;
+      };
+      testTimer.Start();
+    }
+    try { Application.Run(); if (selfTest) { if (selfPresses == 0 || selfDeletes == 0) throw new Exception("Synthetic key events were not observed by the hook."); Console.WriteLine("SELFTEST_OK"); } }
+
     finally { UnhookWindowsHookEx(hook); }
   }
 }
 '@
-if (-not $ValidateOnly) { [LittleWriterCounter]::Run() }
+if (-not $ValidateOnly) { [LittleWriterCounter]::Run([bool]$SelfTest) }
