@@ -37,3 +37,20 @@ button,input,select,textarea,.menu,.eyebrow,.row small,.privacy { font-family:sy
 .stage { background:#eeeadd; }
 
 #update-note { display:inline-block;max-width:25ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom; }
+
+/* The room, not the session metrics, is the destination. */
+:root { --paper:#f5efdf; --paper2:#e9e5d7; --ink:#383e35; --muted:#59675b; --edge:#aab79c; --accent:#82634d; --bright:#fffaf0; }
+body { background:#d8dfd4; }
+#app { max-width:1040px; }
+.home { grid-template-columns:minmax(420px,1.6fr) minmax(260px,.7fr);gap:24px;align-items:start;padding-top:25px; }
+.stage { background:var(--paper);border:3px solid #59675b;box-shadow:4px 4px 0 #59675b;padding:8px; }
+.stage-heading { text-transform:none;letter-spacing:0;font:600 19px Georgia,serif;padding:4px 5px 9px; }
+.dialogue { border:1px solid #59675b;background:var(--paper);font-size:15px;min-height:48px;margin-top:6px;padding:10px 12px; }
+.dialogue:before { content:none; }
+.sidebar { background:var(--paper);border:1px solid #aab79c;padding:17px; }
+.sidebar h1 { font-size:clamp(29px,3vw,40px);margin:8px 0; }
+#session-subtitle { font:14px/1.5 'Segoe UI',sans-serif;margin-bottom:16px; }
+.counter span { font:600 34px/1 Consolas,monospace; }
+.action { background:#59675b;color:#f5efdf;border-color:#59675b; }
+.action:hover { background:#383e35; }
+@media(max-width:850px){.home{grid-template-columns:1fr}.sidebar{padding:14px}}

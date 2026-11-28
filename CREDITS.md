@@ -8,4 +8,4 @@ The optional rule-based grammar/style modules in `src/core/` are retained, but t
 
 Domain logic follows the pure-module design pattern of [FretHub](https://github.com/XehtherJr/FretHub). LittleWriter is licensed under [Apache-2.0](LICENSE).
 
-The new room background and writer poses are original static pixel-art assets produced for this project with an image-generation tool, then edited and composited locally. They do not use the reference game's sprites or room art; the app has no runtime AI or image-generation service. The alternative character presets still use the procedural renderer until they receive matching art.
+The shared study scene is original pixel artwork drawn procedurally on a 320 × 180 canvas. Its room layers, character silhouettes, writing and rest states are implemented in `src/ui/scene/`. No reference-game sprites or room art are bundled; the app has no runtime AI or image-generation service. Additional illustration and motion refinement is still needed.
