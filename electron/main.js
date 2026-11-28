@@ -145,12 +145,16 @@ function createEditor() {
     editorWin.webContents.on('did-fail-load', (_event, code, description) => console.error('Renderer load failed: ' + code + ' ' + description));
   }
   editorWin.webContents.setWindowOpenHandler(({url}) => {
-    if (url === 'https://opengameart.org/content/chill-lofi-inspired-loop-edit') shell.openExternal(url);
+    if (['https://opengameart.org/content/chill-lofi-inspired-loop-edit', 'https://opengameart.org/content/cozy-puzzle-in-game-3'].includes(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
   editorWin.loadFile(path.join(__dirname, '..', 'index.html'));
   editorWin.once('ready-to-show', () => { if (!fs.existsSync(SAVE_FILE())) editorWin.show(); });
-  editorWin.on('close', event => { if (!quitting) {event.preventDefault();editorWin.hide();} });
+  editorWin.on('close', event => {
+    if (quitting) return;
+    if (buddyVisible && buddyWin?.isVisible()) { event.preventDefault(); editorWin.hide(); }
+    else { quitting = true; app.quit(); } // Never run invisibly with music/counter active.
+  });
   editorWin.on('closed', () => { editorWin = null; });
 }
 
@@ -174,7 +178,14 @@ function createBuddy() {
   buddyWin.webContents.on('did-finish-load', () => {
     if(latestCompanion) buddyWin?.webContents.send('companion-state',latestCompanion);
     if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
-      buddyWin.webContents.executeJavaScript("Boolean(window.littlewriter?.openEditor && window.littlewriter?.buddyAction && document.getElementById('open')?.onclick && document.getElementById('hide')?.onclick)")
+      const smokeQuit = setInterval(() => {
+        if (!buddyWin || buddyWin.isDestroyed()) { clearInterval(smokeQuit); return; }
+        if (fs.existsSync(path.join(app.getPath('userData'), 'smoke-quit'))) {
+          clearInterval(smokeQuit);
+          buddyWin.webContents.executeJavaScript("document.getElementById('quit').click()").catch(error => console.error('Smoke quit failed: ' + error.message));
+        }
+      }, 250);
+      buddyWin.webContents.executeJavaScript("Boolean(window.littlewriter?.openEditor && window.littlewriter?.buddyAction && document.getElementById('open')?.onclick && document.getElementById('hide')?.onclick && document.getElementById('quit')?.onclick)")
         .then(ok => console.error('Companion controls ready: ' + ok)).catch(error => console.error('Companion controls failed: ' + error.message));
     }
   });
@@ -200,7 +211,7 @@ function createTray() {
     ...(updateReady ? [{label:'Restart to update',click:installUpdate}] : []),
     { label: buddyVisible ? 'Hide buddy' : 'Show buddy', click: () => toggleBuddy() },
     { type: 'separator' },
-    { label: 'Quit', click: () => app.quit() },
+    { label: 'Quit LittleWriter (stops music and counting)', click: () => app.quit() },
   ]);
   tray.setContextMenu(menu);
   tray.on('click', openEditor);
@@ -209,7 +220,8 @@ function createTray() {
 function toggleBuddy() {
   if (!buddyWin) { createBuddy(); buddyVisible = true; return; }
   buddyVisible = !buddyVisible;
-  if (buddyVisible) buddyWin.show(); else buddyWin.hide();
+  if (buddyVisible) buddyWin.show();
+  else { if (!editorWin?.isVisible()) openEditor(); buddyWin.hide(); }
   createTray(); // refresh menu label
 }
 
@@ -249,12 +261,16 @@ ipcMain.handle('check-updates', async () => {
 function installUpdate() { if(updateReady) {quitting=true;stopCounter();autoUpdater.quitAndInstall(false,true);} }
 ipcMain.on('install-update', installUpdate);
 ipcMain.on('toggle-companion', () => toggleBuddy());
-ipcMain.on('hide-companion', event => { if (event.sender !== buddyWin?.webContents) return; if (buddyWin) buddyWin.hide(); buddyVisible = false; createTray(); });
+ipcMain.on('hide-companion', event => {
+  if (event.sender !== buddyWin?.webContents) return;
+  if (!editorWin?.isVisible()) openEditor();
+  buddyWin.hide(); buddyVisible = false; createTray();
+});
 ipcMain.on('minimize', (e) => {
   const win = BrowserWindow.fromWebContents(e.sender);
   if (win) win.minimize();
 });
-ipcMain.on('quit', () => app.quit());
+ipcMain.on('quit', event => { if (event.sender === buddyWin?.webContents || event.sender === editorWin?.webContents) app.quit(); });
 ipcMain.on('move-window', (e, dx, dy) => {
   const win = BrowserWindow.fromWebContents(e.sender);
   if (win) {

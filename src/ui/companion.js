@@ -16,4 +16,5 @@ function frame(time){if(!document.hidden && time-lastFrame >= (reducedMotion.mat
 requestAnimationFrame(frame);
 document.getElementById('open').onclick=()=>window.littlewriter?.openEditor?.();
 document.getElementById('hide').onclick=()=>window.littlewriter?.hideCompanion?.();
+document.getElementById('quit').onclick=()=>window.littlewriter?.quit?.();
 for(const action of ['hello','rest','music','count'])document.getElementById(action).onclick=()=>window.littlewriter?.buddyAction?.(action);

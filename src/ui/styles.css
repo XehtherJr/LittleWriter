@@ -28,3 +28,10 @@ footer{padding:16px 0 22px;border-top:1px solid var(--edge);color:var(--muted);f
 .sheet details { margin: 15px 0; padding: 10px 0; border-top: 1px solid var(--edge); }
 .sheet summary { cursor: pointer; font-weight: bold; }
 .sheet textarea { width: 100%; border: 1.5px solid var(--ink); background: var(--bright); padding: 9px; resize: vertical; }
+
+/* Literary headings, quiet sans controls, and unmistakably game-like numerals. */
+body { background:#d5d9ca; }
+h1,h2,h3,.brand,.stage-heading,.dialogue { font-family:Georgia,'Times New Roman',serif; }
+button,input,select,textarea,.menu,.eyebrow,.row small,.privacy { font-family:system-ui,'Segoe UI',sans-serif; }
+.counter span,.counter small,.price,#project-label,#status-lamp,#version { font-family:'Cascadia Mono',Consolas,monospace; font-variant-numeric:tabular-nums; }
+.stage { background:#eeeadd; }
