@@ -4,7 +4,7 @@ const ctx=canvas.getContext('2d');
 let state={mood:'idle',phase:'idle',buddyName:'Bill',outfit:'hoodie',preset:'writer',decorations:[],furniture:['desk','fridge','window','plant']};
 window.littlewriter?.onCompanion?.(next=>{
   state={...state,...next};
-  document.getElementById('title').textContent=`${state.buddyName}’S ROOM`;
+  document.getElementById('title').textContent=`${state.buddyName}’s room`;
   document.getElementById('line').textContent=state.line||'The desk is yours.';
   document.getElementById('rest').textContent=state.phase==='resting'?'Back to work':'Rest';
   document.getElementById('music').textContent=state.musicPlaying?'Mute':'Music';
