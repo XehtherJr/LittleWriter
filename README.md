@@ -8,7 +8,7 @@ Inspired by [Little Writer Desktop Companion](https://store.steampowered.com/app
 
 ## Download
 
-[**Download for Windows**](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.5.1.exe) · [All releases](https://github.com/XehtherJr/LittleWriter/releases)
+[**Download for Windows**](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.6.0.exe) · [All releases](https://github.com/XehtherJr/LittleWriter/releases)
 
 Install once. Later versions are checked in the background; when one is ready, restart from Settings or the tray menu to install it. No account required. Only the Windows NSIS installer supports in-app updates.
 
@@ -22,6 +22,6 @@ npm test
 npm start
 ```
 
-On Windows, `npm run dist:win` makes an installer. The buddy is drawn in `src/ui/scene.js`; game logic lives in `src/core/`. Built-in sounds are original procedural audio, not commercial recordings or AI music. You can turn them off.
+On Windows, `npm run dist:win` makes an installer. The buddy is drawn in `src/ui/scene.js`; game logic lives in `src/core/`. The sound menu includes procedural audio and credited CC0 online tracks; no commercial recordings or AI music are bundled. You can turn them off.
 
 [Apache-2.0](LICENSE)
