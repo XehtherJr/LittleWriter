@@ -12,6 +12,26 @@ function architecture(c,state,time){
   // Restrained wallpaper and timber: aligned to the native 320 x 180 grid.
   for(let x=7;x<320;x+=24)box(c,x,0,1,116,'#849882');
   for(let y=12;y<115;y+=23)box(c,0,y,320,1,'#b7c3aa');
+  if(cafe){
+    for(let y=13;y<112;y+=12){box(c,0,y,320,2,'#8a7366');for(let x=(y%24?5:17);x<320;x+=24)box(c,x,y-11,2,11,'#8a7366');}
+    framed(c,106,58,62,37,P.wood,'#383e35');
+    box(c,116,66,39,2,P.paper);box(c,116,72,28,2,P.paper);box(c,116,78,35,2,P.paper);
+  } else if(cabin){
+    for(let x=7;x<320;x+=33)box(c,x,0,4,114,'#71573e');
+    box(c,0,13,320,5,'#71573e');box(c,0,74,320,4,'#71573e');
+    box(c,106,16,10,75,P.wood);box(c,204,16,10,75,P.wood);
+  } else if(room==='loft'){
+    box(c,0,5,320,5,P.frame);box(c,203,0,4,112,P.frame);
+    framed(c,110,48,36,36,P.frame,P.rain);
+    for(let i=0;i<5;i++)box(c,115+i*6,59+i%3*6,5,21,P.night);
+  } else if(room==='garden'){
+    for(let x=102;x<224;x+=13)box(c,x,6,2,85,P.wood);
+    box(c,102,24,122,3,P.wood);box(c,102,56,122,3,P.wood);
+    for(let i=0;i<7;i++){box(c,108+i*16,55-i%3*9,6,13,P.sage);box(c,113+i*16,55-i%3*9,3,4,P.light);}
+  } else if(library){
+    framed(c,105,9,109,96,P.frame,'#785e49');
+    for(let y=18;y<97;y+=26){for(let x=111;x<205;x+=8)box(c,x,y+(x%3),6,18,[P.paper,P.sage,P.rain,P.terracotta][x%4]);box(c,108,y+20,104,4,P.frame);}
+  }
   box(c,0,113,320,6,P.frame);box(c,0,119,320,61,P.floor);
   for(let y=129;y<180;y+=16){box(c,0,y,320,2,'#9a7757');for(let x=(y%32?0:23);x<320;x+=47)box(c,x,y+2,2,14,'#987557');}
   // Window and weather occupy the left third, never the character's face.
@@ -39,7 +59,7 @@ function architecture(c,state,time){
     box(c,234,sy+21,63,5,P.frame);
   }
   // Reading lamp and a framed note anchor the center wall.
-  framed(c,119,30,22,25,P.wood,P.paper);box(c,124,38,12,2,P.sage);box(c,124,43,9,2,P.sage);
+  if(!cafe&&!library){framed(c,119,30,22,25,P.wood,P.paper);box(c,124,38,12,2,P.sage);box(c,124,43,9,2,P.sage);}
   box(c,179,12,2,18,P.frame);box(c,166,30,29,7,P.frame);box(c,170,37,21,3,night?P.light:'#c7b495');
   // Room-specific accent props preserve spatial plausibility.
   if(cafe){box(c,301,97,13,25,P.frame);box(c,303,99,9,18,P.light);}
