@@ -13,7 +13,10 @@
  * royalty-free "chill guitar" feel instead. See CREDITS.md.
  */
 
+export const CC0_LOFI_URL = 'https://opengameart.org/sites/default/files/chilllofir-loop.ogg';
+
 export const TRACKS = [
+  { id: 'cc0-lofi', name: 'Chill Lofi · CC0', icon: '♪', blurb: 'Online recording · omfgdude / qubodup' },
   { id: 'coffee-shop', name: 'Coffee Shop', icon: '☕', blurb: 'Murmur, clinks, and warm room tone. Original synthesis.' },
   { id: 'lofi', name: 'Lofi Beats', icon: '🎧', blurb: 'Dusty chords, soft drums, vinyl crackle. Original synthesis.' },
   { id: 'chill-guitar', name: 'Chill Guitar', icon: '🎸', blurb: 'Plucked-string arpeggios (Karplus-Strong). Original, royalty-free.' },
