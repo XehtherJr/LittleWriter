@@ -13,7 +13,14 @@
  * royalty-free "chill guitar" feel instead. See CREDITS.md.
  */
 
+export const LICENSED_STREAMS = Object.freeze({
+  'cc0-lofi': 'https://opengameart.org/sites/default/files/chilllofir-loop.ogg',
+  'cc0-guitar': 'https://opengameart.org/sites/default/files/cozy_puzzle_in-game_3_bpm108_0.ogg',
+});
+
 export const TRACKS = [
+  { id: 'cc0-lofi', name: 'Chill Lofi · CC0', icon: '♪', blurb: 'Online · omfgdude / qubodup' },
+  { id: 'cc0-guitar', name: 'Cozy Guitar · CC0', icon: '♪', blurb: 'Online · MintoDog' },
   { id: 'coffee-shop', name: 'Coffee Shop', icon: '☕', blurb: 'Murmur, clinks, and warm room tone. Original synthesis.' },
   { id: 'lofi', name: 'Lofi Beats', icon: '🎧', blurb: 'Dusty chords, soft drums, vinyl crackle. Original synthesis.' },
   { id: 'chill-guitar', name: 'Chill Guitar', icon: '🎸', blurb: 'Plucked-string arpeggios (Karplus-Strong). Original, royalty-free.' },

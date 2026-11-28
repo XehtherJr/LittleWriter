@@ -60,3 +60,14 @@ test('writing day uses local calendar, including DST-adjacent midnights', () => 
   const first = recordWriteDay(defaultSave().stats, before);
   assert.equal(recordWriteDay(first, after).currentStreak, 2);
 });
+
+test('fresh saves offer buddy setup, migrated saves never reset the chosen buddy', () => {
+  assert.equal(defaultSave().onboardingDone, false);
+  const previous = migrate({ version: 4, settings: { buddyName: 'Pip' }, outfit: 'scarf' });
+  assert.equal(previous.onboardingDone, true);
+  assert.equal(previous.settings.buddyName, 'Pip');
+  assert.equal(previous.outfit, 'scarf');
+  const finished = defaultSave();
+  finished.onboardingDone = true;
+  assert.equal(migrate(finished).onboardingDone, true);
+});

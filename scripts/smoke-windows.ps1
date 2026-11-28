@@ -44,7 +44,20 @@ public static class SmokeKey {
     throw "No external typing persisted. Preference=$($saved.settings.globalCounting), keys=$($saved.stats.totalKeystrokes), saveBytes=$($saveText.Length); children=$children; stderr=$($errText.Substring(0, [Math]::Min(6500, $errText.Length)))"
   }
   if (-not $state.settings.globalCounting) { throw 'Counter preference changed unexpectedly.' }
+  $errText = Get-Content (Join-Path $root 'stderr.txt') -Raw -ErrorAction SilentlyContinue
+  if ($errText -notmatch 'Companion controls ready: true') { throw "Companion preload or controls failed: $errText" }
   Write-Output "Packaged Electron app saved $($state.stats.totalKeystrokes) external presses."
+  [System.IO.File]::WriteAllText((Join-Path $saveDir 'smoke-quit'), 'quit')
+  $exited = $false
+  for ($i = 0; $i -lt 30; $i++) {
+    Start-Sleep -Milliseconds 400
+    $proc.Refresh()
+    if ($proc.HasExited) { $exited = $true; break }
+  }
+  if (-not $exited) { throw 'Corner Quit did not exit the packaged Electron process.' }
+  $helpers = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'powershell.exe' -and $_.CommandLine -like '*global-keys.ps1*' -and $_.CommandLine -notlike '*ValidateOnly*' })
+  if ($helpers.Count -gt 0) { throw 'PowerShell keyboard helper survived app Quit.' }
+  Write-Output 'Corner Quit closed Electron and its keyboard helper.'
 } finally {
   $env:LITTLEWRITER_SMOKE_USER_DATA = $oldSmokeDir
   if ($proc) {

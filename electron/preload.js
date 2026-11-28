@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('littlewriter', {
   platform: process.platform,
   version: ipcRenderer.sendSync('app-version'),
   openEditor: () => ipcRenderer.send('open-editor'),
+  buddyAction: action => ipcRenderer.send('buddy-action', action),
+  onBuddyAction: cb => ipcRenderer.on('buddy-action', (_event, action) => cb(action)),
   checkUpdates: () => ipcRenderer.invoke('check-updates'),
   onUpdateStatus: cb => ipcRenderer.on('update-status', (_event, state) => cb(state)),
   installUpdate: () => ipcRenderer.send('install-update'),
