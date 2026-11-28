@@ -13,6 +13,11 @@ Var desktopShortcutChoice
   ${If} ${FileExists} "$DESKTOP\LittleWriter.lnk"
     StrCpy $desktopShortcutChoice ${BST_CHECKED}
   ${EndIf}
+  ReadEnvStr $R0 PUBLIC
+  ${If} $R0 != ""
+  ${AndIf} ${FileExists} "$R0\Desktop\LittleWriter.lnk"
+    StrCpy $desktopShortcutChoice ${BST_CHECKED}
+  ${EndIf}
 !macroend
 
 !macro customPageAfterChangeDir
