@@ -13,7 +13,7 @@ window.littlewriter?.onCompanion?.(next=>{
 });
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 let lastFrame=-Infinity;
-function frame(time){if(!document.hidden && time-lastFrame >= (reducedMotion.matches?1000:33)){drawScene(ctx,state,reducedMotion.matches?0:time);lastFrame=time;}requestAnimationFrame(frame);}
+function frame(time){if(!document.hidden && time-lastFrame >= (reducedMotion.matches?1000:33)){drawScene(ctx,state,reducedMotion.matches?0:time);lastFrame=time;}if(document.hidden)setTimeout(()=>requestAnimationFrame(frame),1000);else setTimeout(()=>requestAnimationFrame(frame),reducedMotion.matches?900:33);}
 requestAnimationFrame(frame);
 document.getElementById('open').onclick=()=>window.littlewriter?.openEditor?.();
 document.getElementById('hide').onclick=()=>window.littlewriter?.hideCompanion?.();

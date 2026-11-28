@@ -8,7 +8,7 @@ test('Windows helper is copied outside asar so PowerShell can run it', () => {
 });
 test('NSIS release includes a GitHub update provider', () => {
   assert.ok(config.build.win.target.some(t => t.target === 'nsis'));
-  assert.ok(config.build.publish.some(p => p.provider === 'github' && p.repo === 'LittleWriter'));
+  assert.ok(config.build.publish.some(p => p.provider === 'github' && p.repo === 'LittleWriter-Releases'));
   assert.ok(config.dependencies['electron-updater']);
 });
 

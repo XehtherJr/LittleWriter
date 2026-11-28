@@ -27,7 +27,7 @@ let buddyVisible = true;
 let quitting = false;
 let latestCompanion = null;
 let updateReady = false;
-const PRIVATE_RELEASES = true; // GitHub releases are private: electron-updater cannot fetch them without credentials.
+const RELEASES_URL = 'https://github.com/XehtherJr/LittleWriter-Releases/releases';
 let updateNote = { state: 'idle', message: '' };
 function reportUpdate(state, message) {
   updateNote = {state,message};
@@ -37,10 +37,6 @@ function reportUpdate(state, message) {
 function openEditor() { if(editorWin && !editorWin.isDestroyed()) { editorWin.show(); editorWin.focus(); } }
 function configureUpdates() {
   if (!app.isPackaged) return;
-  if (PRIVATE_RELEASES) {
-    reportUpdate('manual', 'Updates require GitHub sign-in. Open Releases from Settings.');
-    return;
-  }
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = false;
   autoUpdater.on('checking-for-update', () => reportUpdate('checking','Checking for updates…'));
@@ -272,14 +268,13 @@ ipcMain.on('buddy-action', (event, action) => {
   if (editorWin && !editorWin.isDestroyed()) editorWin.webContents.send('buddy-action', action);
 });
 ipcMain.handle('check-updates', async () => {
-  if (PRIVATE_RELEASES) return {message:'This repository is private. Sign in on GitHub and download the installer from Releases.'};
   if (!app.isPackaged) return {message:'Update checks work in the installed app.'};
   try { await autoUpdater.checkForUpdates(); return {message:updateNote.message}; }
   catch { return {message:'Update check unavailable. Open Releases from Settings.'}; }
 });
 function installUpdate() { if(updateReady) {quitting=true;stopCounter();autoUpdater.quitAndInstall(false,true);} }
 ipcMain.on('install-update', installUpdate);
-ipcMain.on('open-releases', event => { if (event.sender === editorWin?.webContents) shell.openExternal('https://github.com/XehtherJr/LittleWriter/releases'); });
+ipcMain.on('open-releases', event => { if (event.sender === editorWin?.webContents) shell.openExternal(RELEASES_URL); });
 ipcMain.on('toggle-companion', () => toggleBuddy());
 ipcMain.on('hide-companion', event => {
   if (event.sender !== buddyWin?.webContents) return;

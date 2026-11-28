@@ -52,7 +52,8 @@ function animate(now) {
   if (!document.hidden && now-lastSceneFrame >= (reducedMotion.matches ? 1000 : 33)) {
     drawScene(ctx,sceneState(),reducedMotion.matches?0:now); lastSceneFrame=now;
   }
-  requestAnimationFrame(animate);
+  if (document.hidden) setTimeout(()=>requestAnimationFrame(animate),1000);
+  else setTimeout(()=>requestAnimationFrame(animate),reducedMotion.matches?900:33);
 }
 function sync() { window.littlewriter?.sendCompanion?.({ ...sceneState(), buddyName:save.settings.buddyName, line,
   counting:counterActive, musicPlaying:!!track||!!importedAudio&&!importedAudio.paused, lastWriting, typingPulse:typingPulseAt, helloUntil,
@@ -184,7 +185,7 @@ function settingsSheet() {openSheet('Settings',`<label for="buddy-name">Buddy’
   <p id="global-error" class="error" role="status">${safe(counterError)}</p>
   <p><label><input id="high-contrast" type="checkbox" ${save.settings.highContrast?'checked':''}> High contrast</label></p>
   <p><button class="small" id="check-update">Check for updates</button> <button class="small" id="open-releases">Open Releases ↗</button><span id="update-status">${safe(updateMessage)}</span></p>${updateReady?'<button class="action" id="install-update">Restart to install update →</button>':''}
-  <p class="muted">Private GitHub releases require sign-in; install new versions from Releases. Automatic updates need a public release feed.</p>
+  <p class="muted">The installed app checks the public release feed automatically. Updates wait for you to install them.</p>
   <p><button class="small" id="customize-buddy">Customize buddy &amp; counting</button> <button class="small" id="export-save">Export my save</button></p>`,()=>{
   $('customize-buddy').onclick=onboardingSheet;
   $('export-save').onclick=()=>{const blob=new Blob([JSON.stringify(save,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='littlewriter-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);};
