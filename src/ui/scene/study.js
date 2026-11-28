@@ -75,7 +75,7 @@ function architecture(c,state,time){
   box(c,101,163,112,12,'#8d6e65');box(c,105,166,104,6,'#bc9683');
   return night;
 }
-function companion(c,state,x,foot,phase,time){
+export function drawLegacyCompanion(c,state,x,foot,phase,time){
   const frog=state.preset==='frog',cat=state.preset==='cat',robot=state.preset==='robot',ghost=state.preset==='ghost';
   const face=frog?'#91b783':cat?'#d0ad88':robot?'#aabac0':ghost?'#e9e8da':'#ddaf88';
   const hair=frog?'#6b8d65':cat?'#88664c':robot?'#536477':ghost?'#d5d9d0':'#594738';
@@ -144,7 +144,7 @@ export function drawStudy(ctx,state={},time=performance.now()) {
   architecture(ctx,state,now);
   const journey=sceneJourney(state,now);
   // Position the companion at its activity station; seated writing stays at desk.
-  companion(ctx,{...state,station:journey.station},journey.x,154,journey.phase,time);
+  drawLegacyCompanion(ctx,{...state,station:journey.station},journey.x,154,journey.phase,time);
   foreground(ctx,state);
   box(ctx,0,0,320,3,P.frame);box(ctx,0,177,320,3,P.frame);
   box(ctx,0,0,3,180,P.frame);box(ctx,317,0,3,180,P.frame);

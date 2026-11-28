@@ -12,6 +12,7 @@ import { createCapsule, isReady, openCapsule, localDay, lifetimeWords } from '..
 import { createPersonalGoal, personalGoalProgress } from '../core/goals.js';
 import { writingMonthProgress } from '../core/writingMonth.js';
 import { drawScene } from './scene.js';
+import { sceneJourney } from './scene/timeline.js';
 
 const $ = id => document.getElementById(id);
 const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -19,7 +20,7 @@ let save = loadFromBrowser() || defaultSave();
 let line = 'The desk is yours. I’ll be right here.';
 let typingPulseAt = 0, helloUntil = 0;
 let lastWriting = 0, nextIdle = Date.now() + nextBehaviorDelayMs();
-let behavior = null, behaviorStartedAt = 0;
+let behavior = null, behaviorStartedAt = 0, returnFrom = null, returnStartedAt = 0;
 let audio = null, master = null, track = null, importedAudio = null, importedUrl = null, lastFocus = null;
 let updateMessage = '', updateReady = false;
 // Persist the user's preference, not whether this particular helper process survived.
@@ -42,7 +43,7 @@ function sceneState() {
   const now=Date.now(), phase=save.restTimer.phase;
   const mood=decideBuddyState({lastKeystrokeAt:lastWriting||null, now, restPhase:phase, projectComplete:false, overdueMs:0});
   return { mood, phase, timer:save.restTimer, behavior:behavior?.id, behaviorStartedAt,
-    behaviorDuration:(behavior?.durationMs||5000)/1000, typingPulse:typingPulseAt, helloUntil, furniture:getLocation(save.room).furniture, room:save.room,
+    behaviorDuration:(behavior?.durationMs||5000)/1000, typingPulse:typingPulseAt, helloUntil, returnFrom, returnStartedAt, furniture:getLocation(save.room).furniture, room:save.room,
     decorations:save.placedDecorations, totalKeystrokes:save.stats.totalKeystrokes, outfit:save.outfit, preset:save.settings.buddyPreset };
 }
 let lastSceneFrame = -Infinity;
@@ -140,12 +141,17 @@ function shopSheet(kind) {
   const owned=isOutfit?save.ownedOutfits:isDecor?save.ownedDecorations:save.ownedRooms;
   const current=isOutfit?save.outfit:save.room;
   openSheet(isOutfit?'Wardrobe':isDecor?'Furniture':'Rooms',`<p>$${save.coins.toLocaleString()} in your pocket. A room is made slowly.</p>
+  <canvas id="shop-preview" width="320" height="180" role="img" aria-label="Preview of Buddy's room"></canvas>
   ${items.map(item=>`<button class="choice" data-item="${item.id}" ${!owned.includes(item.id) && (save.coins<item.price||item.secret)?'disabled':''}><span><b>${safe(item.name)}</b><small>${safe(item.blurb)}</small></span><span class="price">${owned.includes(item.id)?isDecor?(save.placedDecorations.includes(item.id)?'Put away':'Place'):current===item.id?'Here now':'Use':'$'+item.price}</span></button>`).join('')}`,()=>{
-    document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{const id=b.dataset.item;
+    const showPreview=id=>{const canvas=$('shop-preview');if(!canvas)return;const state=sceneState();
+      if(isOutfit)state.outfit=id;else if(isDecor)state.decorations=[...new Set([...(state.decorations||[]),id])];else state.room=id;
+      drawScene(canvas.getContext('2d'),state,performance.now());};
+    showPreview(isOutfit?save.outfit:isDecor?'mug':save.room);
+    document.querySelectorAll('[data-item]').forEach(b=>{b.addEventListener('pointerenter',()=>showPreview(b.dataset.item));b.addEventListener('focus',()=>showPreview(b.dataset.item));b.onclick=()=>{const id=b.dataset.item;
       if(owned.includes(id)) {if(isDecor) save=toggleDecoration(save,id).state; else if(isOutfit)save.outfit=id;else save.room=id;}
       else {const result=isDecor?buyDecoration(save,id):isOutfit?buyOutfit(save,id):buyLocation(save,id); if(!result.ok)return;save=result.state;}
       persist();render();shopSheet(kind);
-    });
+    };});
   });
 }
 function upgradesSheet() { openSheet('Abilities',`<p>$${save.coins.toLocaleString()} · Little improvements for the long haul.</p>${UPGRADES.map(u=>{
@@ -205,24 +211,25 @@ $('backdrop').onclick=e=>{if(e.target===$('backdrop'))closeSheet();};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('backdrop').classList.contains('hidden'))closeSheet();else $('menu').classList.add('hidden');}
   if(e.key==='Tab'&&!$('backdrop').classList.contains('hidden')){const focus=[...$('sheet').querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary')].filter(el=>el.getClientRects().length);if(!focus.length)return;const first=focus[0],last=focus.at(-1);if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('sheet'))){e.preventDefault();last.focus();}else if(!e.shiftKey&&(document.activeElement===last||document.activeElement===$('sheet'))){e.preventDefault();first.focus();}}});
 $('choose-project').onclick=projectSheet; $('sound-button').onclick=musicSheet; $('count-toggle').onclick=toggleCounter;
-$('rest-button').onclick=()=>{save.restTimer=save.restTimer.phase==='resting'||save.restTimer.phase==='overdue'?startWork(save.restTimer):startRest(save.restTimer);persist();render();announce(save.restTimer.phase==='resting'?'Rest for a bit. I’ll look around.':'Okay. Back to the page.');};
-function startTicker() { return setInterval(()=>{const result=tick(save.restTimer);if(result.justChanged){save.restTimer=result.timer;persist();announce(result.justChanged==='rest-done'?'Break is over. Ready when you are.':'Time for a break. I’ll be nearby.');}else if(behavior && Date.now()-behaviorStartedAt>behavior.durationMs)behavior=null;
+function leaveRest(){if(save.restTimer.phase==='resting'){returnFrom=sceneJourney(sceneState()).x;returnStartedAt=Date.now();}}
+$('rest-button').onclick=()=>{leaveRest();save.restTimer=save.restTimer.phase==='resting'||save.restTimer.phase==='overdue'?startWork(save.restTimer):startRest(save.restTimer);persist();render();announce(save.restTimer.phase==='resting'?'Rest for a bit. I’ll look around.':'Okay. Back to the page.');};
+function startTicker() { return setInterval(()=>{const result=tick(save.restTimer);if(result.justChanged){leaveRest();save.restTimer=result.timer;persist();announce(result.justChanged==='rest-done'?'Break is over. Ready when you are.':'Time for a break. I’ll be nearby.');}else if(behavior && Date.now()-behaviorStartedAt>behavior.durationMs)behavior=null;
   if(!behavior&&Date.now()>nextIdle&&save.restTimer.phase!=='resting'){behavior=pickIdleBehavior();behaviorStartedAt=Date.now();nextIdle=behaviorStartedAt+behavior.durationMs+nextBehaviorDelayMs();line=behavior.line;$('buddy-line').textContent=line;}
   render();},1000); }
 function onboardingSheet() {
   openSheet('Meet your writing buddy', `<p>One tiny companion, wherever you write. Pick a starting look. You can change it later.</p>
     <canvas id="welcome-preview" width="320" height="180" role="img" aria-label="Preview of your selected companion and room"></canvas>
     <label for="welcome-name">Buddy's name</label><input id="welcome-name" maxlength="20" value="${safe(save.settings.buddyName)}">
-    <label for="welcome-character">Buddy</label><select id="welcome-character"><option value="writer">Writer</option><option value="juniper">Storyteller</option><option value="frog">Frog</option><option value="cat">Cat</option><option value="robot">Robot</option><option value="ghost">Ghost</option></select>
+    <label for="welcome-character">Buddy</label><select id="welcome-character"><option value="writer">Writer</option><option value="juniper">Storyteller</option><option value="frog">Frog</option><option value="cat">Cat · classic pixels</option><option value="robot">Robot · classic pixels</option><option value="ghost">Ghost · classic pixels</option></select>
     <label for="welcome-outfit">Outfit</label><select id="welcome-outfit">${[...new Set([save.outfit,'hoodie','pajamas','scarf'])].map(id=>`<option value="${safe(id)}">${safe(OUTFITS.find(o=>o.id===id)?.name||id)}</option>`).join('')}</select>
     <label for="welcome-room">Room</label><select id="welcome-room">${[...new Set([save.room,'nook','cafe'])].map(id=>`<option value="${safe(id)}">${safe(LOCATIONS.find(r=>r.id===id)?.name||id)}</option>`).join('')}</select>
-    <p><label><input id="welcome-count" type="checkbox" checked> Count my typing in other apps</label><small>Recommended on Windows. Only anonymous key totals; pause anytime. Old saves may have been paused by an earlier helper failure.</small></p>
+    <p><label><input id="welcome-count" type="checkbox" checked> Count my typing in other apps</label><small>Off until you finish setup. On Windows, only anonymous key totals are counted, never typed text. Estimated words may include other typing and exclude pasted text. Pause anytime; progress stays on this computer.</small></p>
     <button id="welcome-start" class="action">Let's begin →</button>`,()=>{
       $('welcome-character').value=save.settings.buddyPreset;
       $('welcome-outfit').value=save.outfit; $('welcome-room').value=save.room;
-      // This setup is an explicit choice: recommend on, even for older saves that
-      // may have been persisted as paused after a helper failure.
-      $('welcome-count').checked=true;
+      // On a genuine first launch recommend counting, but never override a
+      // returning user's deliberate pause when they reopen customization.
+      $('welcome-count').checked=save.onboardingDone?!!save.settings.globalCounting:true;
       const preview=()=>drawScene($('welcome-preview').getContext('2d'),{...sceneState(),preset:$('welcome-character').value,outfit:$('welcome-outfit').value,room:$('welcome-room').value,phase:'idle',behavior:null},performance.now());
       for(const id of ['welcome-character','welcome-outfit','welcome-room'])$(id).addEventListener('change',preview);
       preview();
@@ -244,7 +251,7 @@ function onboardingSheet() {
 }
 async function boot(){try{const remote=await window.littlewriter?.load?.();if(remote)save=migrate(remote);}catch{}
   window.littlewriter?.onGlobalCount?.(({presses,deletes})=>{if(!save.settings.globalCounting)return;const day=todayKey();const result=countExternal(save.stats,save.activeProject,presses,deletes,day);
-    save.stats=result.stats;if(result.project)save.activeProject=result.project;if(presses>0){lastWriting=Date.now();typingPulseAt=lastWriting;}if(result.wordsAdded)save.stats=recordWriteDay(save.stats);finishProject();renderCountSoon();persistSoon();});
+    save.stats=result.stats;if(result.project)save.activeProject=result.project;if(presses>0){if(save.restTimer.phase==='resting'){leaveRest();save.restTimer=startWork(save.restTimer);}lastWriting=Date.now();typingPulseAt=lastWriting;}if(result.wordsAdded)save.stats=recordWriteDay(save.stats);finishProject();renderCountSoon();persistSoon();});
   window.littlewriter?.onGlobalCounterStatus?.(message=>{counterActive=false;counterError=message;render();announce(message);});
   window.littlewriter?.onBuddyAction?.(action=>{
     if(action==='rest') $('rest-button').click();
@@ -259,7 +266,7 @@ async function boot(){try{const remote=await window.littlewriter?.load?.();if(re
   window.littlewriter?.onUpdateStatus?.(status=>{updateMessage=status.message;if(status.state==='downloaded')updateReady=true;if(status.state==='downloaded')updateMessage='Update ready — install from Settings';render();if(status.state==='downloaded'&&!$('backdrop').classList.contains('hidden')){const node=$('update-status');if(node){node.innerHTML='Update ready. <button id="install-update" class="small">Restart to install</button>';$('install-update').onclick=()=>window.littlewriter.installUpdate();}}});
   $('version').textContent=window.littlewriter?.version?`v${window.littlewriter.version}`:'';
   render();startTicker();requestAnimationFrame(animate);if(!save.setupPromptSeen)onboardingSheet();
-  if(window.littlewriter?.platform==='win32'&&save.settings.globalCounting){const r=await window.littlewriter.setGlobalCounter(true);counterActive=!!r?.ok;if(!r?.ok){counterError=r?.message||'Background counting could not start.';announce(counterError);}render();}
+  if(window.littlewriter?.platform==='win32'&&save.onboardingDone&&save.settings.globalCounting){const r=await window.littlewriter.setGlobalCounter(true);counterActive=!!r?.ok;if(!r?.ok){counterError=r?.message||'Background counting could not start.';announce(counterError);}render();}
 }
 boot();
 

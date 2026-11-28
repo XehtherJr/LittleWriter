@@ -163,6 +163,13 @@ function createEditor() {
     if (['https://opengameart.org/content/chill-lofi-inspired-loop-edit', 'https://opengameart.org/content/cozy-puzzle-in-game-3'].includes(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+  if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA && !fs.existsSync(SAVE_FILE())) {
+    editorWin.webContents.once('did-finish-load', () => setTimeout(() => {
+      editorWin?.webContents.executeJavaScript("Boolean(document.getElementById('welcome-start') && document.getElementById('welcome-count')?.checked && document.getElementById('status-lamp')?.textContent !== '● listening')")
+        .then(ok => console.error('Fresh setup stays paused: ' + ok))
+        .catch(error => console.error('Fresh setup check failed: ' + error.message));
+    }, 1600));
+  }
   editorWin.loadFile(path.join(__dirname, '..', 'index.html'));
   editorWin.once('ready-to-show', () => { if (!fs.existsSync(SAVE_FILE())) editorWin.show(); });
   editorWin.on('close', event => {

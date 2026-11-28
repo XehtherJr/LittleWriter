@@ -64,6 +64,10 @@ jobs:
         run: |
           try { ./scripts/smoke-windows.ps1 }
           catch { Write-Output "::error title=Packaged Electron smoke test::$($_.Exception.Message)"; exit 1 }
+      - name: Verify fresh setup does not start counting before disclosure
+        shell: powershell
+        timeout-minutes: 2
+        run: ./scripts/smoke-first-run.ps1
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
