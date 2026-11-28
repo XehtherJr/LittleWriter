@@ -47,7 +47,7 @@ jobs:
           $log = Join-Path $env:RUNNER_TEMP 'littlewriter-build.log'
           & npm run dist:win *> $log
           if ($LASTEXITCODE -ne 0) {
-            $tail = (Get-Content $log -Tail 30) -join ' | '
+            $tail = (Get-Content $log | Where-Object { $_ -match 'Error|error|installer.nsh|Invalid|failed|\.nsi:' } | Select-Object -Last 8) -join ' | '
             Write-Output "::error title=Windows installer build::$tail"
             Get-Content $log -Tail 50
             exit 1
