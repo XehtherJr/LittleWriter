@@ -213,7 +213,7 @@ function onboardingSheet() {
   openSheet('Meet your writing buddy', `<p>One tiny companion, wherever you write. Pick a starting look. You can change it later.</p>
     <canvas id="welcome-preview" width="320" height="180" role="img" aria-label="Preview of your selected companion and room"></canvas>
     <label for="welcome-name">Buddy's name</label><input id="welcome-name" maxlength="20" value="${safe(save.settings.buddyName)}">
-    <label for="welcome-character">Buddy</label><select id="welcome-character"><option value="writer">Writer</option><option value="cat">Cat</option><option value="robot">Robot</option><option value="frog">Frog</option><option value="ghost">Ghost</option></select>
+    <label for="welcome-character">Buddy</label><select id="welcome-character"><option value="writer">Writer</option><option value="juniper">Storyteller</option><option value="frog">Frog</option><option value="cat">Cat</option><option value="robot">Robot</option><option value="ghost">Ghost</option></select>
     <label for="welcome-outfit">Outfit</label><select id="welcome-outfit">${[...new Set([save.outfit,'hoodie','pajamas'])].map(id=>`<option value="${safe(id)}">${safe(OUTFITS.find(o=>o.id===id)?.name||id)}</option>`).join('')}</select>
     <label for="welcome-room">Room</label><select id="welcome-room">${[...new Set([save.room,'nook','cafe'])].map(id=>`<option value="${safe(id)}">${safe(LOCATIONS.find(r=>r.id===id)?.name||id)}</option>`).join('')}</select>
     <p><label><input id="welcome-count" type="checkbox" checked> Count my typing in other apps</label><small>Recommended on Windows. Only anonymous key totals; pause anytime. Old saves may have been paused by an earlier helper failure.</small></p>

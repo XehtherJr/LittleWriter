@@ -8,4 +8,4 @@ The optional rule-based grammar/style modules in `src/core/` are retained, but t
 
 Domain logic follows the pure-module design pattern of [FretHub](https://github.com/XehtherJr/FretHub). LittleWriter is licensed under [Apache-2.0](LICENSE).
 
-The shared study scene is original pixel artwork drawn procedurally on a 320 × 180 canvas. Its room layers, character silhouettes, writing and rest states are implemented in `src/ui/scene/`. No reference-game sprites or room art are bundled; the app has no runtime AI or image-generation service. Additional illustration and motion refinement is still needed.
+The original room backgrounds and writer, frog, and storyteller portraits were generated specifically for this project with an image-generation tool, then cropped, downsampled and composited locally; they are not reference-game assets. The procedural fallback scene, movement timing, and prop overlays are implemented in `src/ui/scene/`. The app has no runtime AI or image-generation service. The illustrated characters currently have seated and walking poses, not full animation atlases; additional hand-refined frames and wardrobe layers are still needed.
