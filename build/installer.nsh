@@ -11,7 +11,6 @@ Var desktopShortcutChoice
 !macro customInit
   StrCpy $desktopShortcutChoice ${BST_UNCHECKED}
   ${If} ${FileExists} "$DESKTOP\LittleWriter.lnk"
-  ${OrIf} ${FileExists} "$COMMONDESKTOP\LittleWriter.lnk"
     StrCpy $desktopShortcutChoice ${BST_CHECKED}
   ${EndIf}
 !macroend
