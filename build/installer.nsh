@@ -49,3 +49,12 @@ FunctionEnd
 !macroend
 
 !endif ; BUILD_UNINSTALLER
+
+; The stock uninstaller skips Desktop cleanup when createDesktopShortcut=false,
+; so remove only our own optional link on a real uninstall. Keep it on update.
+!macro customUnInstall
+  ${IfNot} ${isKeepShortcuts}
+    WinShell::UninstShortcut "$oldDesktopLink"
+    Delete "$oldDesktopLink"
+  ${EndIf}
+!macroend

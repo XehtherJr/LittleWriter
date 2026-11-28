@@ -11,3 +11,13 @@ test('NSIS release includes a GitHub update provider', () => {
   assert.ok(config.build.publish.some(p => p.provider === 'github' && p.repo === 'LittleWriter'));
   assert.ok(config.dependencies['electron-updater']);
 });
+
+
+test('assisted Windows installer asks before adding an optional Desktop shortcut', () => {
+  const nsis = readFileSync(new URL('../../build/installer.nsh', import.meta.url), 'utf8');
+  assert.equal(config.build.nsis.oneClick, false);
+  assert.equal(config.build.nsis.createDesktopShortcut, false);
+  assert.match(nsis, /Page custom DesktopShortcutPage/);
+  assert.match(nsis, /NSD_CreateCheckbox/);
+  assert.match(nsis, /customUnInstall/);
+});
