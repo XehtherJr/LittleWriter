@@ -4,6 +4,7 @@ const ctx=canvas.getContext('2d');
 let state={mood:'idle',phase:'idle',buddyName:'Bill',outfit:'hoodie',preset:'writer',decorations:[],furniture:['desk','fridge','window','plant']};
 window.littlewriter?.onCompanion?.(next=>{
   state={...state,...next};
+  document.body.classList.toggle('high-contrast',!!state.highContrast);
   document.getElementById('title').textContent=`${state.buddyName}’s room`;
   document.getElementById('line').textContent=state.line||'The desk is yours.';
   document.getElementById('mini-count').textContent=`~${Number(state.todayWords||0).toLocaleString()} words today`;

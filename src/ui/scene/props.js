@@ -13,14 +13,19 @@ function book(c,x,y,color){
   rect(c,x,y,12,3,'#383e35');rect(c,x+1,y,10,2,color);rect(c,x+2,y+1,7,1,'#f5efdf');
 }
 function cup(c,x,y){
-  rect(c,x+1,y+1,9,8,'#383e35');rect(c,x+2,y+1,7,6,'#f5efdf');
-  rect(c,x+3,y+2,5,1,'#82634d');rect(c,x+10,y+2,3,4,'#f5efdf');
+  rect(c,x,y+8,13,1,'rgba(38,32,29,.3)');
+  rect(c,x+1,y+1,9,7,'#574d40');rect(c,x+2,y+2,7,5,'#e7dcc4');
+  rect(c,x+3,y+2,5,1,'#80654f');rect(c,x+3,y+4,4,1,'#fcf4df');
+  rect(c,x+10,y+2,3,4,'#695849');rect(c,x+11,y+3,2,2,'#e7dcc4');
 }
 function plant(c,x,y){
-  rect(c,x+2,y+19,17,2,'rgba(45,39,31,.35)');
-  rect(c,x+3,y+10,14,10,'#82634d');rect(c,x+5,y+13,10,6,'#a76852');
-  rect(c,x+9,y+2,2,11,'#59675b');
-  for(const [a,b,w] of [[4,6,6],[11,3,7],[1,10,7],[12,8,7]])rect(c,x+a,y+b,w,4,'#7e9b76');
+  rect(c,x+1,y+19,20,2,'rgba(45,39,31,.38)');
+  rect(c,x+3,y+10,15,10,'#604739');rect(c,x+4,y+11,13,6,'#ad7053');
+  rect(c,x+6,y+13,8,4,'#c28763');rect(c,x+6,y+17,8,2,'#855540');
+  rect(c,x+10,y-3,2,15,'#485f46');
+  const leaves=[[5,4,6,3],[2,2,6,3],[11,0,6,4],[15,4,6,3],[2,8,7,3],[13,8,8,3],[7,-6,6,4]];
+  for(const [a,b,w,h] of leaves){rect(c,x+a,y+b,w,h,'#405c43');rect(c,x+a+1,y+b,w-2,Math.max(1,h-1),'#728f65');}
+  for(const [a,b] of [[5,3],[12,1],[16,5],[3,9],[10,-5]])rect(c,x+a,y+b,2,1,'#b2c191');
 }
 function frame(c,x,y){
   rect(c,x,y,20,16,'#383e35');rect(c,x+2,y+2,16,12,'#82634d');
@@ -41,7 +46,7 @@ export function drawFrontProps(c,state){
   const [x,y]=room.desk,[sx,sy]=room.shelf,d=state.decorations||[];
   // Milestone books grow one at a time; never overwrite the room's original art.
   const books=Math.min(5,Math.floor((state.totalKeystrokes||0)/2500));
-  for(let i=0;i<books;i++){rect(c,sx+i*6,sy-13,5,13,['#59675b','#a76852','#677f90','#aab79c','#82634d'][i]);rect(c,sx+1+i*6,sy-9,2,2,'#f5efdf');}
+  for(let i=0;i<books;i++){const bx=sx+i*6,by=sy-13+(i%3);rect(c,bx,by,5,13-i%3,'#312e2b');rect(c,bx+1,by+1,3,11-i%3,['#59675b','#a76852','#677f90','#aab79c','#82634d'][i]);rect(c,bx+2,by+3,1,2,'#d4c9a8');rect(c,bx+1,by+9,3,1,'#c1a277');}
   if(d.includes('books')){book(c,x+24,y-5,'#a76852');book(c,x+25,y-8,'#677f90');}
   if(d.includes('mug'))cup(c,x+18,y-7);
   if(d.includes('candle')){rect(c,x-10,y-8,4,8,'#f5efdf');rect(c,x-9,y-11,2,3,'#e6c37e');}

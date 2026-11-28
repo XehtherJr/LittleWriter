@@ -1,11 +1,11 @@
 /* Shared, elapsed-time choreography. Coordinates are native 320x180 room pixels. */
 export const ROOMS=Object.freeze({
-  nook: {desk:100,window:48,bookshelf:255,fridge:296,plant:24,couch:48},
-  cafe: {desk:119,window:49,bookshelf:257,fridge:279,espresso:280,plant:219,cat:47,couch:55},
+  nook: {desk:100,window:48,bookshelf:255,fridge:296,plant:24},
+  cafe: {desk:119,window:49,bookshelf:257,espresso:280,plant:219,cat:47},
   library: {desk:110,window:48,bookshelf:265,ladder:265,globe:267,plant:24,couch:290},
-  cabin: {desk:103,window:46,bookshelf:281,fireplace:265,fridge:294,plant:25,couch:55},
+  cabin: {desk:103,window:46,bookshelf:281,fireplace:265,plant:25},
   loft: {desk:109,window:50,bookshelf:260,fridge:283,plant:44,couch:165},
-  garden: {desk:118,window:46,bookshelf:280,plant:245,squirrel:48,birdbath:230,couch:50}
+  garden: {desk:118,window:46,bookshelf:280,plant:245,squirrel:48,birdbath:230}
 });
 export const HOME=ROOMS.nook.desk;
 const BEHAVIORS={'fridge-trip':'fridge','window-gaze':'window','plant-check':'plant'};
@@ -17,8 +17,8 @@ export const activityStations=(room,furniture=[])=>furniture.filter(f=>f!=='desk
 /** Explicit journey from one interaction point to another; arrival holds its pose. */
 export function travel(from,to,elapsed,seconds=1.5){
   const time=Math.max(0,elapsed);
-  if(time>=seconds)return {x:to,phase:'activity'};
-  return {x:Math.round(from+(to-from)*smooth(time/seconds)),phase:'travel'};
+  if(time>=seconds)return {x:to,phase:'activity',from,to};
+  return {x:Math.round(from+(to-from)*smooth(time/seconds)),phase:'travel',from,to};
 }
 
 /** Out-and-back autonomous activity with a settled interaction between legs. */

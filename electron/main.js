@@ -211,7 +211,7 @@ function createBuddy() {
         .then(ok => console.error('Companion controls ready: ' + ok)).catch(error => console.error('Companion controls failed: ' + error.message));
     }
   });
-  buddyWin.setAlwaysOnTop(true, 'floating');
+  buddyWin.setAlwaysOnTop(latestCompanion?.alwaysOnTop !== false, 'floating');
   buddyWin.setVisibleOnAllWorkspaces(true);
   // Position bottom-right by default
   const { screen } = require('electron');
@@ -261,6 +261,7 @@ ipcMain.handle('load', event => {
 ipcMain.on('companion-state', (event, payload) => {
   if (event.sender !== editorWin?.webContents) return;
   latestCompanion = payload;
+  if (buddyWin && !buddyWin.isDestroyed()) buddyWin.setAlwaysOnTop(!!payload.alwaysOnTop, 'floating');
   if (buddyWin && !buddyWin.isDestroyed()) buddyWin.webContents.send('companion-state', payload);
 });
 

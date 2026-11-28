@@ -60,3 +60,20 @@ body { background:#d8dfd4; }
 .room-nav{display:flex;justify-content:space-around;gap:8px;border-top:1px solid #aab79c;margin-top:12px;padding:8px 0 1px;font:12px 'Segoe UI',sans-serif}.room-nav span,.room-nav button{padding:5px 8px}.room-nav span{font-weight:700;border-bottom:2px solid #59675b}.room-nav button:hover{background:#e6ebdd;text-decoration:underline}
 
 #shop-preview{display:block;width:min(100%,400px);height:auto;aspect-ratio:16/9;margin:12px auto;border:3px solid #59675b;image-rendering:pixelated;background:#aab79c}
+
+/* The same quiet paper, sage frame and readable controls in every secondary view. */
+#menu-toggle{box-shadow:none;border:1px solid #59675b;border-radius:2px;padding:7px 12px;font:600 12px 'Segoe UI',sans-serif;letter-spacing:.03em}
+.menu{border:2px solid #59675b;box-shadow:3px 3px #383e35;background:#f5efdf}
+.menu button{font:14px 'Segoe UI',sans-serif;border-color:#d3d6c9}
+.sheet{border:3px solid #59675b;box-shadow:4px 4px #383e35;padding:20px 24px;background:var(--paper)}
+.sheet-head{border-color:#aab79c}.sheet h2{font:500 27px Georgia,serif;text-transform:none;letter-spacing:0}
+.sheet h3{font:500 20px Georgia,serif;margin:20px 0 7px}
+.sheet p,.sheet label,.sheet small,.sheet summary{line-height:1.5}
+.sheet .choice{padding:12px 8px;text-decoration:none;border-color:#c6cfc0;min-height:48px}
+.sheet .choice:hover,.sheet .choice:focus-visible{background:#e9eee5}
+.sheet .choice:disabled{opacity:.55}
+.sheet .small{font:13px 'Segoe UI',sans-serif;min-width:0;border-color:#59675b}
+.sheet details{border-color:#c6cfc0}
+@media(max-width:550px){.sheet{padding:15px}.room-nav{flex-wrap:wrap}}
+.high-contrast .menu,.high-contrast .sheet{background:var(--paper);border-color:var(--ink)}
+.high-contrast .sheet .choice:hover,.high-contrast .sheet .choice:focus-visible{background:var(--paper2)}
