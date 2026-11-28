@@ -42,7 +42,7 @@ function sceneState() {
   const now=Date.now(), phase=save.restTimer.phase;
   const mood=decideBuddyState({lastKeystrokeAt:lastWriting||null, now, restPhase:phase, projectComplete:false, overdueMs:0});
   return { mood, phase, timer:save.restTimer, behavior:behavior?.id, behaviorStartedAt,
-    behaviorDuration:(behavior?.durationMs||5000)/1000, furniture:getLocation(save.room).furniture, room:save.room,
+    behaviorDuration:(behavior?.durationMs||5000)/1000, typingPulse:typingPulseAt, furniture:getLocation(save.room).furniture, room:save.room,
     decorations:save.placedDecorations, totalKeystrokes:save.stats.totalKeystrokes, outfit:save.outfit, preset:save.settings.buddyPreset };
 }
 let lastSceneFrame = -Infinity;
@@ -56,6 +56,7 @@ function animate(now) {
 }
 function sync() { window.littlewriter?.sendCompanion?.({ ...sceneState(), buddyName:save.settings.buddyName, line,
   counting:counterActive, musicPlaying:!!track||!!importedAudio&&!importedAudio.paused, lastWriting, typingPulse:typingPulseAt,
+  todayWords:save.stats.dailyWords?.[todayKey()]||0, keyPresses:save.stats.totalKeystrokes||0,
   words:save.activeProject ? projectWords() : 0, goal:save.activeProject?.goalWords || 0, coins:save.coins }); }
 function announce(text) { line=text; $('buddy-line').textContent=text; $('announce').textContent=text; sync(); }
 function render() {
@@ -115,7 +116,7 @@ function openSheet(title,html,bind=()=>{}) {
   $('backdrop').classList.remove('hidden'); $('app').inert=true; $('menu').inert=true;
   $('close-sheet').onclick=closeSheet; $('sheet').focus(); bind();
 }
-function closeSheet() { if(!save.onboardingDone && $('welcome-start'))return; $('backdrop').classList.add('hidden');$('app').inert=false;$('menu').inert=false;$('sheet').innerHTML='';if(lastFocus?.isConnected)lastFocus.focus();lastFocus=null; }
+function closeSheet() { if(!save.onboardingDone && $('welcome-start'))return; if($('welcome-start')&&!save.setupPromptSeen){save.setupPromptSeen=true;persist();} $('backdrop').classList.add('hidden');$('app').inert=false;$('menu').inert=false;$('sheet').innerHTML='';if(lastFocus?.isConnected)lastFocus.focus();lastFocus=null; }
 function projectSheet() {
   const p=save.activeProject;
   const scope=save.upgrades.scopeHandling;
@@ -182,9 +183,10 @@ function settingsSheet() {openSheet('Settings',`<label for="buddy-name">Buddy’
   <p><label><input id="global-count" type="checkbox" ${save.settings.globalCounting&&window.littlewriter?.platform==='win32'?'checked':''} ${window.littlewriter?.platform!=='win32'?'disabled':''}> Count typing in other apps</label><small>On by default on Windows. Only counts presses, not text or app names. Word count is approximate. Pausing stops the helper immediately.</small></p>
   <p id="global-error" class="error" role="status">${safe(counterError)}</p>
   <p><label><input id="high-contrast" type="checkbox" ${save.settings.highContrast?'checked':''}> High contrast</label></p>
-  <p><button class="small" id="check-update">Check for updates</button> <span id="update-status">${safe(updateMessage)}</span></p>${updateReady?'<button class="action" id="install-update">Restart to install update →</button>':''}
-  <p class="muted">New versions are checked quietly when the app starts. An update waits for you to install it.</p>
-  <p><button class="small" id="export-save">Export my save</button></p>`,()=>{
+  <p><button class="small" id="check-update">Check for updates</button> <button class="small" id="open-releases">Open Releases ↗</button><span id="update-status">${safe(updateMessage)}</span></p>${updateReady?'<button class="action" id="install-update">Restart to install update →</button>':''}
+  <p class="muted">Private GitHub releases require sign-in; install new versions from Releases. Automatic updates need a public release feed.</p>
+  <p><button class="small" id="customize-buddy">Customize buddy &amp; counting</button> <button class="small" id="export-save">Export my save</button></p>`,()=>{
+  $('customize-buddy').onclick=onboardingSheet;
   $('export-save').onclick=()=>{const blob=new Blob([JSON.stringify(save,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='littlewriter-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);};
   $('buddy-name').onchange=e=>{save.settings.buddyName=e.target.value.trim()||'Buddy';persist();render();};
   $('buddy-preset').onchange=e=>{save.settings.buddyPreset=e.target.value;persist();render();};
@@ -192,6 +194,7 @@ function settingsSheet() {openSheet('Settings',`<label for="buddy-name">Buddy’
   $('global-count').onchange=async e=>{const on=e.target.checked;const result=await window.littlewriter?.setGlobalCounter?.(on);
     save.settings.globalCounting=on;counterActive=!!(on&&result?.ok);counterError=result?.ok?'':result?.message||'Unavailable in browser.';e.target.checked=on;$('global-error').textContent=counterError;persist();render();};
   $('install-update')?.addEventListener('click',()=>window.littlewriter?.installUpdate?.());
+  $('open-releases').onclick=()=>window.littlewriter?.openReleases?.();
   $('check-update').onclick=async()=>{const r=await window.littlewriter?.checkUpdates?.();$('update-status').textContent=r?.message||'Updates are available in the Windows installer.';};
 });}
 const views={project:projectSheet,upgrades:upgradesSheet,outfits:()=>shopSheet('outfits'),decor:()=>shopSheet('decor'),goals:goalsSheet,mail:mailSheet,music:musicSheet,keepsakes:keepsakesSheet,settings:settingsSheet};
@@ -209,11 +212,15 @@ function onboardingSheet() {
   openSheet('Meet your writing buddy', `<p>One tiny companion, wherever you write. Pick a starting look. You can change it later.</p>
     <label for="welcome-name">Buddy's name</label><input id="welcome-name" maxlength="20" value="${safe(save.settings.buddyName)}">
     <label for="welcome-character">Buddy</label><select id="welcome-character"><option value="writer">Writer</option><option value="cat">Cat</option><option value="robot">Robot</option><option value="frog">Frog</option><option value="ghost">Ghost</option></select>
-    <label for="welcome-outfit">Starting outfit</label><select id="welcome-outfit"><option value="hoodie">Cozy hoodie</option><option value="pajamas">Flannel pajamas</option></select>
-    <label for="welcome-room">Starting room</label><select id="welcome-room"><option value="nook">Bookish nook</option><option value="cafe">Coffee shop corner</option></select>
-    <p class="muted">Windows starts counting anonymous key presses outside this app automatically. Pause anytime. Counts are estimates, never captured text.</p>
+    <label for="welcome-outfit">Outfit</label><select id="welcome-outfit">${[...new Set([save.outfit,'hoodie','pajamas'])].map(id=>`<option value="${safe(id)}">${safe(OUTFITS.find(o=>o.id===id)?.name||id)}</option>`).join('')}</select>
+    <label for="welcome-room">Room</label><select id="welcome-room">${[...new Set([save.room,'nook','cafe'])].map(id=>`<option value="${safe(id)}">${safe(LOCATIONS.find(r=>r.id===id)?.name||id)}</option>`).join('')}</select>
+    <p><label><input id="welcome-count" type="checkbox" checked> Count my typing in other apps</label><small>Recommended on Windows. Only anonymous key totals; pause anytime. Old saves may have been paused by an earlier helper failure.</small></p>
     <button id="welcome-start" class="action">Let's begin →</button>`,()=>{
       $('welcome-character').value=save.settings.buddyPreset;
+      $('welcome-outfit').value=save.outfit; $('welcome-room').value=save.room;
+      // This setup is an explicit choice: recommend on, even for older saves that
+      // may have been persisted as paused after a helper failure.
+      $('welcome-count').checked=true;
       $('welcome-start').onclick=()=>{
         save.settings.buddyName=$('welcome-name').value.trim().slice(0,20)||'Buddy';
         save.settings.buddyPreset=$('welcome-character').value;
@@ -221,11 +228,14 @@ function onboardingSheet() {
         if(!save.ownedOutfits.includes(save.outfit))save.ownedOutfits.push(save.outfit);
         save.room=$('welcome-room').value;
         if(!save.ownedRooms.includes(save.room))save.ownedRooms.push(save.room);
-        save.onboardingDone=true;persist();closeSheet();render();announce(`Here we go. ${save.settings.buddyName} is ready when you are.`);
+        const count=$('welcome-count').checked;
+        save.settings.globalCounting=count;save.onboardingDone=true;save.setupPromptSeen=true;
+        persist();closeSheet();render();announce(`Here we go. ${save.settings.buddyName} is ready when you are.`);
+        if(window.littlewriter?.platform==='win32')window.littlewriter.setGlobalCounter(count).then(result=>{counterActive=!!(count&&result?.ok);counterError=result?.ok?'':result?.message||'Counter unavailable.';render();});
       };
   });
   // This setup cannot be dismissed before the user has chosen a buddy.
-  $('close-sheet').hidden=true;
+  $('close-sheet').hidden=!save.onboardingDone;
 }
 async function boot(){try{const remote=await window.littlewriter?.load?.();if(remote)save=migrate(remote);}catch{}
   window.littlewriter?.onGlobalCount?.(({presses,deletes})=>{if(!save.settings.globalCounting)return;const day=todayKey();const result=countExternal(save.stats,save.activeProject,presses,deletes,day);
@@ -233,13 +243,13 @@ async function boot(){try{const remote=await window.littlewriter?.load?.();if(re
   window.littlewriter?.onGlobalCounterStatus?.(message=>{counterActive=false;counterError=message;render();announce(message);});
   window.littlewriter?.onBuddyAction?.(action=>{
     if(action==='rest') $('rest-button').click();
-    if(action==='hello') announce(pickLine(decideBuddyState({lastKeystrokeAt:lastWriting||null,now:Date.now(),restPhase:save.restTimer.phase})));
+    if(action==='hello') {nextIdle=Date.now()+nextBehaviorDelayMs();announce(pickLine(decideBuddyState({lastKeystrokeAt:lastWriting||null,now:Date.now(),restPhase:save.restTimer.phase})));}
     if(action==='music') { if(importedAudio&&!importedAudio.paused){importedAudio.pause();save.music.muted=true;persist();render();} else if(importedAudio&&(save.music.track==='local'||LICENSED_STREAMS[save.music.track])){importedAudio.play().catch(()=>{});save.music.muted=false;persist();render();} else if(track) {track.stop();track=null;save.music.muted=true;persist();render();} else if(LICENSED_STREAMS[save.music.track])playMusic(save.music.track,false); else if(save.music.track!=='silent'&&save.music.track!=='local'){save.music.muted=false;track=buildTrack(ensureAudio(),save.music.track,master);persist();render();} else {window.littlewriter?.openEditor?.();musicSheet();} }
     if(action==='count') $('count-toggle').click();
   });
   window.littlewriter?.onUpdateStatus?.(status=>{updateMessage=status.message;if(status.state==='downloaded')updateReady=true;if(status.state==='downloaded')updateMessage='Update ready — install from Settings';render();if(status.state==='downloaded'&&!$('backdrop').classList.contains('hidden')){const node=$('update-status');if(node){node.innerHTML='Update ready. <button id="install-update" class="small">Restart to install</button>';$('install-update').onclick=()=>window.littlewriter.installUpdate();}}});
   $('version').textContent=window.littlewriter?.version?`v${window.littlewriter.version}`:'';
-  render();startTicker();requestAnimationFrame(animate);if(!save.onboardingDone)onboardingSheet();
+  render();startTicker();requestAnimationFrame(animate);if(!save.setupPromptSeen)onboardingSheet();
   if(window.littlewriter?.platform==='win32'&&save.settings.globalCounting){const r=await window.littlewriter.setGlobalCounter(true);counterActive=!!r?.ok;if(!r?.ok){counterError=r?.message||'Background counting could not start.';announce(counterError);}render();}
 }
 boot();

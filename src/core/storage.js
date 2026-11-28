@@ -14,6 +14,7 @@ export function defaultSave() {
     ownedOutfits: ['hoodie'],
     outfit: 'hoodie',
     onboardingDone: false,
+    setupPromptSeen: false,
     ownedRooms: ['nook'],
     room: 'nook',
     upgrades: { typingSpeed: 1, writingQuality: 1, scopeHandling: 1 },
@@ -62,7 +63,7 @@ export function defaultSave() {
 export function migrate(save) {
   if (!save) return defaultSave();
   const d = defaultSave();
-  const merged = { ...d, ...save, onboardingDone: save.onboardingDone ?? true, stats: { ...d.stats, ...(save.stats || {}) }, settings: { ...d.settings, ...(save.settings || {}) }, music: { ...d.music, ...(save.music || {}) }, restTimer: { ...d.restTimer, ...(save.restTimer || {}) } };
+  const merged = { ...d, ...save, onboardingDone: save.onboardingDone ?? true, setupPromptSeen: save.setupPromptSeen ?? false, stats: { ...d.stats, ...(save.stats || {}) }, settings: { ...d.settings, ...(save.settings || {}) }, music: { ...d.music, ...(save.music || {}) }, restTimer: { ...d.restTimer, ...(save.restTimer || {}) } };
   // v1 → v2: skills removed, upgrades added (default 1). Keep coins/outfits/rooms.
   if (!merged.upgrades) merged.upgrades = { ...d.upgrades };
   // v2 → v3: decorations, personal goals, daily words, writing month, presets.

@@ -51,6 +51,7 @@ public static class SmokeKey {
   }
   if (-not $state.settings.globalCounting) { throw 'Counter preference changed unexpectedly.' }
   $errText = Get-Content (Join-Path $root 'stderr.txt') -Raw -ErrorAction SilentlyContinue
+  if ($errText -notmatch 'Setup prompt ready: true') { throw "Migrated save did not offer counting/setup choices: $errText" }
   if ($errText -notmatch 'Companion controls ready: true') { throw "Companion preload or controls failed: $errText" }
   Write-Output "Packaged Electron app saved $($state.stats.totalKeystrokes) external presses."
   [System.IO.File]::WriteAllText((Join-Path $saveDir 'smoke-quit'), 'quit')

@@ -6,7 +6,65 @@ function rect(ctx,x,y,w,h,color) { ctx.fillStyle=color; ctx.fillRect(Math.round(
 function stroke(ctx,x,y,w,h,color=C.dark) { rect(ctx,x,y,w,h,color); rect(ctx,x+2,y+2,w-4,h-4,C.wall); }
 function ease(t) { t=Math.max(0,Math.min(1,t)); return t*t*(3-2*t); }
 
+// A shared illustrated room and two independent character poses. Images are
+// static bundled assets; all behavior remains local, deterministic and offline.
+const roomArt = new Image(), writingArt = new Image(), walkingArt = new Image();
+const pajamaWriting = new Image(), pajamaWalking = new Image();
+roomArt.src = new URL('../../assets/room-nook.png', import.meta.url).href;
+writingArt.src = new URL('../../assets/buddy-sprite.png', import.meta.url).href;
+walkingArt.src = new URL('../../assets/buddy-walk.png', import.meta.url).href;
+pajamaWriting.src = new URL('../../assets/buddy-sprite-pajamas.png', import.meta.url).href;
+pajamaWalking.src = new URL('../../assets/buddy-walk-pajamas.png', import.meta.url).href;
+
+function illustratedScene(ctx, state, now) {
+  const t=now/1000, resting=state.phase==='resting';
+  ctx.clearRect(0,0,320,180);
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(roomArt,0,0,320,180);
+  if(state.room==='cafe'){ctx.fillStyle='rgba(210,153,98,.09)';ctx.fillRect(0,0,320,180);}
+  if(state.room==='loft'){ctx.fillStyle='rgba(86,118,151,.15)';ctx.fillRect(0,0,320,180);}
+  const furniture=state.furniture||['desk','fridge','window'];
+  const activity=resting?restActivityFor(state.timer||{},furniture):null;
+  const destinations={fridge:279,window:48,plant:37,bookshelf:240,couch:56,desk:84,espresso:260,cat:55};
+  const behavior=state.behavior||'';
+  const wandering=resting||['fridge-trip','window-gaze','plant-check'].includes(behavior);
+  const elapsed=resting?Math.max(0,(Date.now()-Date.parse(state.timer?.phaseStartedAt||Date.now()))/1000):Math.max(0,(Date.now()-(state.behaviorStartedAt||Date.now()))/1000);
+  const duration=resting?20:(state.behaviorDuration||4);
+  const target=resting?destinations[activity?.furniture]||84:behavior==='fridge-trip'?279:behavior==='window-gaze'?48:behavior==='plant-check'?37:84;
+  const traveling=wandering&&(resting?elapsed<2||elapsed%20<2:elapsed<1.3||elapsed>duration-1.3);
+  let x=84;
+  if(wandering){
+    if(resting){
+      const phase=elapsed%20;
+      const prior=elapsed>=20?restActivityFor({...state.timer,phaseStartedAt:new Date(Date.parse(state.timer.phaseStartedAt)+20000).toISOString()},furniture):null;
+      const from=elapsed>=20?destinations[prior?.furniture]||84:84;
+      x=from+(target-from)*ease(phase/2);
+    }else x=84+(target-84)*ease(elapsed/1.3)*(1-ease((elapsed-duration+1.3)/1.3));
+  }
+  const standing=wandering&&x>105||wandering&&x<63;
+  const pajamas=state.outfit==='pajamas';
+  const art=standing?(pajamas&&pajamaWalking.complete&&pajamaWalking.naturalWidth?pajamaWalking:walkingArt):(pajamas&&pajamaWriting.complete&&pajamaWriting.naturalWidth?pajamaWriting:writingArt);
+  const w=standing?38:48,h=standing?77:76;
+  const footY=standing?165:160;
+  const bob=traveling?Math.round(Math.abs(Math.sin(t*11))*2):Math.round(Math.sin(t*2)*.6);
+  ctx.fillStyle='rgba(29,27,25,.32)';ctx.fillRect(Math.round(x-w/2+6),footY-1,w-12,3);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(art,Math.round(x-w/2),Math.round(footY-h-bob),w,h);
+  const writing=!wandering && Date.now()-(state.typingPulse||0)<1100;
+  if(writing){
+    ctx.fillStyle='#ffdf9b';
+    const flick=Math.floor(t*16)%3;
+    ctx.fillRect(91+flick*3,122,3,2);
+    ctx.fillRect(101-flick*2,126,2,2);
+  }
+  if(behavior==='sip-coffee'&&!wandering){ctx.fillStyle='#e9c58e';ctx.fillRect(110,103,4,5);}
+  if(state.phase==='overdue'){ctx.fillStyle='#f1d196';ctx.fillRect(24,21,3,5);}
+}
+
 export function drawScene(ctx, state={}, now=performance.now()) {
+  if(roomArt.complete && roomArt.naturalWidth && writingArt.complete && writingArt.naturalWidth && walkingArt.complete && walkingArt.naturalWidth && state.preset==='writer' && ['hoodie','pajamas'].includes(state.outfit)){
+    illustratedScene(ctx,state,now);return;
+  }
   const W=320, H=180; ctx.clearRect(0,0,W,H);
   const t=now/1000, phase=state.phase||'idle', mood=state.mood||'idle';
   const furniture=state.furniture||['desk','window','plant','fridge'];
@@ -88,9 +146,12 @@ export function drawScene(ctx, state={}, now=performance.now()) {
   const elapsed=start ? Math.max(0,(Date.now()-start)/1000) : 0;
   const duration=rest ? (state.timer?.restMinutes||5)*60 : state.behaviorDuration||5;
   const travel=walking ? ease(Math.min(elapsed/1.1,1)) * (rest ? 1 : (1-ease((elapsed-duration+1.1)/1.1))) : 0;
-  const x=Math.round(162+(target-162)*travel), step=walking? Math.round(Math.sin(t*10)*2):0;
+  const x=Math.round(162+(target-162)*travel);
+  const restElapsed=rest&&start?Math.max(0,(Date.now()-start)/1000):0;
+  const moving=walking && (!rest ? elapsed<1.1 || elapsed>duration-1.1 : restElapsed<1.2 || (restElapsed>=20 && restElapsed%20<1.2));
+  const step=moving?Math.round(Math.sin(t*10)*2):0;
   const atDesk=!walking || travel<0.08;
-  const bob=walking?Math.abs(step):mood==='writing'?Math.round(Math.sin(t*5)*1):0;
+  const bob=moving?Math.abs(step):mood==='writing'?Math.round(Math.sin(t*5)*1):0;
   const stretch=behavior==='stretch'?Math.round(3+Math.sin(t*3)*2):0;
   const doze=behavior==='doze-jolt' && elapsed<duration-1;
   const y=(atDesk?103:104)-bob-stretch+(doze?4:0);

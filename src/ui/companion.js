@@ -6,6 +6,7 @@ window.littlewriter?.onCompanion?.(next=>{
   state={...state,...next};
   document.getElementById('title').textContent=`${state.buddyName}’s room`;
   document.getElementById('line').textContent=state.line||'The desk is yours.';
+  document.getElementById('mini-count').textContent=`~${Number(state.todayWords||0).toLocaleString()} words today`;
   document.getElementById('rest').textContent=state.phase==='resting'?'Back to work':'Rest';
   document.getElementById('music').textContent=state.musicPlaying?'Mute':'Music';
   document.getElementById('count').textContent=state.counting?'Pause':'Resume';

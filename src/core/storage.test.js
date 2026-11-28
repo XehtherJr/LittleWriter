@@ -71,3 +71,13 @@ test('fresh saves offer buddy setup, migrated saves never reset the chosen buddy
   finished.onboardingDone = true;
   assert.equal(migrate(finished).onboardingDone, true);
 });
+
+test('upgraded saves see setup once without silently overriding an intentional pause', () => {
+  const upgraded = migrate({ version: 4, onboardingDone: true, settings: { buddyName: 'Pip', globalCounting: false }, room: 'cafe' });
+  assert.equal(upgraded.setupPromptSeen, false);
+  assert.equal(upgraded.settings.buddyName, 'Pip');
+  assert.equal(upgraded.settings.globalCounting, false);
+  assert.equal(upgraded.room, 'cafe');
+  upgraded.setupPromptSeen = true;
+  assert.equal(migrate(upgraded).setupPromptSeen, true);
+});
