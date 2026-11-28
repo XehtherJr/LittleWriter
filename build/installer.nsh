@@ -19,6 +19,7 @@ Var desktopShortcutChoice
   Page custom DesktopShortcutPage DesktopShortcutPageLeave
 !macroend
 
+!ifndef BUILD_UNINSTALLER
 Function DesktopShortcutPage
   ${If} ${Silent}
     Abort
@@ -39,6 +40,7 @@ FunctionEnd
 Function DesktopShortcutPageLeave
   ${NSD_GetState} $desktopShortcutCheckbox $desktopShortcutChoice
 FunctionEnd
+!endif
 
 !macro customInstall
   ${If} $desktopShortcutChoice == ${BST_CHECKED}
