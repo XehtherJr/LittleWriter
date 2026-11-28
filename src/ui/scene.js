@@ -98,8 +98,10 @@ export function drawScene(ctx, state={}, now=performance.now()) {
   if(state.outfit==='cap') {rect(ctx,x-9,y-4,26,5,C.blue);rect(ctx,x+12,y,11,3,C.blue);}
   if(state.outfit==='wizard') {rect(ctx,x-11,y-3,29,4,'#7c6590');rect(ctx,x-2,y-17,11,15,'#7c6590');}
   if(state.outfit==='crown') {rect(ctx,x-8,y-5,24,5,C.light);rect(ctx,x-5,y-8,4,5,C.light);rect(ctx,x+7,y-8,4,5,C.light);}
-  const closed=mood==='sleepy'||doze;
-  rect(ctx,x-3,y+8,4,closed?1:3,C.dark);rect(ctx,x+8,y+8,4,closed?1:3,C.dark);
+  const blink=t%5.4<0.13;
+  const closed=mood==='sleepy'||doze||blink;
+  const lookingUp=behavior==='look-around'||behavior==='window-gaze'||behavior==='sip-coffee';
+  rect(ctx,x-3,y+(lookingUp?6:8),4,closed?1:3,C.dark);rect(ctx,x+8,y+(lookingUp?6:8),4,closed?1:3,C.dark);
   rect(ctx,x+4,y+14,3,1,C.dark);
   if(mood==='sleepy'||doze) {ctx.fillStyle=C.dark;ctx.font='8px monospace';ctx.fillText('z',x+19,y-3);}
   if(mood==='celebrating') {rect(ctx,x-18,y+5,4,6,C.coral);rect(ctx,x+22,y-10,3,4,C.light);}
@@ -111,6 +113,7 @@ export function drawScene(ctx, state={}, now=performance.now()) {
     rect(ctx,148,112,34,19,C.dark);rect(ctx,150,114,30,15,'#738e84');
     rect(ctx,153,117,17,2,C.paper);rect(ctx,153,121,active?23:11,2,C.paper);
     if(active)rect(ctx,177,121,2,4,C.light);
+    if(behavior==='sip-coffee'){rect(ctx,x+19,y+16,9,9,C.coral);rect(ctx,x+27,y+18,3,4,C.coral);}
     rect(ctx,145,130,40,3,C.wood);
   }
   // vignette corners make it a contained little scene
