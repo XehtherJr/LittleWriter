@@ -23,9 +23,6 @@ Function DesktopShortcutPage
   ${If} ${Silent}
     Abort
   ${EndIf}
-  ${If} ${isUpdated}
-    Abort
-  ${EndIf}
   nsDialogs::Create 1018
   Pop $0
   ${If} $0 == error
