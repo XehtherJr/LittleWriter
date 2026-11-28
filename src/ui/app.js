@@ -17,7 +17,7 @@ const $ = id => document.getElementById(id);
 const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let save = loadFromBrowser() || defaultSave();
 let line = 'The desk is yours. I’ll be right here.';
-let typingPulseAt = 0;
+let typingPulseAt = 0, helloUntil = 0;
 let lastWriting = 0, nextIdle = Date.now() + nextBehaviorDelayMs();
 let behavior = null, behaviorStartedAt = 0;
 let audio = null, master = null, track = null, importedAudio = null, importedUrl = null, lastFocus = null;
@@ -42,7 +42,7 @@ function sceneState() {
   const now=Date.now(), phase=save.restTimer.phase;
   const mood=decideBuddyState({lastKeystrokeAt:lastWriting||null, now, restPhase:phase, projectComplete:false, overdueMs:0});
   return { mood, phase, timer:save.restTimer, behavior:behavior?.id, behaviorStartedAt,
-    behaviorDuration:(behavior?.durationMs||5000)/1000, typingPulse:typingPulseAt, furniture:getLocation(save.room).furniture, room:save.room,
+    behaviorDuration:(behavior?.durationMs||5000)/1000, typingPulse:typingPulseAt, helloUntil, furniture:getLocation(save.room).furniture, room:save.room,
     decorations:save.placedDecorations, totalKeystrokes:save.stats.totalKeystrokes, outfit:save.outfit, preset:save.settings.buddyPreset };
 }
 let lastSceneFrame = -Infinity;
@@ -55,7 +55,7 @@ function animate(now) {
   requestAnimationFrame(animate);
 }
 function sync() { window.littlewriter?.sendCompanion?.({ ...sceneState(), buddyName:save.settings.buddyName, line,
-  counting:counterActive, musicPlaying:!!track||!!importedAudio&&!importedAudio.paused, lastWriting, typingPulse:typingPulseAt,
+  counting:counterActive, musicPlaying:!!track||!!importedAudio&&!importedAudio.paused, lastWriting, typingPulse:typingPulseAt, helloUntil,
   todayWords:save.stats.dailyWords?.[todayKey()]||0, keyPresses:save.stats.totalKeystrokes||0,
   words:save.activeProject ? projectWords() : 0, goal:save.activeProject?.goalWords || 0, coins:save.coins }); }
 function announce(text) { line=text; $('buddy-line').textContent=text; $('announce').textContent=text; sync(); }
@@ -243,7 +243,11 @@ async function boot(){try{const remote=await window.littlewriter?.load?.();if(re
   window.littlewriter?.onGlobalCounterStatus?.(message=>{counterActive=false;counterError=message;render();announce(message);});
   window.littlewriter?.onBuddyAction?.(action=>{
     if(action==='rest') $('rest-button').click();
-    if(action==='hello') {nextIdle=Date.now()+nextBehaviorDelayMs();announce(pickLine(decideBuddyState({lastKeystrokeAt:lastWriting||null,now:Date.now(),restPhase:save.restTimer.phase})));}
+    if(action==='hello') {
+      nextIdle=Date.now()+nextBehaviorDelayMs();helloUntil=Date.now()+2200;
+      const greeting=pickLine(decideBuddyState({lastKeystrokeAt:lastWriting||null,now:Date.now(),restPhase:save.restTimer.phase}));
+      announce(greeting===line?'Hey! I saved you a seat by the desk.':greeting);
+    }
     if(action==='music') { if(importedAudio&&!importedAudio.paused){importedAudio.pause();save.music.muted=true;persist();render();} else if(importedAudio&&(save.music.track==='local'||LICENSED_STREAMS[save.music.track])){importedAudio.play().catch(()=>{});save.music.muted=false;persist();render();} else if(track) {track.stop();track=null;save.music.muted=true;persist();render();} else if(LICENSED_STREAMS[save.music.track])playMusic(save.music.track,false); else if(save.music.track!=='silent'&&save.music.track!=='local'){save.music.muted=false;track=buildTrack(ensureAudio(),save.music.track,master);persist();render();} else {window.littlewriter?.openEditor?.();musicSheet();} }
     if(action==='count') $('count-toggle').click();
   });

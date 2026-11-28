@@ -101,6 +101,10 @@ function startCounter() {
         if (lines.includes('READY')) {
           if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
             console.error('Counter ready for smoke');
+            buddyWin?.webContents.executeJavaScript("document.getElementById('hello').click()")
+              .then(() => setTimeout(() => editorWin?.webContents.executeJavaScript("document.getElementById('buddy-line').textContent")
+                .then(text => console.error('Buddy greeting changed: ' + (text !== 'The desk is yours. I’ll be right here.'))), 300))
+              .catch(err => console.error('Buddy greeting failed: ' + err.message));
             editorWin?.webContents.executeJavaScript("Boolean(document.getElementById('welcome-start') && document.getElementById('welcome-count')?.checked)")
               .then(ok => console.error('Setup prompt ready: ' + ok)).catch(err => console.error('Setup prompt failed: ' + err.message));
           }

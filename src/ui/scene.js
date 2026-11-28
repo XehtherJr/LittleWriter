@@ -58,6 +58,10 @@ function illustratedScene(ctx, state, now) {
     ctx.fillRect(101-flick*2,126,2,2);
   }
   if(behavior==='sip-coffee'&&!wandering){ctx.fillStyle='#e9c58e';ctx.fillRect(110,103,4,5);}
+  if(Date.now()<(state.helloUntil||0)){
+    ctx.fillStyle='#ffe3a0';ctx.fillRect(Math.round(x)+15,footY-h-11,4,4);
+    ctx.fillRect(Math.round(x)+12,footY-h-8,2,2);ctx.fillRect(Math.round(x)+20,footY-h-8,2,2);
+  }
   if(state.phase==='overdue'){ctx.fillStyle='#f1d196';ctx.fillRect(24,21,3,5);}
 }
 
