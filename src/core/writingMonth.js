@@ -4,8 +4,10 @@
  * Pure functions, date-injected. No AI.
  */
 
+import { todayKey } from './storage.js';
+
 export function monthKey(date = new Date()) {
-  return date.toISOString().slice(0, 7); // YYYY-MM
+  return todayKey(date).slice(0, 7);
 }
 
 export function daysInMonth(year, monthIndex) {
@@ -36,12 +38,12 @@ export function writingMonthProgress(wm, dailyWords = {}, today = new Date()) {
   for (const [dateKey, words] of Object.entries(dailyWords)) {
     if (dateKey.startsWith(mk)) written += words || 0;
   }
-  const todayWords = dailyWords[today.toISOString().slice(0, 10)] || 0;
+  const todayWords = dailyWords[todayKey(today)] || 0;
   // Streak: consecutive days (up to today) with >0 words
   let streak = 0;
   for (let i = 0; i < totalDays; i++) {
-    const d = new Date(today.getTime() - i * 86400000);
-    const key = d.toISOString().slice(0, 10);
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+    const key = todayKey(d);
     if ((dailyWords[key] || 0) > 0) streak++;
     else break;
   }

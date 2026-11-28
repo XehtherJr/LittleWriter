@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - name: Test local-calendar behavior across DST
+        run: TZ=America/Chicago npm test
 
   build-win:
     needs: test

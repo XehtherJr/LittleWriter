@@ -1,5 +1,5 @@
 /* The dashboard is a control room, not an editor. Writing happens in your own app. */
-import { defaultSave, migrate, loadFromBrowser, saveToBrowser, recordWriteDay } from '../core/storage.js';
+import { defaultSave, migrate, loadFromBrowser, saveToBrowser, recordWriteDay, todayKey } from '../core/storage.js';
 import { countExternal, externalProjectWords } from '../core/globalCount.js';
 import { PROJECT_TEMPLATES, createProject, progressOf, rewardFor } from '../core/projects.js';
 import { UPGRADES, OUTFITS, LOCATIONS, DECORATIONS, buyUpgrade, buyOutfit, buyLocation, buyDecoration, toggleDecoration, getLocation, upgradeCost, keystrokesPerWord } from '../core/economy.js';
@@ -26,7 +26,8 @@ let counterActive = false, counterError = '';
 const canvas = $('scene'), ctx = canvas.getContext('2d');
 
 function persist() { saveToBrowser(save); window.littlewriter?.save?.(save); }
-let saveTimer;
+let saveTimer, countRenderTimer;
+function renderCountSoon() { if (!countRenderTimer) countRenderTimer=setTimeout(()=>{countRenderTimer=null;render();},120); }
 function persistSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(persist, 600); }
 function projectWords() {
   const p = save.activeProject;
@@ -43,7 +44,15 @@ function sceneState() {
     behaviorDuration:(behavior?.durationMs||5000)/1000, furniture:getLocation(save.room).furniture,
     decorations:save.placedDecorations, outfit:save.outfit, preset:save.settings.buddyPreset };
 }
-function animate(now) { drawScene(ctx,sceneState(),window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:now); requestAnimationFrame(animate); }
+let lastSceneFrame = -Infinity;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+function animate(now) {
+  // The control room is usually hidden while writing. Never spin its canvas at 60 fps.
+  if (!document.hidden && now-lastSceneFrame >= (reducedMotion.matches ? 1000 : 50)) {
+    drawScene(ctx,sceneState(),reducedMotion.matches?0:now); lastSceneFrame=now;
+  }
+  requestAnimationFrame(animate);
+}
 function sync() { window.littlewriter?.sendCompanion?.({ ...sceneState(), buddyName:save.settings.buddyName, line,
   words:save.activeProject ? projectWords() : 0, goal:save.activeProject?.goalWords || 0, coins:save.coins }); }
 function announce(text) { line=text; $('buddy-line').textContent=text; $('announce').textContent=text; sync(); }
@@ -54,7 +63,7 @@ function render() {
   $('status-lamp').classList.toggle('off',!counterActive);
   $('session-title').textContent=p?p.name:'Just write.';
   $('session-subtitle').textContent=p?'Your buddy is working on a little project too. Keep writing wherever you like.':'Your buddy will keep you company in the corner while you write anywhere on your computer.';
-  const day=new Date().toISOString().slice(0,10);
+  const day=todayKey();
   $('word-count').textContent=(save.stats.dailyWords?.[day]||0).toLocaleString();
   $('meter-fill').style.width=(progress?.pct||0)+'%';
   $('project-meter').setAttribute('aria-valuenow',String(progress?.pct||0));
@@ -194,8 +203,8 @@ function startTicker() { return setInterval(()=>{const result=tick(save.restTime
   if(!behavior&&Date.now()>nextIdle&&save.restTimer.phase!=='resting'){behavior=pickIdleBehavior();behaviorStartedAt=Date.now();nextIdle=behaviorStartedAt+behavior.durationMs+nextBehaviorDelayMs();line=behavior.line;$('buddy-line').textContent=line;}
   render();},1000); }
 async function boot(){try{const remote=await window.littlewriter?.load?.();if(remote)save=migrate(remote);}catch{}
-  window.littlewriter?.onGlobalCount?.(({presses,deletes})=>{if(!counterActive)return;const day=new Date().toISOString().slice(0,10);const result=countExternal(save.stats,save.activeProject,presses,deletes,day);
-    save.stats=result.stats;if(result.project)save.activeProject=result.project;if(presses>0)lastWriting=Date.now();if(result.wordsAdded)save.stats=recordWriteDay(save.stats);finishProject();render();persistSoon();});
+  window.littlewriter?.onGlobalCount?.(({presses,deletes})=>{if(!save.settings.globalCounting)return;const day=todayKey();const result=countExternal(save.stats,save.activeProject,presses,deletes,day);
+    save.stats=result.stats;if(result.project)save.activeProject=result.project;if(presses>0)lastWriting=Date.now();if(result.wordsAdded)save.stats=recordWriteDay(save.stats);finishProject();renderCountSoon();persistSoon();});
   window.littlewriter?.onGlobalCounterStatus?.(message=>{counterActive=false;counterError=message;render();announce(message);});
   window.littlewriter?.onUpdateStatus?.(status=>{updateMessage=status.message;if(status.state==='downloaded')updateReady=true;if(status.state==='downloaded')updateMessage='Update ready — install from Settings';render();if(status.state==='downloaded'&&!$('backdrop').classList.contains('hidden')){const node=$('update-status');if(node){node.innerHTML='Update ready. <button id="install-update" class="small">Restart to install</button>';$('install-update').onclick=()=>window.littlewriter.installUpdate();}}});
   if(window.littlewriter?.platform==='win32'&&save.settings.globalCounting){const r=await window.littlewriter.setGlobalCounter(true);counterActive=!!r?.ok;if(!r?.ok){counterError=r?.message||'Background counting could not start.';announce(counterError);}}
