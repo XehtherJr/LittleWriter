@@ -9,6 +9,9 @@ const fs = require('fs');
 const { writeSave, readSave } = require('./save-store.cjs');
 const { spawn } = require('child_process');
 const { autoUpdater } = require('electron-updater');
+// A click on the corner window reaches the audio owner through IPC. Preserve that
+// explicit user choice when Chromium evaluates playback in the dashboard renderer.
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 // CI smoke test only: isolate its save from the runner's actual user profile.
 if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
