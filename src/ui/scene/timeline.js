@@ -1,7 +1,7 @@
 /* Deterministic room activity choreography. No per-window mutable animation state. */
 export const HOME = 154;
 export const STATIONS = Object.freeze({
-  desk: 154, fridge: 284, couch: 62, window: 67, bookshelf: 258,
+  desk: 154, fridge: 300, couch: 62, window: 67, bookshelf: 258,
   plant: 31, espresso: 281, cat: 51, ladder: 258, squirrel: 67,
   fireplace: 62, globe: 258, birdbath: 31
 });

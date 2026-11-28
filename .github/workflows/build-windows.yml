@@ -1,7 +1,7 @@
 name: Build Windows app
 
 permissions:
-  contents: read
+  contents: write
 
 on:
   push:
@@ -69,3 +69,12 @@ jobs:
         with:
           name: LittleWriter-Windows
           path: dist/*
+      - name: Publish GitHub Release (on tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/LittleWriter-Setup-*.exe
+            dist/LittleWriter-Setup-*.exe.blockmap
+            dist/latest.yml
+          generate_release_notes: true

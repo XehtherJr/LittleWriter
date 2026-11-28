@@ -54,3 +54,5 @@ body { background:#d8dfd4; }
 .action { background:#59675b;color:#f5efdf;border-color:#59675b; }
 .action:hover { background:#383e35; }
 @media(max-width:850px){.home{grid-template-columns:1fr}.sidebar{padding:14px}}
+
+#welcome-preview{display:block;width:min(100%,400px);height:auto;margin:12px auto;border:3px solid #59675b;image-rendering:pixelated;background:#aab79c}

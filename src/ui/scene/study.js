@@ -62,9 +62,10 @@ function architecture(c,state,time){
   if(!cafe&&!library){framed(c,119,30,22,25,P.wood,P.paper);box(c,124,38,12,2,P.sage);box(c,124,43,9,2,P.sage);}
   box(c,179,12,2,18,P.frame);box(c,166,30,29,7,P.frame);box(c,170,37,21,3,night?P.light:'#c7b495');
   // Room-specific accent props preserve spatial plausibility.
-  if(cafe){box(c,301,97,13,25,P.frame);box(c,303,99,9,18,P.light);}
-  else if(cabin){box(c,6,97,18,27,P.frame);box(c,10,105,11,15,P.terracotta);}
-  else {box(c,304,99,12,28,P.wood);box(c,304,90,12,12,'#678c69');box(c,308,83,3,14,'#678c69');}
+  if(cafe){framed(c,300,114,18,35,P.frame,'#aab6b0');box(c,305,118,7,3,P.light);box(c,305,127,6,5,P.terracotta);}
+  else {framed(c,300,119,18,47,P.frame,'#bcc5b8');box(c,302,139,14,2,P.frame);box(c,304,127,2,7,P.frame);box(c,304,146,2,7,P.frame);}
+  if(cabin){box(c,3,122,24,31,P.frame);box(c,7,127,16,18,P.terracotta);box(c,11,132,9,14,P.light);}
+  else {box(c,15,137,17,15,P.terracotta);box(c,18,123,11,16,'#678c69');box(c,11,128,12,6,'#678c69');box(c,27,125,9,8,'#678c69');}
   const deco=state.decorations||[];
   if(deco.includes('fairylights'))for(let x=8;x<314;x+=17)box(c,x,8+(x%3)*2,3,3,P.light);
   if(deco.includes('poster'))framed(c,199,37,21,28,P.frame,P.paper);
@@ -78,7 +79,8 @@ function companion(c,state,x,foot,phase,time){
   const frog=state.preset==='frog',cat=state.preset==='cat',robot=state.preset==='robot',ghost=state.preset==='ghost';
   const face=frog?'#91b783':cat?'#d0ad88':robot?'#aabac0':ghost?'#e9e8da':'#ddaf88';
   const hair=frog?'#6b8d65':cat?'#88664c':robot?'#536477':ghost?'#d5d9d0':'#594738';
-  const coat=state.outfit==='pajamas'?P.terracotta:state.outfit==='tux'?P.frame:state.outfit==='sweater'?'#c2a978':P.sage;
+  const coats={pajamas:P.terracotta,tux:P.frame,suit:P.frame,sweater:'#c2a978',overalls:P.rain,apron:'#a88669',dress:'#a47985',wizard:'#73617b',astronaut:'#d0d6ca',labcoat:P.paper,onesie:'#688a70',scarf:'#799080',cap:P.rain,beanie:'#9e7665'};
+  const coat=coats[state.outfit]||P.sage;
   const moving=phase==='travel';
   const seated=phase==='idle'&&x===HOME;
   const bob=moving?Math.round(Math.abs(Math.sin(time/85))*2):0;
@@ -104,6 +106,13 @@ function companion(c,state,x,foot,phase,time){
   if(state.outfit==='glasses'){box(c,x-11,y-62,10,9,P.frame);box(c,x+2,y-62,10,9,P.frame);box(c,x-1,y-59,3,2,P.frame);}
   if(state.outfit==='cap'){box(c,x-14,y-72,29,5,P.rain);box(c,x+9,y-68,12,3,P.rain);}
   if(state.outfit==='beanie'){box(c,x-16,y-75,32,8,P.terracotta);}
+  if(state.outfit==='crown'){box(c,x-12,y-77,24,5,P.light);for(let i=0;i<3;i++)box(c,x-10+i*8,y-81,4,5,P.light);}
+  if(state.outfit==='wizard'){box(c,x-14,y-74,28,4,'#73617b');box(c,x-5,y-87,11,13,'#73617b');}
+  if(state.outfit==='scarf'){box(c,x-15,y-44,30,5,P.terracotta);box(c,x+9,y-41,5,13,P.terracotta);}
+  if(state.outfit==='overalls'){box(c,x-12,y-42,5,17,P.rain);box(c,x+7,y-42,5,17,P.rain);}
+  if(state.outfit==='apron'||state.outfit==='labcoat'){box(c,x-11,y-39,22,19,P.paper);box(c,x-7,y-27,14,2,P.wood);}
+  if(state.outfit==='astronaut'){box(c,x-17,y-73,34,32,P.paper);box(c,x-14,y-68,28,24,'#7299a4');box(c,x-11,y-64,22,17,face);}
+  if(state.outfit==='onesie'){box(c,x-14,y-73,28,7,coat);box(c,x-15,y-69,6,19,coat);}
   const writing=seated&&Date.now()-(state.typingPulse||0)<1100;
   if(seated){
     const arm=writing?Math.round(Math.sin(time/60)*3):0;

@@ -211,6 +211,7 @@ function startTicker() { return setInterval(()=>{const result=tick(save.restTime
   render();},1000); }
 function onboardingSheet() {
   openSheet('Meet your writing buddy', `<p>One tiny companion, wherever you write. Pick a starting look. You can change it later.</p>
+    <canvas id="welcome-preview" width="320" height="180" role="img" aria-label="Preview of your selected companion and room"></canvas>
     <label for="welcome-name">Buddy's name</label><input id="welcome-name" maxlength="20" value="${safe(save.settings.buddyName)}">
     <label for="welcome-character">Buddy</label><select id="welcome-character"><option value="writer">Writer</option><option value="cat">Cat</option><option value="robot">Robot</option><option value="frog">Frog</option><option value="ghost">Ghost</option></select>
     <label for="welcome-outfit">Outfit</label><select id="welcome-outfit">${[...new Set([save.outfit,'hoodie','pajamas'])].map(id=>`<option value="${safe(id)}">${safe(OUTFITS.find(o=>o.id===id)?.name||id)}</option>`).join('')}</select>
@@ -222,6 +223,9 @@ function onboardingSheet() {
       // This setup is an explicit choice: recommend on, even for older saves that
       // may have been persisted as paused after a helper failure.
       $('welcome-count').checked=true;
+      const preview=()=>drawScene($('welcome-preview').getContext('2d'),{...sceneState(),preset:$('welcome-character').value,outfit:$('welcome-outfit').value,room:$('welcome-room').value,phase:'idle',behavior:null},performance.now());
+      for(const id of ['welcome-character','welcome-outfit','welcome-room'])$(id).addEventListener('change',preview);
+      preview();
       $('welcome-start').onclick=()=>{
         save.settings.buddyName=$('welcome-name').value.trim().slice(0,20)||'Buddy';
         save.settings.buddyPreset=$('welcome-character').value;

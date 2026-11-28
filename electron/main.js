@@ -27,7 +27,7 @@ let buddyVisible = true;
 let quitting = false;
 let latestCompanion = null;
 let updateReady = false;
-const RELEASES_URL = 'https://github.com/XehtherJr/LittleWriter-Releases/releases';
+const RELEASES_URL = 'https://github.com/XehtherJr/LittleWriter/releases';
 let updateNote = { state: 'idle', message: '' };
 function reportUpdate(state, message) {
   updateNote = {state,message};
