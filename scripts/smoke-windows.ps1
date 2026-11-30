@@ -21,7 +21,10 @@ try {
     $startupLog = Get-Content (Join-Path $root 'stderr.txt') -Raw -ErrorAction SilentlyContinue
     if ($startupLog -match 'Counter ready for smoke') { $ready = $true; break }
   }
-  if (-not $ready) { throw "Packaged counter never became ready: $startupLog" }
+  if (-not $ready) {
+    $startupSave = try { Get-Content $savePath -Raw | ConvertFrom-Json } catch { $null }
+    throw "Packaged counter never became ready: saveExists=$([bool]$startupSave), version=$($startupSave.version), optedIn=$($startupSave.settings.globalCounting), keys=$($startupSave.stats.totalKeystrokes); $startupLog"
+  }
   Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
