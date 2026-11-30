@@ -161,7 +161,6 @@ const editorExternalLinks = [
 ];
 
 function createEditor() {
-  smokeLog('[smoke] before dashboard BrowserWindow constructor');
   editorWin = new BrowserWindow({
     width: 1040,
     height: 680,
@@ -179,7 +178,6 @@ function createEditor() {
       backgroundThrottling: false,
     },
   });
-  smokeLog('[smoke] after dashboard BrowserWindow constructor');
   if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
     editorWin.webContents.on('console-message', (_event, ...details) => smokeLog('Renderer console: ' + JSON.stringify(details).slice(0, 1800)));
     editorWin.webContents.on('did-fail-load', (_event, code, description) => smokeLog('Renderer load failed: ' + code + ' ' + description));
@@ -201,9 +199,7 @@ function createEditor() {
     });
   }
   secureWindowNavigation(editorWin, EDITOR_FILE, editorExternalLinks);
-  smokeLog('[smoke] before editor loadFile');
-  editorWin.loadFile(EDITOR_FILE).then(() => smokeLog('[smoke] editor loadFile resolved')).catch(error => smokeLog('[smoke] editor loadFile rejected: ' + error.message));
-  smokeLog('[smoke] after editor loadFile');
+  editorWin.loadFile(EDITOR_FILE);
   editorWin.once('ready-to-show', () => {
     const smoke = process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA;
     if (!smoke && !fs.existsSync(SAVE_FILE())) editorWin.show();
@@ -373,7 +369,6 @@ if (!gotLock) {
     openEditor();
   });
   app.whenReady().then(() => {
-    smokeLog('[smoke] app whenReady');
     createEditor();
     createBuddy();
     createTray();
