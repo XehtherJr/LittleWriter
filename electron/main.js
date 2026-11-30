@@ -22,10 +22,7 @@ if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
   app.setPath('userData', isolated);
 }
 function smokeLog(message) {
-  if (process.env.CI !== 'true' || !process.env.LITTLEWRITER_SMOKE_USER_DATA) return;
-  const line = `${new Date().toISOString()} ${message}`;
-  console.error(line);
-  try { fs.appendFileSync(path.join(process.env.LITTLEWRITER_SMOKE_USER_DATA, 'smoke-main.log'), line + '\\n'); } catch { /* diagnostics must never affect the app */ }
+  if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error(`[smoke] ${message}`);
 }
 
 let editorWin = null;
