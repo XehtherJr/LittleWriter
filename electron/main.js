@@ -369,10 +369,14 @@ if (!gotLock) {
     openEditor();
   });
   app.whenReady().then(() => {
+    const smoke = process.env.CI === 'true' && !!process.env.LITTLEWRITER_SMOKE_USER_DATA;
     createEditor();
-    createBuddy();
-    createTray();
-    configureUpdates();
+    // Hosted Windows runners may not provide a desktop shell for transparent/tray windows.
+    if (!smoke) {
+      createBuddy();
+      createTray();
+      configureUpdates();
+    }
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) { createEditor(); createBuddy(); }
     });
