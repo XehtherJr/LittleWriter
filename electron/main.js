@@ -69,7 +69,9 @@ function startCounter() {
   if (counterStartPromise) return counterStartPromise;
   if (globalCounter) return Promise.resolve({ ok: true, message: 'Counting keys outside LittleWriter.' });
   const helperPath = app.isPackaged ? path.join(process.resourcesPath, 'global-keys.ps1') : path.join(__dirname, 'global-keys.ps1');
-  if (!fs.existsSync(helperPath)) return Promise.resolve({ ok: false, message: 'Background counter helper is missing. Reinstall or update LittleWriter.' });
+  const helperExists = fs.existsSync(helperPath);
+  if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error(`[smoke] startCounter platform=${process.platform} packaged=${app.isPackaged} helperExists=${helperExists}`);
+  if (!helperExists) return Promise.resolve({ ok: false, message: 'Background counter helper is missing. Reinstall or update LittleWriter.' });
   counterRequested = true;
   counterStartPromise = new Promise(resolve => {
     let proc, settled = false, error = '';
@@ -270,8 +272,11 @@ ipcMain.handle('save', (event, data) => {
 });
 
 ipcMain.handle('load', event => {
-  if (!fromEditor(event)) return null;
+  const authorized = fromEditor(event);
+  if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error(`[smoke] dashboard load IPC authorized=${authorized}`);
+  if (!authorized) return null;
   const result = readSaveWithRecovery(SAVE_FILE());
+  if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error(`[smoke] save found=${!!result.data} counting=${result.data?.settings?.globalCounting === true} version=${result.data?.version ?? 'none'}`);
   if (result.recoveredFrom) console.warn(`[save] recovered a valid save backup (${result.recoveredFrom})`);
   return result;
 });
@@ -285,7 +290,9 @@ ipcMain.on('companion-state', (event, payload) => {
 });
 
 ipcMain.handle('global-counter', (event, enabled) => {
-  if (!fromEditor(event)) return { ok: false, message: 'Only the dashboard can control counting.' };
+  const authorized = fromEditor(event);
+  if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error(`[smoke] counter IPC authorized=${authorized} enabled=${enabled}`);
+  if (!authorized) return { ok: false, message: 'Only the dashboard can control counting.' };
   if (typeof enabled !== 'boolean') return { ok: false, message: 'Invalid counting preference.' };
   if (!enabled) { stopCounter(); return { ok: true, message: 'System-wide counting off.' }; }
   return startCounter();
