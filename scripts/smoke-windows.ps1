@@ -23,7 +23,8 @@ try {
   }
   if (-not $ready) {
     $startupSave = try { Get-Content $savePath -Raw | ConvertFrom-Json } catch { $null }
-    throw "Packaged counter never became ready: saveExists=$([bool]$startupSave), version=$($startupSave.version), optedIn=$($startupSave.settings.globalCounting), keys=$($startupSave.stats.totalKeystrokes); $startupLog"
+    $mainDiagnostics = Get-Content (Join-Path $saveDir 'smoke-main.log') -Raw -ErrorAction SilentlyContinue
+    throw "Packaged counter never became ready: saveExists=$([bool]$startupSave), version=$($startupSave.version), optedIn=$($startupSave.settings.globalCounting), keys=$($startupSave.stats.totalKeystrokes); stderr=$startupLog; main=$mainDiagnostics"
   }
   Add-Type -TypeDefinition @'
 using System;

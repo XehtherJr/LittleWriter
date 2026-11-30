@@ -21,6 +21,12 @@ if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
   fs.mkdirSync(isolated, { recursive: true });
   app.setPath('userData', isolated);
 }
+function smokeLog(message) {
+  if (process.env.CI !== 'true' || !process.env.LITTLEWRITER_SMOKE_USER_DATA) return;
+  const line = `${new Date().toISOString()} ${message}`;
+  console.error(line);
+  try { fs.appendFileSync(path.join(process.env.LITTLEWRITER_SMOKE_USER_DATA, 'smoke-main.log'), line + '\\n'); } catch { /* diagnostics must never affect the app */ }
+}
 
 let editorWin = null;
 let buddyWin = null;
@@ -70,7 +76,7 @@ function startCounter() {
   if (globalCounter) return Promise.resolve({ ok: true, message: 'Counting keys outside LittleWriter.' });
   const helperPath = app.isPackaged ? path.join(process.resourcesPath, 'global-keys.ps1') : path.join(__dirname, 'global-keys.ps1');
   const helperExists = fs.existsSync(helperPath);
-  if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error(`[smoke] startCounter platform=${process.platform} packaged=${app.isPackaged} helperExists=${helperExists}`);
+  smokeLog(`[smoke] startCounter platform=${process.platform} packaged=${app.isPackaged} helperExists=${helperExists}`);
   if (!helperExists) return Promise.resolve({ ok: false, message: 'Background counter helper is missing. Reinstall or update LittleWriter.' });
   counterRequested = true;
   counterStartPromise = new Promise(resolve => {
@@ -139,11 +145,11 @@ const SAVE_FILE = () => path.join(app.getPath('userData'), 'littlewriter-save.js
 function secureWindowNavigation(win, expectedFile, allowedExternal = []) {
   win.webContents.on('will-navigate', (event, url) => {
     const allowed = isExpectedLocalFile(url, expectedFile);
-    if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error(`[smoke] will-navigate allowed=${allowed} url=${url}`);
+    smokeLog(`[smoke] will-navigate allowed=${allowed} url=${url}`);
     if (!allowed) event.preventDefault();
   });
   if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
-    win.webContents.on('did-navigate', (_event, url) => console.error(`[smoke] did-navigate url=${url}`));
+    win.webContents.on('did-navigate', (_event, url) => smokeLog(`[smoke] did-navigate url=${url}`));
   }
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (allowedExternal.includes(url)) shell.openExternal(url);
@@ -175,23 +181,23 @@ function createEditor() {
     },
   });
   if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
-    editorWin.webContents.on('console-message', (_event, ...details) => console.error('Renderer console: ' + JSON.stringify(details).slice(0, 1800)));
-    editorWin.webContents.on('did-fail-load', (_event, code, description) => console.error('Renderer load failed: ' + code + ' ' + description));
-    editorWin.webContents.on('did-start-loading', () => console.error('[smoke] dashboard did-start-loading'));
-    editorWin.webContents.on('dom-ready', () => console.error('[smoke] dashboard dom-ready'));
-    editorWin.webContents.on('did-finish-load', () => console.error('[smoke] dashboard did-finish-load'));
-    editorWin.webContents.on('render-process-gone', (_event, details) => console.error('[smoke] dashboard renderer gone: ' + JSON.stringify(details)));
-    editorWin.webContents.on('did-fail-provisional-load', (_event, code, description, url) => console.error(`[smoke] dashboard provisional load failed: ${code} ${description} ${url}`));
+    editorWin.webContents.on('console-message', (_event, ...details) => smokeLog('Renderer console: ' + JSON.stringify(details).slice(0, 1800)));
+    editorWin.webContents.on('did-fail-load', (_event, code, description) => smokeLog('Renderer load failed: ' + code + ' ' + description));
+    editorWin.webContents.on('did-start-loading', () => smokeLog('[smoke] dashboard did-start-loading'));
+    editorWin.webContents.on('dom-ready', () => smokeLog('[smoke] dashboard dom-ready'));
+    editorWin.webContents.on('did-finish-load', () => smokeLog('[smoke] dashboard did-finish-load'));
+    editorWin.webContents.on('render-process-gone', (_event, details) => smokeLog('[smoke] dashboard renderer gone: ' + JSON.stringify(details)));
+    editorWin.webContents.on('did-fail-provisional-load', (_event, code, description, url) => smokeLog(`[smoke] dashboard provisional load failed: ${code} ${description} ${url}`));
     setInterval(() => {
       try {
         const contents = editorWin?.webContents;
-        console.error(`[smoke] dashboard state: alive=${!!contents&&!contents.isDestroyed()} url=${contents?.getURL?.()||''} loading=${contents?.isLoading?.()??'unknown'}`);
-      } catch (error) { console.error('[smoke] dashboard state probe failed: ' + error.message); }
+        smokeLog(`[smoke] dashboard state: alive=${!!contents&&!contents.isDestroyed()} url=${contents?.getURL?.()||''} loading=${contents?.isLoading?.()??'unknown'}`);
+      } catch (error) { smokeLog('[smoke] dashboard state probe failed: ' + error.message); }
     }, 5000).unref();
     editorWin.webContents.once('did-finish-load', () => {
       editorWin.webContents.executeJavaScript(`(async()=>{const api=window.littlewriter;let result=null;try{result=await api?.load?.()}catch(error){return {api:!!api,platform:api?.platform,loadError:error.message}}return {api:!!api,platform:api?.platform,loadAvailable:typeof api?.load==='function',saveFound:!!result?.data,optedIn:result?.data?.settings?.globalCounting===true}})()`)
-        .then(state => console.error('[smoke] dashboard renderer: ' + JSON.stringify(state)))
-        .catch(error => console.error('[smoke] dashboard diagnostics failed: ' + error.message));
+        .then(state => smokeLog('[smoke] dashboard renderer: ' + JSON.stringify(state)))
+        .catch(error => smokeLog('[smoke] dashboard diagnostics failed: ' + error.message));
     });
   }
   secureWindowNavigation(editorWin, EDITOR_FILE, editorExternalLinks);
@@ -239,7 +245,7 @@ function createBuddy() {
         }
       }, 250);
       buddyWin.webContents.executeJavaScript("Boolean(window.littlewriter?.openEditor && window.littlewriter?.buddyAction && document.getElementById('open')?.onclick && document.getElementById('hide')?.onclick && document.getElementById('quit')?.onclick)")
-        .then(ok => console.error('Companion controls ready: ' + ok)).catch(error => console.error('Companion controls failed: ' + error.message));
+        .then(ok => smokeLog('Companion controls ready: ' + ok)).catch(error => smokeLog('Companion controls failed: ' + error.message));
     }
   });
   buddyWin.setAlwaysOnTop(true, 'floating');
@@ -298,10 +304,10 @@ ipcMain.handle('save', (event, data) => {
 
 ipcMain.handle('load', event => {
   const authorized = fromEditor(event);
-  if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error(`[smoke] dashboard load IPC authorized=${authorized}`);
+  smokeLog(`[smoke] dashboard load IPC authorized=${authorized}`);
   if (!authorized) return null;
   const result = readSaveWithRecovery(SAVE_FILE());
-  if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error(`[smoke] save found=${!!result.data} counting=${result.data?.settings?.globalCounting === true} version=${result.data?.version ?? 'none'}`);
+  smokeLog(`[smoke] save found=${!!result.data} counting=${result.data?.settings?.globalCounting === true} version=${result.data?.version ?? 'none'}`);
   if (result.recoveredFrom) console.warn(`[save] recovered a valid save backup (${result.recoveredFrom})`);
   return result;
 });
@@ -316,7 +322,7 @@ ipcMain.on('companion-state', (event, payload) => {
 
 ipcMain.handle('global-counter', (event, enabled) => {
   const authorized = fromEditor(event);
-  if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error(`[smoke] counter IPC authorized=${authorized} enabled=${enabled}`);
+  smokeLog(`[smoke] counter IPC authorized=${authorized} enabled=${enabled}`);
   if (!authorized) return { ok: false, message: 'Only the dashboard can control counting.' };
   if (typeof enabled !== 'boolean') return { ok: false, message: 'Invalid counting preference.' };
   if (!enabled) { stopCounter(); return { ok: true, message: 'System-wide counting off.' }; }
