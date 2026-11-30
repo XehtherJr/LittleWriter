@@ -35,7 +35,8 @@ export const OUTFITS = [
 
 /** Buddy character presets — species/look. Changes the pixel buddy. */
 export const BUDDY_PRESETS = [
-  { id: 'writer', name: 'Writer', icon: '✍️', blurb: 'Classic human writer. Ambitious, low discipline.', defaultName: 'Bill' },
+  { id: 'writer', name: 'Writer', icon: '✍️', blurb: 'A quiet bookworm.', defaultName: 'Robin' },
+  { id: 'juniper', name: 'Storyteller', icon: '📖', blurb: 'Always has another story.', defaultName: 'Juniper' },
   { id: 'cat', name: 'Cat', icon: '🐈', blurb: 'A cat who writes. Judges your word count.', defaultName: 'Miso' },
   { id: 'robot', name: 'Robot', icon: '🤖', blurb: 'A tiny robot. Types at 400 WPM (allegedly).', defaultName: 'Beep' },
   { id: 'ghost', name: 'Ghost', icon: '👻', blurb: 'A friendly ghost. Haunts your drafts (helpfully).', defaultName: 'Boo' },

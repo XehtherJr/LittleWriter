@@ -22,14 +22,15 @@ test('deserialize bad JSON returns defaults', () => {
   assert.equal(s.outfit, 'hoodie');
 });
 
-test('migrate v1 (skills) → v4 (upgrades and automatic counting)', () => {
+test('migrate v1 (skills) → v4 (upgrades without activating counting)', () => {
   const v1 = { version: 1, coins: 50, skills: { focus: { level: 3, xp: 10 } }, stats: { totalWords: 100 } };
   const m = migrate(v1);
   assert.equal(m.coins, 50);
   assert.equal(m.stats.totalWords, 100);
   assert.deepEqual(m.upgrades, { typingSpeed: 1, writingQuality: 1, scopeHandling: 1 });
   assert.equal(m.version, 4);
-  assert.equal(m.settings.globalCounting, true);
+  assert.equal(m.settings.globalCounting, false);
+  assert.equal(m.setupPromptSeen, false);
 });
 
 test('recordWriteDay builds streaks', () => {
@@ -50,7 +51,8 @@ test('new saves count automatically; v4 opt-out survives migration', () => {
   const saved = defaultSave();
   saved.settings.globalCounting = false;
   assert.equal(deserialize(serialize(saved)).settings.globalCounting, false);
-  assert.equal(migrate({ version: 3, settings: { globalCounting: false } }).settings.globalCounting, true);
+  assert.equal(migrate({ version: 3, settings: { globalCounting: false } }).settings.globalCounting, false);
+  assert.equal(migrate({ version: 3, settings: { globalCounting: true }, setupPromptSeen: true }).setupPromptSeen, false);
 });
 
 test('writing day uses local calendar, including DST-adjacent midnights', () => {
@@ -70,4 +72,14 @@ test('fresh saves offer buddy setup, migrated saves never reset the chosen buddy
   const finished = defaultSave();
   finished.onboardingDone = true;
   assert.equal(migrate(finished).onboardingDone, true);
+});
+
+test('upgraded saves see setup once without silently overriding an intentional pause', () => {
+  const upgraded = migrate({ version: 4, onboardingDone: true, settings: { buddyName: 'Pip', globalCounting: false }, room: 'cafe' });
+  assert.equal(upgraded.setupPromptSeen, false);
+  assert.equal(upgraded.settings.buddyName, 'Pip');
+  assert.equal(upgraded.settings.globalCounting, false);
+  assert.equal(upgraded.room, 'cafe');
+  upgraded.setupPromptSeen = true;
+  assert.equal(migrate(upgraded).setupPromptSeen, true);
 });

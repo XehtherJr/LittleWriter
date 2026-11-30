@@ -1,13 +1,18 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>LittleWriter · Buddy's room</title>
 <style>
-*{box-sizing:border-box}html,body{width:360px;height:276px;margin:0;background:transparent;overflow:hidden;color:#332c27;font:13px Georgia,serif}
-#card{margin:3px;background:#eee6d2;border:2px solid #332c27;box-shadow:3px 3px #332c27;width:353px;height:269px;padding:5px}
-header{height:25px;display:flex;justify-content:space-between;align-items:center;padding:0 4px;font-size:11px;letter-spacing:.08em;font-weight:700;user-select:none;-webkit-app-region:drag}
-button{-webkit-app-region:no-drag;cursor:pointer;border:1px solid #57433a;background:#f7edce;color:#332c27;font:11px 'Segoe UI',system-ui,sans-serif;min-height:24px;padding:1px 5px}button:hover,button:focus-visible{background:#c2b79d;outline:1px solid #332c27}
-.window-actions{display:flex;gap:3px}.window-actions button{min-height:22px}canvas{width:337px;height:187px;image-rendering:pixelated;display:block}
-footer{height:44px;display:flex;flex-direction:column;gap:2px;padding:2px 4px}#line{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:italic;font-size:11px}#actions{display:flex;align-items:center;gap:3px}#actions button{font-size:11px}#open{margin-left:auto;font-weight:bold}#title{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:245px}
-</style></head><body><div id="card"><header><span id="title">Bill’s room</span><span class="window-actions"><button id="hide" aria-label="Hide buddy and open dashboard">Hide</button><button id="quit" title="Quit LittleWriter and stop music and counting" aria-label="Quit LittleWriter">×</button></span></header>
+*{box-sizing:border-box}html,body{width:360px;height:276px;margin:0;overflow:hidden;background:transparent;color:#383e35;font:13px Georgia,serif}
+#card{margin:3px;width:353px;height:269px;border:3px solid #59675b;background:#f5efdf;box-shadow:2px 2px #383e35;padding:4px}
+header{height:26px;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:0 3px;font:12px Georgia,serif;user-select:none;-webkit-app-region:drag}
+.heading{min-width:0;display:flex;align-items:baseline;gap:8px}.heading b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:135px}.heading small{font:10px Consolas,monospace;white-space:nowrap;color:#59675b}
+.window-actions{display:flex;gap:2px}button{-webkit-app-region:no-drag;cursor:pointer;border:1px solid #59675b;background:#f5efdf;color:#383e35;font:11px 'Segoe UI',sans-serif;min-height:22px;padding:1px 6px}
+button:hover,button:focus-visible{background:#aab79c;outline:2px solid #383e35;outline-offset:1px}
+.window-actions button{min-width:22px;border:0;background:transparent;font-size:15px}
+canvas{display:block;width:337px;height:187px;image-rendering:pixelated;border:2px solid #59675b;background:#aab79c}
+footer{height:44px;padding:3px 2px;display:flex;flex-direction:column;gap:3px}#line{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:italic 12px Georgia,serif}
+#actions{display:flex;align-items:center;gap:3px}#actions button{font-size:10px;min-height:21px}#open{margin-left:auto}
+.high-contrast #card{background:#171a18;color:#f5efdf;border-color:#f5efdf}.high-contrast button{background:#171a18;color:#f5efdf;border-color:#f5efdf}.high-contrast .heading small{color:#f5efdf}.high-contrast button:hover,.high-contrast button:focus-visible{background:#414c41}
+</style></head><body><div id="card"><header><span class="heading"><b id="title">Bill’s room</b><small id="mini-count" aria-live="polite">≈ 0 words today</small></span><span class="window-actions"><button id="hide" aria-label="Hide buddy and open dashboard" title="Hide and open Buddy’s Room">−</button><button id="quit" title="Quit LittleWriter and stop music and counting" aria-label="Quit LittleWriter">×</button></span></header>
 <canvas id="scene" width="320" height="180" role="img" aria-label="Pixel-art buddy writing in a room"></canvas>
 <footer><div id="line">The desk is yours. I’ll be right here.</div><div id="actions"><button id="hello">Say hi</button><button id="rest">Rest</button><button id="music">Music</button><button id="count">Pause</button><button id="open" aria-label="Open LittleWriter dashboard">Open ↗</button></div></footer></div>
 <script type="module" src="src/ui/companion.js"></script></body></html>

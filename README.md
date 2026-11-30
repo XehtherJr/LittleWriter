@@ -10,7 +10,7 @@ Inspired by [Little Writer Desktop Companion](https://store.steampowered.com/app
 
 [**Download for Windows**](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.6.1.exe) · [All releases](https://github.com/XehtherJr/LittleWriter/releases)
 
-Install once. Later versions are checked in the background; when one is ready, restart from Settings or the tray menu to install it. No account required. Only the Windows NSIS installer supports in-app updates.
+The linked installer is v0.6.1. The visual overhaul is unreleased. Now that releases are public, future installed versions can check for updates automatically. v0.6.1 does not have working update checks and will need the next installer installed manually once. The app needs no account.
 
 ## From source
 

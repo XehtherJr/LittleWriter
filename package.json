@@ -1,14 +1,14 @@
 {
   "name": "littlewriter",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "LittleWriter — a cozy desktop writing companion. Type, and your little buddy writes too. Rule-based writing help (no AI), procedural focus music, rest timer, and a productivity-reward loop for casual writers.",
   "main": "electron/main.js",
   "author": "LittleWriter contributors",
   "license": "Apache-2.0",
   "scripts": {
     "start": "electron .",
-    "test": "node --test src/core/*.test.js",
-    "test:watch": "node --test --watch src/core/*.test.js",
+    "test": "node --test src/core/*.test.js src/ui/scene/*.test.js",
+    "test:watch": "node --test --watch src/core/*.test.js src/ui/scene/*.test.js",
     "dist:win": "electron-builder --win --x64 --publish never",
     "dist:win:portable": "electron-builder --win --x64 --publish never --config.win.target=portable",
     "pack": "electron-builder --dir"

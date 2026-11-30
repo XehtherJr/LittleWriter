@@ -27,6 +27,7 @@ let buddyVisible = true;
 let quitting = false;
 let latestCompanion = null;
 let updateReady = false;
+const RELEASES_URL = 'https://github.com/XehtherJr/LittleWriter/releases';
 let updateNote = { state: 'idle', message: '' };
 function reportUpdate(state, message) {
   updateNote = {state,message};
@@ -43,7 +44,7 @@ function configureUpdates() {
   autoUpdater.on('update-not-available', () => reportUpdate('current','You are up to date.'));
   autoUpdater.on('download-progress', progress => reportUpdate('downloading', `Downloading update · ${Math.round(progress.percent)}%`));
   autoUpdater.on('update-downloaded', info => {updateReady=true;reportUpdate('downloaded',`v${info.version} is ready to install.`);});
-  autoUpdater.on('error', error => reportUpdate('error',`Update check failed: ${error.message}`));
+  autoUpdater.on('error', () => reportUpdate('error','Update check unavailable. Open Releases from Settings.'));
   setTimeout(() => autoUpdater.checkForUpdates().catch(()=>{}), 10000);
   setInterval(() => autoUpdater.checkForUpdates().catch(()=>{}), 6*60*60*1000);
 }
@@ -94,7 +95,15 @@ function startCounter() {
         const lines = counterBuffer.split(/\r?\n/);
         counterBuffer = lines.pop();
         if (lines.includes('READY')) {
-          if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error('Counter ready for smoke');
+          if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
+            console.error('Counter ready for smoke');
+            buddyWin?.webContents.executeJavaScript("document.getElementById('hello').click()")
+              .then(() => setTimeout(() => editorWin?.webContents.executeJavaScript("document.getElementById('buddy-line').textContent")
+                .then(text => console.error('Buddy greeting changed: ' + (text !== 'The desk is yours. I’ll be right here.'))), 300))
+              .catch(err => console.error('Buddy greeting failed: ' + err.message));
+            editorWin?.webContents.executeJavaScript("Boolean(document.getElementById('welcome-start') && document.getElementById('welcome-count')?.checked)")
+              .then(ok => console.error('Setup prompt ready: ' + ok)).catch(err => console.error('Setup prompt failed: ' + err.message));
+          }
           finish({ ok: true, message: 'Counting writing outside LittleWriter.' });
         }
         // The hook sends only anonymous + and - lines, never the actual key.
@@ -154,6 +163,13 @@ function createEditor() {
     if (['https://opengameart.org/content/chill-lofi-inspired-loop-edit', 'https://opengameart.org/content/cozy-puzzle-in-game-3'].includes(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+  if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA && !fs.existsSync(SAVE_FILE())) {
+    editorWin.webContents.once('did-finish-load', () => setTimeout(() => {
+      editorWin?.webContents.executeJavaScript("Boolean(document.getElementById('welcome-start') && document.getElementById('welcome-count')?.checked && document.getElementById('status-lamp')?.textContent !== '● listening')")
+        .then(ok => console.error('Fresh setup stays paused: ' + ok))
+        .catch(error => console.error('Fresh setup check failed: ' + error.message));
+    }, 1600));
+  }
   editorWin.loadFile(path.join(__dirname, '..', 'index.html'));
   editorWin.once('ready-to-show', () => { if (!fs.existsSync(SAVE_FILE())) editorWin.show(); });
   editorWin.on('close', event => {
@@ -195,7 +211,7 @@ function createBuddy() {
         .then(ok => console.error('Companion controls ready: ' + ok)).catch(error => console.error('Companion controls failed: ' + error.message));
     }
   });
-  buddyWin.setAlwaysOnTop(true, 'floating');
+  buddyWin.setAlwaysOnTop(latestCompanion?.alwaysOnTop !== false, 'floating');
   buddyWin.setVisibleOnAllWorkspaces(true);
   // Position bottom-right by default
   const { screen } = require('electron');
@@ -237,6 +253,11 @@ ipcMain.handle('save', (event, data) => {
   return writeSave(SAVE_FILE(), data);
 });
 
+// Synchronous only at renderer teardown: persist the final debounced count before Quit.
+ipcMain.on('save-final', (event, data) => {
+  event.returnValue = !!editorWin && event.sender === editorWin.webContents && writeSave(SAVE_FILE(), data);
+});
+
 ipcMain.handle('load', event => {
   if (!editorWin || event.sender !== editorWin.webContents) return null;
   return readSave(SAVE_FILE());
@@ -245,6 +266,7 @@ ipcMain.handle('load', event => {
 ipcMain.on('companion-state', (event, payload) => {
   if (event.sender !== editorWin?.webContents) return;
   latestCompanion = payload;
+  if (buddyWin && !buddyWin.isDestroyed()) buddyWin.setAlwaysOnTop(!!payload.alwaysOnTop, 'floating');
   if (buddyWin && !buddyWin.isDestroyed()) buddyWin.webContents.send('companion-state', payload);
 });
 
@@ -261,10 +283,11 @@ ipcMain.on('buddy-action', (event, action) => {
 ipcMain.handle('check-updates', async () => {
   if (!app.isPackaged) return {message:'Update checks work in the installed app.'};
   try { await autoUpdater.checkForUpdates(); return {message:updateNote.message}; }
-  catch(error) { return {message:`Update check unavailable: ${error.message}`}; }
+  catch { return {message:'Update check unavailable. Open Releases from Settings.'}; }
 });
 function installUpdate() { if(updateReady) {quitting=true;stopCounter();autoUpdater.quitAndInstall(false,true);} }
 ipcMain.on('install-update', installUpdate);
+ipcMain.on('open-releases', event => { if (event.sender === editorWin?.webContents) shell.openExternal(RELEASES_URL); });
 ipcMain.on('toggle-companion', () => toggleBuddy());
 ipcMain.on('hide-companion', event => {
   if (event.sender !== buddyWin?.webContents) return;

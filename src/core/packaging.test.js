@@ -21,3 +21,13 @@ test('assisted Windows installer asks before adding an optional Desktop shortcut
   assert.match(nsis, /NSD_CreateCheckbox/);
   assert.match(nsis, /customUnInstall/);
 });
+
+test('public GitHub feed and tag publisher use the same repository and exclude debug files', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/build-windows.yml', import.meta.url), 'utf8');
+  const main = readFileSync(new URL('../../electron/main.js', import.meta.url), 'utf8');
+  assert.equal(config.build.publish[0].repo, 'LittleWriter');
+  assert.match(main, /XehtherJr\/LittleWriter\/releases/);
+  assert.match(workflow, /dist\/latest\.yml/);
+  assert.match(workflow, /dist\/LittleWriter-Setup-\*\.exe\.blockmap/);
+  assert.doesNotMatch(workflow, /files: dist\/\*/);
+});
