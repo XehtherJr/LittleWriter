@@ -55,6 +55,7 @@ let counterStartCancel = null;
 let counterBuffer = '';
 let counterRequested = false;
 function counterStatus(message) {
+  if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error('[counter] ' + message);
   if (editorWin && !editorWin.isDestroyed()) editorWin.webContents.send('global-counter-status', message);
 }
 function stopCounter() {
@@ -83,7 +84,9 @@ function startCounter() {
     counterStartCancel = finish;
     const timeout = setTimeout(() => {
       if (globalCounter === proc) { proc.kill(); globalCounter = null; counterRequested = false; }
-      finish({ ok: false, message: 'Background counter did not start in time. Retry from Settings.' });
+      const message = `Background counter did not start in time. ${error.trim()}`.trim();
+      if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error('[counter] startup timeout; helper stderr: ' + (error.trim() || '(none)'));
+      finish({ ok: false, message });
     }, 30000);
     try {
       proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', helperPath], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
