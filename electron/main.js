@@ -61,7 +61,7 @@ let counterStartCancel = null;
 let counterBuffer = '';
 let counterRequested = false;
 function counterStatus(message) {
-  if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error('[counter] ' + message);
+  smokeLog('[counter] ' + message);
   if (editorWin && !editorWin.isDestroyed()) editorWin.webContents.send('global-counter-status', message);
 }
 function stopCounter() {
@@ -201,7 +201,9 @@ function createEditor() {
     });
   }
   secureWindowNavigation(editorWin, EDITOR_FILE, editorExternalLinks);
-  editorWin.loadFile(EDITOR_FILE);
+  smokeLog('[smoke] before editor loadFile');
+  editorWin.loadFile(EDITOR_FILE).then(() => smokeLog('[smoke] editor loadFile resolved')).catch(error => smokeLog('[smoke] editor loadFile rejected: ' + error.message));
+  smokeLog('[smoke] after editor loadFile');
   editorWin.once('ready-to-show', () => {
     const smoke = process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA;
     if (!fs.existsSync(SAVE_FILE()) || smoke) editorWin.show();
@@ -372,6 +374,7 @@ if (!gotLock) {
     openEditor();
   });
   app.whenReady().then(() => {
+    smokeLog('[smoke] app whenReady');
     createEditor();
     createBuddy();
     createTray();
