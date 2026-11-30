@@ -180,6 +180,9 @@ function createEditor() {
     editorWin.webContents.on('did-start-loading', () => console.error('[smoke] dashboard did-start-loading'));
     editorWin.webContents.on('dom-ready', () => console.error('[smoke] dashboard dom-ready'));
     editorWin.webContents.on('did-finish-load', () => console.error('[smoke] dashboard did-finish-load'));
+    editorWin.webContents.on('render-process-gone', (_event, details) => console.error('[smoke] dashboard renderer gone: ' + JSON.stringify(details)));
+    editorWin.webContents.on('did-fail-provisional-load', (_event, code, description, url) => console.error(`[smoke] dashboard provisional load failed: ${code} ${description} ${url}`));
+    setTimeout(() => console.error(`[smoke] dashboard load state: url=${editorWin?.webContents.getURL()} loading=${editorWin?.webContents.isLoadingMainFrame()}`), 8000);
     editorWin.webContents.once('did-finish-load', () => {
       editorWin.webContents.executeJavaScript(`(async()=>{const api=window.littlewriter;let result=null;try{result=await api?.load?.()}catch(error){return {api:!!api,platform:api?.platform,loadError:error.message}}return {api:!!api,platform:api?.platform,loadAvailable:typeof api?.load==='function',saveFound:!!result?.data,optedIn:result?.data?.settings?.globalCounting===true}})()`)
         .then(state => console.error('[smoke] dashboard renderer: ' + JSON.stringify(state)))
