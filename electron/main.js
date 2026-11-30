@@ -172,6 +172,9 @@ function createEditor() {
   if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
     editorWin.webContents.on('console-message', (_event, ...details) => console.error('Renderer console: ' + JSON.stringify(details).slice(0, 1800)));
     editorWin.webContents.on('did-fail-load', (_event, code, description) => console.error('Renderer load failed: ' + code + ' ' + description));
+    editorWin.webContents.on('did-start-loading', () => console.error('[smoke] dashboard did-start-loading'));
+    editorWin.webContents.on('dom-ready', () => console.error('[smoke] dashboard dom-ready'));
+    editorWin.webContents.on('did-finish-load', () => console.error('[smoke] dashboard did-finish-load'));
     editorWin.webContents.once('did-finish-load', () => {
       editorWin.webContents.executeJavaScript(`(async()=>{const api=window.littlewriter;let result=null;try{result=await api?.load?.()}catch(error){return {api:!!api,platform:api?.platform,loadError:error.message}}return {api:!!api,platform:api?.platform,loadAvailable:typeof api?.load==='function',saveFound:!!result?.data,optedIn:result?.data?.settings?.globalCounting===true}})()`)
         .then(state => console.error('[smoke] dashboard renderer: ' + JSON.stringify(state)))
