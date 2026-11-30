@@ -163,7 +163,7 @@ function createEditor() {
     height: 680,
     minWidth: 760,
     minHeight: 550,
-    show: false,
+    show: process.env.CI === 'true' && !!process.env.LITTLEWRITER_SMOKE_USER_DATA,
     title: 'LittleWriter',
     backgroundColor: '#f4f3ef',
     webPreferences: {
