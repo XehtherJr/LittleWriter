@@ -169,7 +169,8 @@ function createEditor() {
     height: 680,
     minWidth: 760,
     minHeight: 550,
-    show: process.env.CI === 'true' && !!process.env.LITTLEWRITER_SMOKE_USER_DATA,
+    // Keep windows hidden during CI: hosted Windows runners may lack an interactive desktop.
+    show: false,
     title: 'LittleWriter',
     backgroundColor: '#f4f3ef',
     webPreferences: {
@@ -206,8 +207,7 @@ function createEditor() {
   smokeLog('[smoke] after editor loadFile');
   editorWin.once('ready-to-show', () => {
     const smoke = process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA;
-    if (!fs.existsSync(SAVE_FILE()) || smoke) editorWin.show();
-    if (smoke) setTimeout(() => { if (editorWin && !editorWin.isDestroyed()) editorWin.hide(); }, 500);
+    if (!smoke && !fs.existsSync(SAVE_FILE())) editorWin.show();
   });
   editorWin.on('close', event => {
     if (quitting) return;
