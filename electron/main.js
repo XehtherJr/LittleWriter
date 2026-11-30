@@ -180,7 +180,11 @@ function createEditor() {
   }
   secureWindowNavigation(editorWin, EDITOR_FILE, editorExternalLinks);
   editorWin.loadFile(EDITOR_FILE);
-  editorWin.once('ready-to-show', () => { if (!fs.existsSync(SAVE_FILE())) editorWin.show(); });
+  editorWin.once('ready-to-show', () => {
+    const smoke = process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA;
+    if (!fs.existsSync(SAVE_FILE()) || smoke) editorWin.show();
+    if (smoke) setTimeout(() => { if (editorWin && !editorWin.isDestroyed()) editorWin.hide(); }, 500);
+  });
   editorWin.on('close', event => {
     if (quitting) return;
     if (buddyVisible && buddyWin?.isVisible()) { event.preventDefault(); editorWin.hide(); }
