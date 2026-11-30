@@ -138,8 +138,13 @@ const SAVE_FILE = () => path.join(app.getPath('userData'), 'littlewriter-save.js
 
 function secureWindowNavigation(win, expectedFile, allowedExternal = []) {
   win.webContents.on('will-navigate', (event, url) => {
-    if (!isExpectedLocalFile(url, expectedFile)) event.preventDefault();
+    const allowed = isExpectedLocalFile(url, expectedFile);
+    if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error(`[smoke] will-navigate allowed=${allowed} url=${url}`);
+    if (!allowed) event.preventDefault();
   });
+  if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
+    win.webContents.on('did-navigate', (_event, url) => console.error(`[smoke] did-navigate url=${url}`));
+  }
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (allowedExternal.includes(url)) shell.openExternal(url);
     return { action: 'deny' };
