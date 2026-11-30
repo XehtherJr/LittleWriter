@@ -1,0 +1,17 @@
+{
+  "version": 3,
+  "coins": 42,
+  "onboardingDone": true,
+  "ownedOutfits": ["hoodie", "scarf"],
+  "outfit": "scarf",
+  "ownedRooms": ["nook"],
+  "room": "nook",
+  "upgrades": { "typingSpeed": 3 },
+  "stats": {
+    "totalWords": 17,
+    "dailyWords": { "2026-11-29": 4 },
+    "externalChars": { "2026-11-29": 19 }
+  },
+  "settings": { "buddyName": "Pip", "globalCounting": false },
+  "restTimer": { "phase": "idle", "workMinutes": 30 }
+}

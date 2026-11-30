@@ -18,7 +18,7 @@ test('goals include career, financial, streaks, words', () => {
 
 test('goalProgress caps at target', () => {
   const g = GOALS.find((x) => x.id === 'words-1k');
-  const p = goalProgress(g, { totalWords: 5000 });
+  const p = goalProgress(g, { totalEstimatedWords: 5000 });
   assert.equal(p.value, 1000);
   assert.equal(p.done, true);
 });
@@ -53,10 +53,12 @@ test('personal goals: daily/weekly/total progress', () => {
 });
 
 
-test('lifetime word milestone includes free writing, not just published manuscripts', () => {
-  const g = GOALS.find(g => g.id === 'words-1k');
-  assert.equal(goalProgress(g, { totalWords: 0, dailyWords: { '2026-11-27': 1200 } }).done, true);
-  assert.equal(goalProgress(g, { totalWords: 1200, dailyWords: { '2026-11-27': 1200 } }).value, 1000);
+test('estimated effort and published manuscript milestones use separate lifetime totals', () => {
+  const effort = GOALS.find(g => g.id === 'words-1k');
+  const published = GOALS.find(g => g.id === 'published-1k');
+  assert.equal(goalProgress(effort, { totalEstimatedWords: 1200, totalWords: 0 }).done, true);
+  assert.equal(goalProgress(published, { totalEstimatedWords: 1200, totalWords: 0 }).done, false);
+  assert.equal(goalProgress(published, { totalEstimatedWords: 1200, totalWords: 1200 }).done, true);
 });
 
 

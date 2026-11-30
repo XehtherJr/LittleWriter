@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultSave, migrate, serialize, deserialize, recordWriteDay, todayKey } from './storage.js';
+import { readFileSync } from 'node:fs';
+import { defaultSave, migrate, migrateWithReport, serialize, deserialize, recordWriteDay, todayKey, SCHEMA_VERSION } from './storage.js';
+const fixture = name => JSON.parse(readFileSync(new URL(`./fixtures/saves/${name}.json`, import.meta.url), 'utf8'));
 
 test('defaultSave has starter outfit, location, upgrades', () => {
   const s = defaultSave();
@@ -22,14 +24,55 @@ test('deserialize bad JSON returns defaults', () => {
   assert.equal(s.outfit, 'hoodie');
 });
 
-test('migrate v1 (skills) → v4 (upgrades and automatic counting)', () => {
+test('migrate v1 (skills) → v5 with ordered legacy migrations', () => {
   const v1 = { version: 1, coins: 50, skills: { focus: { level: 3, xp: 10 } }, stats: { totalWords: 100 } };
   const m = migrate(v1);
   assert.equal(m.coins, 50);
-  assert.equal(m.stats.totalWords, 100);
+  assert.equal(m.stats.totalWords, 0);
+  assert.equal(m.stats.totalEstimatedWords, 100);
   assert.deepEqual(m.upgrades, { typingSpeed: 1, writingQuality: 1, scopeHandling: 1 });
-  assert.equal(m.version, 4);
+  assert.equal(m.version, SCHEMA_VERSION);
   assert.equal(m.settings.globalCounting, true);
+});
+
+test('historical v3 fixture migrates raw balances and repairs incomplete nested upgrade state', () => {
+  const result = migrateWithReport(fixture('v3'));
+  assert.equal(result.save.version, 5);
+  assert.equal(result.save.coins, 42);
+  assert.equal(result.save.upgrades.typingSpeed, 3);
+  assert.equal(result.save.upgrades.writingQuality, 1);
+  assert.equal(result.save.restTimer.restMinutes, 5);
+  assert.deepEqual(result.save.stats.externalKeyBalance, { '2026-11-29': 19 });
+  assert.equal('externalChars' in result.save.stats, false);
+  assert.equal(result.save.settings.globalCounting, true);
+  assert.deepEqual(result.migrationsApplied, ['v3 → v4', 'v4 → v5']);
+});
+
+test('historical v4 fixture returns repair paths and preserves explicit opt-out', () => {
+  const result = migrateWithReport(fixture('v4'));
+  assert.equal(result.save.version, 5);
+  assert.equal(result.save.settings.globalCounting, false);
+  assert.equal(result.save.settings.highContrast, false);
+  assert.equal(result.save.upgrades.writingQuality, 1);
+  assert.equal(result.save.music.volume, 0.5);
+  assert.equal(result.save.stats.totalWords, 0);
+  assert.equal(result.save.stats.totalEstimatedWords, 50);
+  assert.equal(result.save.projects[0].wordsWritten, 0);
+  assert.equal(result.save.projects[0].estimatedWordsWritten, 750);
+  assert.ok(result.repairedFields.includes('settings.highContrast'));
+  assert.ok(result.repairedFields.includes('music.volume'));
+  assert.ok(result.migrationsApplied.includes('v4 → v5'));
+});
+
+test('nested objects with wrong types are repaired instead of shallow-merged', () => {
+  const result = migrateWithReport({ version: 5, upgrades: { typingSpeed: 3 }, settings: 'broken', music: [], stats: { dailyWords: 'broken' } });
+  assert.deepEqual(result.save.upgrades, { typingSpeed: 3, writingQuality: 1, scopeHandling: 1 });
+  assert.equal(result.save.settings.buddyName, 'Bill');
+  assert.equal(result.save.music.volume, 0.5);
+  assert.deepEqual(result.save.stats.dailyWords, {});
+  assert.ok(result.repairedFields.includes('settings'));
+  assert.ok(result.repairedFields.includes('music'));
+  assert.ok(result.repairedFields.includes('stats.dailyWords'));
 });
 
 test('recordWriteDay builds streaks', () => {
@@ -45,8 +88,8 @@ test('recordWriteDay builds streaks', () => {
   assert.equal(stats.bestStreak, 2);
 });
 
-test('new saves count automatically; v4 opt-out survives migration', () => {
-  assert.equal(defaultSave().settings.globalCounting, true);
+test('new saves require an explicit counting opt-in; v4 preferences survive migration', () => {
+  assert.equal(defaultSave().settings.globalCounting, false);
   const saved = defaultSave();
   saved.settings.globalCounting = false;
   assert.equal(deserialize(serialize(saved)).settings.globalCounting, false);

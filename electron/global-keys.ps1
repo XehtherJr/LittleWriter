@@ -1,6 +1,7 @@
 # Windows-only, default-on key counter. Never prints a key code, character, title or app name.
-# Each printable keydown emits only "+"; Backspace/Delete emit "-".
-# Electron ignores events while its editor is focused to prevent double counting.
+# Each eligible virtual-key keydown emits only "+"; Backspace/Delete emit "-".
+# Layout/input-method differences, paste, and dictation can affect estimates.
+# Electron ignores events while either LittleWriter window is focused.
 param([switch]$ValidateOnly, [switch]$SelfTest)
 $ErrorActionPreference = 'Stop'
 Add-Type -ReferencedAssemblies System.Windows.Forms -TypeDefinition @'
@@ -26,6 +27,8 @@ public class LittleWriterCounter {
   [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vk);
   [DllImport("kernel32.dll", CharSet=CharSet.Auto)] private static extern IntPtr GetModuleHandle(string name);
   private static bool Held(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
+  // These are virtual-key categories, not decoded characters. OEM/102 covers
+  // common international punctuation positions without observing generated text.
   private static bool Printable(int vk) {
     return (vk >= 0x30 && vk <= 0x5A) || (vk >= 0x60 && vk <= 0x6F) ||
            (vk >= 0xBA && vk <= 0xC0) || (vk >= 0xDB && vk <= 0xE2) ||
@@ -62,13 +65,15 @@ public class LittleWriterCounter {
         if (stage == 0) {
           keybd_event(0x41, 0, 0, UIntPtr.Zero); keybd_event(0x41, 0, 2, UIntPtr.Zero);
         } else if (stage == 1) {
+          keybd_event(0xE2, 0, 0, UIntPtr.Zero); keybd_event(0xE2, 0, 2, UIntPtr.Zero);
+        } else if (stage == 2) {
           keybd_event(0x08, 0, 0, UIntPtr.Zero); keybd_event(0x08, 0, 2, UIntPtr.Zero);
         } else { testTimer.Stop(); Application.ExitThread(); }
         stage++;
       };
       testTimer.Start();
     }
-    try { Application.Run(); if (selfTest) { if (selfPresses == 0 || selfDeletes == 0) throw new Exception("Synthetic key events were not observed by the hook."); Console.WriteLine("SELFTEST_OK"); } }
+    try { Application.Run(); if (selfTest) { if (selfPresses < 2 || selfDeletes == 0) throw new Exception("Synthetic standard/OEM key events were not observed by the hook."); Console.WriteLine("SELFTEST_OK"); } }
 
     finally { UnhookWindowsHookEx(hook); }
   }

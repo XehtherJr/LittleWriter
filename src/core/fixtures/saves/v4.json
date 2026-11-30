@@ -1,0 +1,11 @@
+{
+  "version": 4,
+  "coins": 123,
+  "onboardingDone": true,
+  "upgrades": { "typingSpeed": 4, "scopeHandling": 2 },
+  "settings": { "buddyName": "Moss", "globalCounting": false, "highContrast": "yes" },
+  "stats": { "totalWords": 50, "externalChars": { "2026-11-29": 25 } },
+  "music": { "track": "coffee-shop", "volume": 4, "muted": false },
+  "projects": [{ "id": "old-story", "name": "A draft", "status": "published", "wordsWritten": 750 }],
+  "mail": []
+}

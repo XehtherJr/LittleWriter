@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LittleWriter</title><link rel="stylesheet" href="src/ui/styles.css">
+  <title>LittleWriter</title><link rel="stylesheet" href="src/ui/styles.css"><link rel="stylesheet" href="src/ui/visual-overhaul.css">
 </head>
 <body>
 <div id="app">
-  <header class="mast"><span class="brand">LITTLE<span>WRITER</span><small> · a little company for your words</small></span><button id="menu-toggle" aria-expanded="false" aria-controls="menu">MENU <span aria-hidden="true">≡</span></button></header>
+  <header class="mast"><div class="mast-brand"><span class="wallet" aria-label="Coins"><span aria-hidden="true">$</span><span id="coin-count">0</span></span><span class="brand">LITTLE<span>WRITER</span><small> · a little company for your words</small></span></div><button id="menu-toggle" aria-expanded="false" aria-controls="menu" aria-label="Open menu">≡</button></header>
   <main class="home">
     <section class="stage" aria-label="Buddy's room">
       <div class="stage-heading"><span id="room-title">Bill's room</span><span id="status-lamp" title="Background counting status">● listening</span></div>
@@ -30,7 +30,7 @@
   <footer>Every page starts somewhere. <span id="version"></span><span id="update-note"></span></footer>
 </div>
 <nav id="menu" class="menu hidden" aria-label="Main menu">
-  <button data-view="project">Writing goal</button><button data-view="upgrades">Abilities</button><button data-view="outfits">Wardrobe</button><button data-view="decor">Room &amp; furniture</button><button data-view="goals">Milestones</button><button data-view="mail">Letters</button><button data-view="music">Sound</button><button data-view="keepsakes">Keepsakes &amp; history</button><button data-view="settings">Settings</button>
+  <button data-view="project">Writing goal</button><button data-view="upgrades">Abilities</button><button data-view="outfits">Outfits</button><button data-view="rooms">Work locations</button><button data-view="decor">Furniture</button><button data-view="goals">Goals</button><button data-view="mail">Letters</button><button data-view="music">Sound</button><button data-view="keepsakes">Keepsakes &amp; history</button><button data-view="settings">Settings</button>
 </nav>
 <div class="backdrop hidden" id="backdrop"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1"></div></div>
 <div id="announce" class="sr-only" role="status" aria-live="polite"></div>

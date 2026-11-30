@@ -1,27 +1,29 @@
-/**
- * Preload bridge — exposes a minimal, safe API to renderers.
- */
+'use strict';
+
+/** Dashboard-only bridge. Every subscription returns a matching cleanup function. */
 const { contextBridge, ipcRenderer } = require('electron');
+
+function subscribe(channel, callback) {
+  const listener = (_event, ...args) => callback(...args);
+  ipcRenderer.on(channel, listener);
+  return () => ipcRenderer.removeListener(channel, listener);
+}
 
 contextBridge.exposeInMainWorld('littlewriter', {
   platform: process.platform,
   version: ipcRenderer.sendSync('app-version'),
   openEditor: () => ipcRenderer.send('open-editor'),
-  buddyAction: action => ipcRenderer.send('buddy-action', action),
-  onBuddyAction: cb => ipcRenderer.on('buddy-action', (_event, action) => cb(action)),
   checkUpdates: () => ipcRenderer.invoke('check-updates'),
-  onUpdateStatus: cb => ipcRenderer.on('update-status', (_event, state) => cb(state)),
+  onUpdateStatus: callback => subscribe('update-status', callback),
   installUpdate: () => ipcRenderer.send('install-update'),
-  setGlobalCounter: (enabled) => ipcRenderer.invoke('global-counter', Boolean(enabled)),
-  onGlobalCount: (cb) => ipcRenderer.on('global-key-count', (_event, counts) => cb(counts)),
-  onGlobalCounterStatus: (cb) => ipcRenderer.on('global-counter-status', (_event, message) => cb(message)),
-  save: (data) => ipcRenderer.invoke('save', data),
+  setGlobalCounter: enabled => ipcRenderer.invoke('global-counter', Boolean(enabled)),
+  onGlobalCount: callback => subscribe('global-key-count', callback),
+  onGlobalCounterStatus: callback => subscribe('global-counter-status', callback),
+  onBuddyAction: callback => subscribe('buddy-action', callback),
+  save: data => ipcRenderer.invoke('save', data),
   load: () => ipcRenderer.invoke('load'),
-  sendCompanion: (payload) => ipcRenderer.send('companion-state', payload),
-  onCompanion: (cb) => ipcRenderer.on('companion-state', (_e, payload) => cb(payload)),
+  sendCompanion: payload => ipcRenderer.send('companion-state', payload),
   toggleCompanion: () => ipcRenderer.send('toggle-companion'),
-  hideCompanion: () => ipcRenderer.send('hide-companion'),
-  moveWindow: (dx, dy) => ipcRenderer.send('move-window', dx, dy),
   minimize: () => ipcRenderer.send('minimize'),
   quit: () => ipcRenderer.send('quit'),
 });

@@ -3,15 +3,17 @@
  * Editor window + transparent always-on-top buddy window + tray + file save.
  * No native modules, no payment, no telemetry.
  */
-const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell } = require('electron');
-const path = require('path');
-const fs = require('fs');
-const { writeSave, readSave } = require('./save-store.cjs');
-const { spawn } = require('child_process');
+const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell, screen } = require('electron');
+const path = require('node:path');
+const fs = require('node:fs');
+const { writeSave, readSaveWithRecovery } = require('./save-store.cjs');
+const { validateJsonPayload, isExpectedLocalFile, isTrustedSender, clampMoveDelta, clampWindowPosition } = require('./security.cjs');
+const { consumeCounterChunk } = require('./counter-stream.cjs');
+const { spawn } = require('node:child_process');
 const { autoUpdater } = require('electron-updater');
-// A click on the corner window reaches the audio owner through IPC. Preserve that
-// explicit user choice when Chromium evaluates playback in the dashboard renderer.
-app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
+const EDITOR_FILE = path.join(__dirname, '..', 'index.html');
+const BUDDY_FILE = path.join(__dirname, '..', 'companion.html');
 
 // CI smoke test only: isolate its save from the runner's actual user profile.
 if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
@@ -89,16 +91,15 @@ function startCounter() {
       proc.stdout.setEncoding('utf8');
       proc.stdout.on('data', chunk => {
         if (globalCounter !== proc) return;
-        counterBuffer += chunk;
-        if (counterBuffer.length > 100000) counterBuffer = '';
-        const lines = counterBuffer.split(/\r?\n/);
-        counterBuffer = lines.pop();
+        const parsed = consumeCounterChunk(counterBuffer, chunk);
+        counterBuffer = parsed.buffer;
+        const lines = parsed.records;
         if (lines.includes('READY')) {
           if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error('Counter ready for smoke');
           finish({ ok: true, message: 'Counting writing outside LittleWriter.' });
         }
         // The hook sends only anonymous + and - lines, never the actual key.
-        if (settled && editorWin && !editorWin.isDestroyed() && !editorWin.isFocused()) {
+        if (settled && editorWin && !editorWin.isDestroyed() && !editorWin.isFocused() && !buddyWin?.isFocused()) {
           const presses = lines.filter(line => line === '+').length;
           const deletes = lines.filter(line => line === '-').length;
           if (presses || deletes) editorWin.webContents.send('global-key-count', { presses, deletes });
@@ -130,6 +131,22 @@ function startCounter() {
 
 const SAVE_FILE = () => path.join(app.getPath('userData'), 'littlewriter-save.json');
 
+function secureWindowNavigation(win, expectedFile, allowedExternal = []) {
+  win.webContents.on('will-navigate', (event, url) => {
+    if (!isExpectedLocalFile(url, expectedFile)) event.preventDefault();
+  });
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (allowedExternal.includes(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+}
+
+const editorExternalLinks = [
+  'https://opengameart.org/content/chill-lofi-inspired-loop-edit',
+  'https://opengameart.org/content/cozy-puzzle-in-game-3',
+];
+
 function createEditor() {
   editorWin = new BrowserWindow({
     width: 1040,
@@ -138,11 +155,12 @@ function createEditor() {
     minHeight: 550,
     show: false,
     title: 'LittleWriter',
-    backgroundColor: '#d5c9b2',
+    backgroundColor: '#f4f3ef',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
       backgroundThrottling: false,
     },
   });
@@ -150,11 +168,8 @@ function createEditor() {
     editorWin.webContents.on('console-message', (_event, ...details) => console.error('Renderer console: ' + JSON.stringify(details).slice(0, 1800)));
     editorWin.webContents.on('did-fail-load', (_event, code, description) => console.error('Renderer load failed: ' + code + ' ' + description));
   }
-  editorWin.webContents.setWindowOpenHandler(({url}) => {
-    if (['https://opengameart.org/content/chill-lofi-inspired-loop-edit', 'https://opengameart.org/content/cozy-puzzle-in-game-3'].includes(url)) shell.openExternal(url);
-    return { action: 'deny' };
-  });
-  editorWin.loadFile(path.join(__dirname, '..', 'index.html'));
+  secureWindowNavigation(editorWin, EDITOR_FILE, editorExternalLinks);
+  editorWin.loadFile(EDITOR_FILE);
   editorWin.once('ready-to-show', () => { if (!fs.existsSync(SAVE_FILE())) editorWin.show(); });
   editorWin.on('close', event => {
     if (quitting) return;
@@ -175,12 +190,14 @@ function createBuddy() {
     skipTaskbar: true,
     hasShadow: false,
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, 'preload-companion.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
     },
   });
-  buddyWin.loadFile(path.join(__dirname, '..', 'companion.html'));
+  secureWindowNavigation(buddyWin, BUDDY_FILE);
+  buddyWin.loadFile(BUDDY_FILE);
   buddyWin.webContents.on('did-finish-load', () => {
     if(latestCompanion) buddyWin?.webContents.send('companion-state',latestCompanion);
     if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
@@ -197,11 +214,10 @@ function createBuddy() {
   });
   buddyWin.setAlwaysOnTop(true, 'floating');
   buddyWin.setVisibleOnAllWorkspaces(true);
-  // Position bottom-right by default
-  const { screen } = require('electron');
-  const display = screen.getPrimaryDisplay();
-  const { width, height } = display.workAreaSize;
-  buddyWin.setPosition(Math.max(0,width - 380), Math.max(0,height - 296));
+  // Position inside the primary display's usable area by default.
+  const area = screen.getPrimaryDisplay().workArea;
+  const [x, y] = clampWindowPosition(area.x + area.width - 380, area.y + area.height - 296, 360, 276, area);
+  buddyWin.setPosition(x, y);
   buddyWin.on('closed', () => { buddyWin = null; });
 }
 
@@ -230,58 +246,81 @@ function toggleBuddy() {
   createTray(); // refresh menu label
 }
 
-ipcMain.on('app-version', event => { event.returnValue = app.getVersion(); });
+const fromEditor = event => isTrustedSender(event, editorWin?.webContents, EDITOR_FILE);
+const fromBuddy = event => isTrustedSender(event, buddyWin?.webContents, BUDDY_FILE);
+const fromAppWindow = event => fromEditor(event) || fromBuddy(event);
 
+ipcMain.on('app-version', event => { event.returnValue = fromAppWindow(event) ? app.getVersion() : null; });
+
+let saveMetricCount = 0;
 ipcMain.handle('save', (event, data) => {
-  if (!editorWin || event.sender !== editorWin.webContents) return false;
-  return writeSave(SAVE_FILE(), data);
+  if (!fromEditor(event)) return false;
+  return writeSave(SAVE_FILE(), data, fs, metrics => {
+    saveMetricCount++;
+    if (metrics.totalMs >= 30 || saveMetricCount % 100 === 0) {
+      const projects = Array.isArray(data.projects) ? data.projects.length : 0;
+      const letters = Array.isArray(data.mail) ? data.mail.length : 0;
+      const capsules = Array.isArray(data.capsules) ? data.capsules.length : 0;
+      console.info(`[save] ${metrics.bytes} bytes; projects ${projects}; letters ${letters}; keepsakes ${capsules}; serialize ${metrics.serializeMs.toFixed(1)} ms; I/O ${metrics.ioMs.toFixed(1)} ms; total ${metrics.totalMs.toFixed(1)} ms; backup ${metrics.backupMade ? 'yes' : 'no'}`);
+    }
+  });
 });
 
 ipcMain.handle('load', event => {
-  if (!editorWin || event.sender !== editorWin.webContents) return null;
-  return readSave(SAVE_FILE());
+  if (!fromEditor(event)) return null;
+  const result = readSaveWithRecovery(SAVE_FILE());
+  if (result.recoveredFrom) console.warn(`[save] recovered a valid save backup (${result.recoveredFrom})`);
+  return result;
 });
 
 ipcMain.on('companion-state', (event, payload) => {
-  if (event.sender !== editorWin?.webContents) return;
+  if (!fromEditor(event) || !payload || typeof payload !== 'object' || Array.isArray(payload)) return;
+  const validation = validateJsonPayload(payload, 64 * 1024);
+  if (!validation.ok) return;
   latestCompanion = payload;
   if (buddyWin && !buddyWin.isDestroyed()) buddyWin.webContents.send('companion-state', payload);
 });
 
 ipcMain.handle('global-counter', (event, enabled) => {
-  if (!editorWin || event.sender !== editorWin.webContents) return { ok: false, message: 'Only the editor can control counting.' };
+  if (!fromEditor(event)) return { ok: false, message: 'Only the dashboard can control counting.' };
+  if (typeof enabled !== 'boolean') return { ok: false, message: 'Invalid counting preference.' };
   if (!enabled) { stopCounter(); return { ok: true, message: 'System-wide counting off.' }; }
   return startCounter();
 });
-ipcMain.on('open-editor', event => { if (event.sender === buddyWin?.webContents || event.sender === editorWin?.webContents) openEditor(); });
+ipcMain.on('open-editor', event => { if (fromAppWindow(event)) openEditor(); });
 ipcMain.on('buddy-action', (event, action) => {
-  if (event.sender !== buddyWin?.webContents || !['rest', 'hello', 'music', 'count'].includes(action)) return;
+  if (!fromBuddy(event) || !['rest', 'hello', 'music', 'count'].includes(action)) return;
   if (editorWin && !editorWin.isDestroyed()) editorWin.webContents.send('buddy-action', action);
 });
-ipcMain.handle('check-updates', async () => {
+ipcMain.handle('check-updates', async event => {
+  if (!fromEditor(event)) return {message:'Only the dashboard can check for updates.'};
   if (!app.isPackaged) return {message:'Update checks work in the installed app.'};
   try { await autoUpdater.checkForUpdates(); return {message:updateNote.message}; }
   catch(error) { return {message:`Update check unavailable: ${error.message}`}; }
 });
 function installUpdate() { if(updateReady) {quitting=true;stopCounter();autoUpdater.quitAndInstall(false,true);} }
-ipcMain.on('install-update', installUpdate);
-ipcMain.on('toggle-companion', () => toggleBuddy());
+ipcMain.on('install-update', event => { if (fromEditor(event)) installUpdate(); });
+ipcMain.on('toggle-companion', event => { if (fromEditor(event)) toggleBuddy(); });
 ipcMain.on('hide-companion', event => {
-  if (event.sender !== buddyWin?.webContents) return;
+  if (!fromBuddy(event)) return;
   if (!editorWin?.isVisible()) openEditor();
   buddyWin.hide(); buddyVisible = false; createTray();
 });
-ipcMain.on('minimize', (e) => {
-  const win = BrowserWindow.fromWebContents(e.sender);
-  if (win) win.minimize();
+ipcMain.on('minimize', event => {
+  if (!fromEditor(event)) return;
+  editorWin.minimize();
 });
-ipcMain.on('quit', event => { if (event.sender === buddyWin?.webContents || event.sender === editorWin?.webContents) app.quit(); });
-ipcMain.on('move-window', (e, dx, dy) => {
-  const win = BrowserWindow.fromWebContents(e.sender);
-  if (win) {
-    const [x, y] = win.getPosition();
-    win.setPosition(x + dx, y + dy);
-  }
+ipcMain.on('quit', event => { if (fromAppWindow(event)) app.quit(); });
+ipcMain.on('move-window', (event, dx, dy) => {
+  if (!fromBuddy(event)) return;
+  const delta = clampMoveDelta(dx, dy);
+  if (!delta) return;
+  const [x, y] = buddyWin.getPosition();
+  const proposed = { x: x + delta[0], y: y + delta[1] };
+  const [width, height] = buddyWin.getSize();
+  const display = screen.getDisplayNearestPoint({ x: proposed.x + width / 2, y: proposed.y + height / 2 });
+  const [nextX, nextY] = clampWindowPosition(proposed.x, proposed.y, width, height, display.workArea);
+  buddyWin.setPosition(nextX, nextY);
 });
 
 const gotLock = app.requestSingleInstanceLock();
