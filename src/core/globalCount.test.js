@@ -30,3 +30,14 @@ test('new day starts its own count', () => {
   assert.equal(b.stats.dailyWords['2026-11-28'], 1);
   assert.equal(b.stats.dailyWords['2026-11-27'], 1);
 });
+
+test('deleting and retyping does not award the same words twice', () => {
+  const first=countExternal(base,null,10,0,'2026-11-27');
+  const deleted=countExternal(first.stats,null,0,10,'2026-11-27');
+  const retyped=countExternal(deleted.stats,null,10,0,'2026-11-27');
+  assert.equal(retyped.stats.dailyWords['2026-11-27'],2);
+  assert.equal(retyped.wordsAdded,0);
+  const more=countExternal(retyped.stats,null,5,0,'2026-11-27');
+  assert.equal(more.stats.dailyWords['2026-11-27'],3);
+  assert.equal(more.wordsAdded,1);
+});

@@ -253,6 +253,11 @@ ipcMain.handle('save', (event, data) => {
   return writeSave(SAVE_FILE(), data);
 });
 
+// Synchronous only at renderer teardown: persist the final debounced count before Quit.
+ipcMain.on('save-final', (event, data) => {
+  event.returnValue = !!editorWin && event.sender === editorWin.webContents && writeSave(SAVE_FILE(), data);
+});
+
 ipcMain.handle('load', event => {
   if (!editorWin || event.sender !== editorWin.webContents) return null;
   return readSave(SAVE_FILE());

@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('littlewriter', {
   onGlobalCount: (cb) => ipcRenderer.on('global-key-count', (_event, counts) => cb(counts)),
   onGlobalCounterStatus: (cb) => ipcRenderer.on('global-counter-status', (_event, message) => cb(message)),
   save: (data) => ipcRenderer.invoke('save', data),
+  saveFinal: (data) => ipcRenderer.sendSync('save-final', data),
   load: () => ipcRenderer.invoke('load'),
   sendCompanion: (payload) => ipcRenderer.send('companion-state', payload),
   onCompanion: (cb) => ipcRenderer.on('companion-state', (_e, payload) => cb(payload)),

@@ -25,6 +25,7 @@ let audio = null, master = null, track = null, importedAudio = null, importedUrl
 let updateMessage = '', updateReady = false;
 // Persist the user's preference, not whether this particular helper process survived.
 let counterActive = false, counterError = '';
+let counterRequested = false, counterRequestId = 0;
 const canvas = $('scene'), ctx = canvas.getContext('2d');
 
 function persist() { saveToBrowser(save); window.littlewriter?.save?.(save); }
@@ -79,21 +80,25 @@ function render() {
   $('rest-button').textContent=save.restTimer.phase==='resting'?'Back to work':save.restTimer.phase==='overdue'?'I’m back':'Rest · 5m';
   $('sound-label').textContent=save.music.muted || save.music.track==='silent'?'Off':save.music.track==='local'&&importedAudio?'Local recording':LICENSED_STREAMS[save.music.track]&&importedAudio?TRACKS.find(t=>t.id===save.music.track)?.name:audio?TRACKS.find(t=>t.id===save.music.track)?.name || 'Playing':'Off until you choose a track.';
   $('count-status').textContent=counterActive ? 'Counting presses in the background, not text. Words are estimates.' : save.settings.globalCounting && window.littlewriter?.platform==='win32' ? `Background counting is unavailable. ${counterError}` : 'Background counting is paused.';
-  $('count-toggle').textContent=counterActive?'Pause':save.settings.globalCounting?'Retry':'Resume';
+  $('count-toggle').textContent=counterRequested?'Pause':save.settings.globalCounting?'Retry':'Resume';
   document.documentElement.classList.toggle('high-contrast',!!save.settings.highContrast);
   $('update-note').textContent=updateMessage ? ' · '+updateMessage : '';
   sync();
 }
-async function toggleCounter() {
-  const enable=!counterActive;
-  const result=await window.littlewriter?.setGlobalCounter?.(enable);
-  counterActive=!!(enable && result?.ok);
-  // Only an explicit user pause changes the persisted preference to off.
+async function setCounting(enable) {
+  const requestId=++counterRequestId;
+  counterRequested=enable;
+  if (!enable) counterActive=false;
   if (window.littlewriter?.platform==='win32') save.settings.globalCounting=enable;
-  counterError=counterActive?'':result?.message || 'Unavailable in the Windows app.';
-  persist(); render();
-  announce(result?.message || 'Background counting is available in the Windows app.');
+  persist();render();
+  const result=await window.littlewriter?.setGlobalCounter?.(enable);
+  if (requestId!==counterRequestId) return; // A later Pause/Resume owns the UI.
+  counterActive=!!(enable&&result?.ok);
+  if (enable&&!counterActive) counterRequested=false;
+  counterError=counterActive?'':result?.ok?'':result?.message||'Unavailable in the Windows app.';
+  render();announce(result?.message || 'Background counting is available in the Windows app.');
 }
+function toggleCounter() { return setCounting(!counterRequested); }
 function finishProject() {
   const p=save.activeProject; if(!p || projectWords()<p.goalWords) return;
   p.status='published'; p.wordsWritten=projectWords(); p.publishedAt=new Date().toISOString();
@@ -118,7 +123,7 @@ function openSheet(title,html,bind=()=>{}) {
   $('backdrop').classList.remove('hidden'); $('app').inert=true; $('menu').inert=true;
   $('close-sheet').onclick=closeSheet; $('sheet').focus(); bind();
 }
-function closeSheet() { if(!save.onboardingDone && $('welcome-start'))return; if($('welcome-start')&&!save.setupPromptSeen){save.setupPromptSeen=true;persist();} $('backdrop').classList.add('hidden');$('app').inert=false;$('menu').inert=false;$('sheet').innerHTML='';if(lastFocus?.isConnected)lastFocus.focus();lastFocus=null; }
+function closeSheet() { if(!save.onboardingDone && $('welcome-start'))return; if($('welcome-start')&&!save.setupPromptSeen){save.setupPromptSeen=true;save.settings.globalCounting=false;persist();render();} $('backdrop').classList.add('hidden');$('app').inert=false;$('menu').inert=false;$('sheet').innerHTML='';if(lastFocus?.isConnected)lastFocus.focus();lastFocus=null; }
 function projectSheet() {
   const p=save.activeProject;
   const scope=save.upgrades.scopeHandling;
@@ -202,8 +207,7 @@ function settingsSheet() {openSheet('Settings',`<label for="buddy-name">Buddy’
   $('buddy-preset').onchange=e=>{save.settings.buddyPreset=e.target.value;persist();render();};
   $('high-contrast').onchange=e=>{save.settings.highContrast=e.target.checked;persist();render();};
   $('always-on-top').onchange=e=>{save.settings.alwaysOnTop=e.target.checked;persist();render();};
-  $('global-count').onchange=async e=>{const on=e.target.checked;const result=await window.littlewriter?.setGlobalCounter?.(on);
-    save.settings.globalCounting=on;counterActive=!!(on&&result?.ok);counterError=result?.ok?'':result?.message||'Unavailable in browser.';e.target.checked=on;$('global-error').textContent=counterError;persist();render();};
+  $('global-count').onchange=e=>{setCounting(e.target.checked);};
   $('install-update')?.addEventListener('click',()=>window.littlewriter?.installUpdate?.());
   $('open-releases').onclick=()=>window.littlewriter?.openReleases?.();
   $('check-update').onclick=async()=>{const r=await window.littlewriter?.checkUpdates?.();$('update-status').textContent=r?.message||'Updates are available in the Windows installer.';};
@@ -247,7 +251,7 @@ function onboardingSheet() {
         const count=$('welcome-count').checked;
         save.settings.globalCounting=count;save.onboardingDone=true;save.setupPromptSeen=true;
         persist();closeSheet();render();announce(`Here we go. ${save.settings.buddyName} is ready when you are.`);
-        if(window.littlewriter?.platform==='win32')window.littlewriter.setGlobalCounter(count).then(result=>{counterActive=!!(count&&result?.ok);counterError=result?.ok?'':result?.message||'Counter unavailable.';render();});
+        if(window.littlewriter?.platform==='win32')setCounting(count);
       };
   });
   // This setup cannot be dismissed before the user has chosen a buddy.
@@ -256,7 +260,7 @@ function onboardingSheet() {
 async function boot(){try{const remote=await window.littlewriter?.load?.();if(remote)save=migrate(remote);}catch{}
   window.littlewriter?.onGlobalCount?.(({presses,deletes})=>{if(!save.settings.globalCounting)return;const day=todayKey();const result=countExternal(save.stats,save.activeProject,presses,deletes,day);
     save.stats=result.stats;if(result.project)save.activeProject=result.project;if(presses>0){if(save.restTimer.phase==='resting'){leaveRest();save.restTimer=startWork(save.restTimer);}lastWriting=Date.now();typingPulseAt=lastWriting;}if(result.wordsAdded)save.stats=recordWriteDay(save.stats);finishProject();renderCountSoon();persistSoon();});
-  window.littlewriter?.onGlobalCounterStatus?.(message=>{counterActive=false;counterError=message;render();announce(message);});
+  window.littlewriter?.onGlobalCounterStatus?.(message=>{counterActive=false;counterRequested=false;counterError=message;render();announce(message);});
   window.littlewriter?.onBuddyAction?.(action=>{
     if(action==='rest') $('rest-button').click();
     if(action==='hello') {
@@ -270,12 +274,15 @@ async function boot(){try{const remote=await window.littlewriter?.load?.();if(re
   window.littlewriter?.onUpdateStatus?.(status=>{updateMessage=status.message;if(status.state==='downloaded')updateReady=true;if(status.state==='downloaded')updateMessage='Update ready — install from Settings';render();if(status.state==='downloaded'&&!$('backdrop').classList.contains('hidden')){const node=$('update-status');if(node){node.innerHTML='Update ready. <button id="install-update" class="small">Restart to install</button>';$('install-update').onclick=()=>window.littlewriter.installUpdate();}}});
   $('version').textContent=window.littlewriter?.version?`v${window.littlewriter.version}`:'';
   render();startTicker();requestAnimationFrame(animate);if(!save.setupPromptSeen)onboardingSheet();
-  if(window.littlewriter?.platform==='win32'&&save.onboardingDone&&save.settings.globalCounting){const r=await window.littlewriter.setGlobalCounter(true);counterActive=!!r?.ok;if(!r?.ok){counterError=r?.message||'Background counting could not start.';announce(counterError);}render();}
+  if(window.littlewriter?.platform==='win32'&&save.onboardingDone&&save.setupPromptSeen&&save.settings.globalCounting)await setCounting(true);
 }
 boot();
 
 // Closing the last window or choosing Quit must also stop Web Audio and remote streams.
 window.addEventListener('pagehide',()=>{
+  clearTimeout(saveTimer);
+  // Normal Quit must not discard the last debounced typing batch.
+  window.littlewriter?.saveFinal?.(save);
   track?.stop(); track=null; importedAudio?.pause(); importedAudio=null;
   if(importedUrl)URL.revokeObjectURL(importedUrl);
   audio?.close().catch(()=>{});

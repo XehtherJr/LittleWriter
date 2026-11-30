@@ -7,7 +7,7 @@ $root = Join-Path $env:RUNNER_TEMP ('littlewriter-smoke-' + [guid]::NewGuid().To
 $saveDir = Join-Path $root 'isolated-save'
 New-Item -Path $saveDir -ItemType Directory -Force | Out-Null
 $savePath = Join-Path $saveDir 'littlewriter-save.json'
-[System.IO.File]::WriteAllText($savePath, '{"version":4,"settings":{"globalCounting":true}}', (New-Object System.Text.UTF8Encoding($false)))
+[System.IO.File]::WriteAllText($savePath, '{"version":4,"onboardingDone":true,"setupPromptSeen":true,"settings":{"globalCounting":true}}', (New-Object System.Text.UTF8Encoding($false)))
 $proc = $null
 $oldSmokeDir = $env:LITTLEWRITER_SMOKE_USER_DATA
 try {
@@ -52,7 +52,7 @@ public static class SmokeKey {
   if (-not $state.settings.globalCounting) { throw 'Counter preference changed unexpectedly.' }
   $errText = Get-Content (Join-Path $root 'stderr.txt') -Raw -ErrorAction SilentlyContinue
   if ($errText -notmatch 'Buddy greeting changed: true') { throw "Corner greeting did not reach dashboard: $errText" }
-  if ($errText -notmatch 'Setup prompt ready: true') { throw "Migrated save did not offer counting/setup choices: $errText" }
+  if ($errText -notmatch 'Setup prompt ready: false') { throw "Completed setup unexpectedly reopened: $errText" }
   if ($errText -notmatch 'Companion controls ready: true') { throw "Companion preload or controls failed: $errText" }
   Write-Output "Packaged Electron app saved $($state.stats.totalKeystrokes) external presses."
   [System.IO.File]::WriteAllText((Join-Path $saveDir 'smoke-quit'), 'quit')

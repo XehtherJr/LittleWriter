@@ -8,7 +8,9 @@ export function countExternal(stats, project, presses, deletes, day, keystrokesP
   const oldChars = stats.externalChars?.[day] || 0;
   // Deletion count is an estimate: selected text and undo cannot be inferred.
   const chars = Math.max(0, oldChars + plus - minus);
-  const wordsAdded = Math.max(0, Math.floor(chars / ESTIMATE_CHARS_PER_WORD) - Math.floor(oldChars / ESTIMATE_CHARS_PER_WORD));
+  // Daily words are a high-water mark of estimated effort. Rewriting after
+  // deletion must not award the same five characters a second time.
+  const wordsAdded = Math.max(0, Math.floor(chars / ESTIMATE_CHARS_PER_WORD) - (stats.dailyWords?.[day] || 0));
   const nextStats = {
     ...stats,
     totalKeystrokes: (stats.totalKeystrokes || 0) + plus,

@@ -76,9 +76,13 @@ export function migrate(save) {
   if (!merged.stats.dailyWords) merged.stats.dailyWords = {};
   if (!merged.stats.externalChars) merged.stats.externalChars = {};
   if (!merged.writingMonth) merged.writingMonth = { ...d.writingMonth };
-  // v4: background counting is part of the default Windows companion behavior.
-  // Preserve an explicit opt-out made in v4 or later. Legacy false was the old default.
-  if ((save.version || 0) < 4) merged.settings.globalCounting = true;
+  // Pre-v4 saves never recorded informed consent for system-wide counting.
+  // Whether their old false was a default or an opt-out cannot be inferred.
+  // Require the one-time setup choice before activating the helper.
+  if ((save.version || 0) < 4) {
+    merged.settings.globalCounting = false;
+    merged.setupPromptSeen = false;
+  }
   merged.version = SCHEMA_VERSION;
   return merged;
 }

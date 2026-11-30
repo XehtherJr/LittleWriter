@@ -22,14 +22,15 @@ test('deserialize bad JSON returns defaults', () => {
   assert.equal(s.outfit, 'hoodie');
 });
 
-test('migrate v1 (skills) → v4 (upgrades and automatic counting)', () => {
+test('migrate v1 (skills) → v4 (upgrades without activating counting)', () => {
   const v1 = { version: 1, coins: 50, skills: { focus: { level: 3, xp: 10 } }, stats: { totalWords: 100 } };
   const m = migrate(v1);
   assert.equal(m.coins, 50);
   assert.equal(m.stats.totalWords, 100);
   assert.deepEqual(m.upgrades, { typingSpeed: 1, writingQuality: 1, scopeHandling: 1 });
   assert.equal(m.version, 4);
-  assert.equal(m.settings.globalCounting, true);
+  assert.equal(m.settings.globalCounting, false);
+  assert.equal(m.setupPromptSeen, false);
 });
 
 test('recordWriteDay builds streaks', () => {
@@ -50,7 +51,8 @@ test('new saves count automatically; v4 opt-out survives migration', () => {
   const saved = defaultSave();
   saved.settings.globalCounting = false;
   assert.equal(deserialize(serialize(saved)).settings.globalCounting, false);
-  assert.equal(migrate({ version: 3, settings: { globalCounting: false } }).settings.globalCounting, true);
+  assert.equal(migrate({ version: 3, settings: { globalCounting: false } }).settings.globalCounting, false);
+  assert.equal(migrate({ version: 3, settings: { globalCounting: true }, setupPromptSeen: true }).setupPromptSeen, false);
 });
 
 test('writing day uses local calendar, including DST-adjacent midnights', () => {
