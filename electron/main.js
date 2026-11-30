@@ -267,7 +267,7 @@ const fromEditor = event => isTrustedSender(event, editorWin?.webContents, EDITO
 const fromBuddy = event => isTrustedSender(event, buddyWin?.webContents, BUDDY_FILE);
 const fromAppWindow = event => fromEditor(event) || fromBuddy(event);
 
-ipcMain.on('app-version', event => { event.returnValue = fromAppWindow(event) ? app.getVersion() : null; });
+ipcMain.handle('app-version', event => fromEditor(event) ? app.getVersion() : null);
 
 let saveMetricCount = 0;
 ipcMain.handle('save', (event, data) => {

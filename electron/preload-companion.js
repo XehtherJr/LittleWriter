@@ -10,7 +10,6 @@ function subscribe(channel, callback) {
 }
 
 contextBridge.exposeInMainWorld('littlewriter', {
-  version: ipcRenderer.sendSync('app-version'),
   openEditor: () => ipcRenderer.send('open-editor'),
   buddyAction: action => ipcRenderer.send('buddy-action', action),
   hideCompanion: () => ipcRenderer.send('hide-companion'),

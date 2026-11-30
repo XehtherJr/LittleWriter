@@ -326,7 +326,7 @@ async function boot(){try{
     if(action==='count') $('count-toggle').click();
   }));
   keepIpcDisposer(window.littlewriter?.onUpdateStatus?.(status=>{updateMessage=status.message;if(status.state==='downloaded')updateReady=true;if(status.state==='downloaded')updateMessage='Update ready — install from Settings';render();if(status.state==='downloaded'&&!$('backdrop').classList.contains('hidden')){const node=$('update-status');if(node){node.innerHTML='Update ready. <button id="install-update" class="small">Restart to install</button>';$('install-update').onclick=()=>window.littlewriter.installUpdate();}}}));
-  $('version').textContent=window.littlewriter?.version?`v${window.littlewriter.version}`:'';
+  try{const version=await window.littlewriter?.getVersion?.();$('version').textContent=version?`v${version}`:'';}catch{}
   render();startTicker();requestAnimationFrame(animate);if(!save.onboardingDone)onboardingSheet();
   if(window.littlewriter?.platform==='win32'&&save.settings.globalCounting){const r=await window.littlewriter.setGlobalCounter(true);counterActive=!!r?.ok;if(!r?.ok){counterError=r?.message||'Background counting could not start.';announce(counterError);}render();}
 }

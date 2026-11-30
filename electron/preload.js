@@ -11,7 +11,7 @@ function subscribe(channel, callback) {
 
 contextBridge.exposeInMainWorld('littlewriter', {
   platform: process.platform,
-  version: ipcRenderer.sendSync('app-version'),
+  getVersion: () => ipcRenderer.invoke('app-version'),
   openEditor: () => ipcRenderer.send('open-editor'),
   checkUpdates: () => ipcRenderer.invoke('check-updates'),
   onUpdateStatus: callback => subscribe('update-status', callback),
