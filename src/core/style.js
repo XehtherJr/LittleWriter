@@ -4,7 +4,7 @@
  * formality, person, passive voice, filler, readability.
  */
 
-import { countWords, splitSentences, fleschReadingEase, lexicalDiversity, repeatedPhrases } from './stats.js';
+import { countWords, tokenizeWords, splitSentences, fleschReadingEase, lexicalDiversity, repeatedPhrases } from './stats.js';
 import { localSynonyms } from './thesaurus.js';
 
 const FORMAL_WORDS = new Set(['furthermore', 'moreover', 'consequently', 'therefore', 'nevertheless', 'nonetheless', 'hence', 'thus', 'accordingly', 'specifically', 'particularly', 'regarding', 'concerning', 'pursuant', 'hereby', 'whereas', 'whereby', 'henceforth', 'undoubtedly', 'presumably', 'allegedly', 'respectively', 'approximately', 'utilize', 'utilise', 'facilitate', 'implement', 'demonstrate', 'indicate', 'suggest', 'obtain', 'require', 'sufficient', 'numerous', 'substantial', 'significant', 'considerable', 'prior', 'subsequent', 'initial', 'final', 'overall', 'furthermore', 'however', 'therefore', 'thus', 'hence', 'moreover', 'nevertheless', 'nonetheless', 'consequently', 'accordingly', 'specifically', 'particularly', 'regarding', 'concerning', 'pursuant', 'hereby', 'whereas', 'whereby', 'henceforth', 'undoubtedly', 'presumably', 'allegedly', 'respectively', 'approximately', 'utilize', 'facilitate', 'implement', 'demonstrate', 'indicate', 'obtain', 'require', 'sufficient', 'numerous', 'substantial', 'significant', 'considerable', 'prior', 'subsequent', 'initial', 'final', 'overall', 'furthermore', 'however', 'therefore', 'thus', 'hence', 'moreover', 'nevertheless', 'nonetheless', 'consequently', 'accordingly', 'specifically', 'particularly', 'regarding', 'concerning', 'pursuant', 'hereby', 'whereas', 'whereby', 'henceforth', 'undoubtedly', 'presumably', 'allegedly', 'respectively', 'approximately', 'utilize', 'facilitate', 'implement', 'demonstrate', 'indicate', 'obtain', 'require', 'sufficient', 'numerous', 'substantial', 'significant', 'considerable', 'prior', 'subsequent', 'initial', 'final', 'overall']);
@@ -15,7 +15,7 @@ const PASSIVE_HINTS = [/\b(is|are|was|were|be|been|being)\s+\w+ed\b/gi, /\bby\s+
 /** Profile the vibe of a piece of writing. */
 export function profileVibe(text) {
   const t = String(text || '');
-  const words = (t.toLowerCase().match(/[a-z']+/g) || []);
+  const words = tokenizeWords(t).map(word => word.toLocaleLowerCase());
   const total = Math.max(1, words.length);
   const formal = words.filter((w) => FORMAL_WORDS.has(w)).length;
   const casual = words.filter((w) => CASUAL_WORDS.has(w)).length;

@@ -1,20 +1,29 @@
-/** Approximate word progress from anonymous system-wide key press counts.
- * No text, keys, window names, or app names enter this module.
+/**
+ * Convert anonymous virtual-key effort into separate daily/project estimates.
+ * Raw key balances remain stored independently; neither metric is document text.
  */
-export const ESTIMATE_CHARS_PER_WORD = 5;
-export function countExternal(stats, project, presses, deletes, day, keystrokesPerWord = 5) {
+export const ESTIMATE_KEYPRESSES_PER_WORD = 5;
+
+function normalizedRate(value) {
+  return Number.isFinite(value) && value > 0 ? Math.max(1, Math.floor(value)) : ESTIMATE_KEYPRESSES_PER_WORD;
+}
+
+export function countExternal(stats, project, presses, deletes, day, keystrokesPerWord = ESTIMATE_KEYPRESSES_PER_WORD) {
+  const rate = normalizedRate(keystrokesPerWord);
   const plus = Math.max(0, Math.floor(Number(presses) || 0));
   const minus = Math.max(0, Math.floor(Number(deletes) || 0));
-  const oldChars = stats.externalChars?.[day] || 0;
-  // Deletion count is an estimate: selected text and undo cannot be inferred.
-  const chars = Math.max(0, oldChars + plus - minus);
-  const wordsAdded = Math.max(0, Math.floor(chars / ESTIMATE_CHARS_PER_WORD) - Math.floor(oldChars / ESTIMATE_CHARS_PER_WORD));
+  const prior = stats.externalKeyBalance || stats.externalChars || {};
+  const oldBalance = prior[day] || 0;
+  const balance = Math.max(0, oldBalance + plus - minus);
+  const wordsAdded = Math.max(0, Math.floor(balance / rate) - Math.floor(oldBalance / rate));
   const nextStats = {
     ...stats,
     totalKeystrokes: (stats.totalKeystrokes || 0) + plus,
-    externalChars: { ...(stats.externalChars || {}), [day]: chars },
+    totalEstimatedWords: (stats.totalEstimatedWords || 0) + wordsAdded,
+    externalKeyBalance: { ...prior, [day]: balance },
     dailyWords: { ...(stats.dailyWords || {}), [day]: (stats.dailyWords?.[day] || 0) + wordsAdded },
   };
+  delete nextStats.externalChars; // read-only migration alias for saves made before v5
   if (!project) return { stats: nextStats, project: null, wordsAdded };
   return {
     stats: nextStats,
@@ -27,6 +36,7 @@ export function countExternal(stats, project, presses, deletes, day, keystrokesP
     wordsAdded,
   };
 }
-export function externalProjectWords(project, kpw = 5) {
-  return Math.floor(Math.max(0, project?.externalBalance || 0) / Math.max(1, kpw));
+
+export function externalProjectWords(project, kpw = ESTIMATE_KEYPRESSES_PER_WORD) {
+  return Math.floor(Math.max(0, project?.externalBalance || 0) / normalizedRate(kpw));
 }

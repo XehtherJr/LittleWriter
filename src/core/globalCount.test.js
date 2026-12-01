@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { countExternal, externalProjectWords } from './globalCount.js';
 
-const base = { dailyWords: {}, externalChars: {}, totalKeystrokes: 0 };
+const base = { dailyWords: {}, externalKeyBalance: {}, totalKeystrokes: 0 };
 test('counts anonymous presses without storing key content', () => {
   const result = countExternal(base, { keystrokes: 0 }, 12, 0, '2026-11-27');
   assert.equal(result.wordsAdded, 2);
@@ -29,4 +29,13 @@ test('new day starts its own count', () => {
   const b = countExternal(a.stats, null, 5, 0, '2026-11-28');
   assert.equal(b.stats.dailyWords['2026-11-28'], 1);
   assert.equal(b.stats.dailyWords['2026-11-27'], 1);
+});
+
+test('the configured key-per-word rate drives daily and project estimates consistently', () => {
+  const result = countExternal(base, { externalBalance: 0 }, 4, 0, '2026-11-27', 2);
+  assert.equal(result.wordsAdded, 2);
+  assert.equal(result.stats.dailyWords['2026-11-27'], 2);
+  assert.equal(externalProjectWords(result.project, 2), 2);
+  assert.equal(result.stats.totalWords || 0, 0); // raw daily/project estimates do not become published words
+  assert.deepEqual(result.stats.externalKeyBalance, { '2026-11-27': 4 });
 });

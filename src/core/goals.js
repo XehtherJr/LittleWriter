@@ -33,10 +33,12 @@ export const GOALS = [
   { id: 'mail-5', name: 'Receive 5 letters', category: 'interpersonal', target: 5, stat: 'mailReceived' },
   { id: 'mail-10', name: 'Receive 10 letters', category: 'interpersonal', target: 10, stat: 'mailReceived' },
   // Lifestyle
-  { id: 'words-1k', name: 'Write 1,000 words total', category: 'lifestyle', target: 1000, stat: 'totalWords' },
-  { id: 'words-5k', name: 'Write 5,000 words total', category: 'lifestyle', target: 5000, stat: 'totalWords' },
-  { id: 'words-10k', name: 'Write 10,000 words total', category: 'lifestyle', target: 10000, stat: 'totalWords' },
-  { id: 'words-50k', name: 'Write 50,000 words total', category: 'lifestyle', target: 50000, stat: 'totalWords' },
+  { id: 'words-1k', name: 'Estimate 1,000 words of writing effort', category: 'lifestyle', target: 1000, stat: 'totalEstimatedWords' },
+  { id: 'words-5k', name: 'Estimate 5,000 words of writing effort', category: 'lifestyle', target: 5000, stat: 'totalEstimatedWords' },
+  { id: 'words-10k', name: 'Estimate 10,000 words of writing effort', category: 'lifestyle', target: 10000, stat: 'totalEstimatedWords' },
+  { id: 'words-50k', name: 'Estimate 50,000 words of writing effort', category: 'lifestyle', target: 50000, stat: 'totalEstimatedWords' },
+  { id: 'published-1k', name: 'Publish 1,000 manuscript words', category: 'lifestyle', target: 1000, stat: 'totalWords' },
+  { id: 'published-5k', name: 'Publish 5,000 manuscript words', category: 'lifestyle', target: 5000, stat: 'totalWords' },
   { id: 'streak-3', name: 'Write 3 days in a row', category: 'lifestyle', target: 3, stat: 'bestStreak' },
   { id: 'streak-7', name: 'Write 7 days in a row', category: 'lifestyle', target: 7, stat: 'bestStreak' },
   { id: 'rest-3', name: 'Take 3 rest breaks (and come back!)', category: 'lifestyle', target: 3, stat: 'restsTaken' },
@@ -54,9 +56,8 @@ export const GOALS = [
 ];
 
 export function goalProgress(goal, stats) {
-  // Lifetime milestones include free writing, even without a published project.
-  const effort = goal.stat === 'totalWords' ? Object.values(stats.dailyWords || {}).reduce((sum, n) => sum + (Number.isFinite(n) && n > 0 ? n : 0), 0) : 0;
-  const value = Math.min(goal.target, Math.max(0, stats[goal.stat] || 0, effort));
+  // Estimated typing effort and published manuscript words have separate lifetimes.
+  const value = Math.min(goal.target, Math.max(0, stats[goal.stat] || 0));
   return { value, target: goal.target, pct: Math.round((value / goal.target) * 100), done: value >= goal.target };
 }
 
