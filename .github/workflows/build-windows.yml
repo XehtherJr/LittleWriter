@@ -68,7 +68,7 @@ jobs:
           try { ./scripts/smoke-windows.ps1 }
           catch { Write-Output "::error title=Packaged Electron smoke test::$($_.Exception.Message)"; exit 1 }
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: LittleWriter-Windows
           path: dist/*
