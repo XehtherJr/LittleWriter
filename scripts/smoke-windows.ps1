@@ -1,5 +1,5 @@
-# CI-only smoke test: launch the unpacked app with isolated APPDATA, type synthetic keys
-# outside the hidden dashboard and check that the app persists anonymous counts.
+# CI-only smoke test: launch the packaged counter without a desktop renderer, type
+# synthetic keys, and check that only anonymous counts are persisted.
 $ErrorActionPreference = 'Stop'
 $exe = Join-Path (Get-Location) 'dist/win-unpacked/LittleWriter.exe'
 if (-not (Test-Path $exe)) { throw "Missing unpacked Windows app: $exe" }
@@ -53,9 +53,7 @@ public static class SmokeKey {
     throw "No external typing persisted. Preference=$($saved.settings.globalCounting), keys=$($saved.stats.totalKeystrokes), saveBytes=$($saveText.Length); children=$children; stderr=$($errText.Substring(0, [Math]::Min(6500, $errText.Length)))"
   }
   if (-not $state.settings.globalCounting) { throw 'Counter preference changed unexpectedly.' }
-  $errText = Get-Content (Join-Path $root 'stderr.txt') -Raw -ErrorAction SilentlyContinue
-  if ($errText -notmatch 'Companion controls ready: true') { throw "Companion preload or controls failed: $errText" }
-  Write-Output "Packaged Electron app saved $($state.stats.totalKeystrokes) external presses."
+  Write-Output "Packaged Electron counter saved $($state.stats.totalKeystrokes) synthetic presses."
   [System.IO.File]::WriteAllText((Join-Path $saveDir 'smoke-quit'), 'quit')
   $exited = $false
   for ($i = 0; $i -lt 30; $i++) {

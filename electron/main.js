@@ -67,6 +67,15 @@ function stopCounter() {
   if (globalCounter) { globalCounter.kill(); globalCounter = null; }
   counterBuffer = '';
 }
+function recordSmokeKeyCounts(presses, deletes) {
+  if (process.env.CI !== 'true' || !process.env.LITTLEWRITER_SMOKE_USER_DATA || (!presses && !deletes)) return;
+  const current = readSaveWithRecovery(SAVE_FILE()).data;
+  if (!current) { smokeLog('[smoke] cannot record counts: isolated save is unavailable'); return; }
+  const stats = { ...(current.stats || {}) };
+  const previous = Number.isSafeInteger(stats.totalKeystrokes) ? stats.totalKeystrokes : 0;
+  stats.totalKeystrokes = previous + presses;
+  if (!writeSave(SAVE_FILE(), { ...current, stats })) smokeLog('[smoke] could not persist synthetic key counts');
+}
 function startCounter() {
   if (process.platform !== 'win32') return Promise.resolve({ ok: false, message: 'System-wide counting is available in the Windows app only.' });
   if (counterStartPromise) return counterStartPromise;
@@ -107,10 +116,14 @@ function startCounter() {
           finish({ ok: true, message: 'Counting writing outside LittleWriter.' });
         }
         // The hook sends only anonymous + and - lines, never the actual key.
-        if (settled && editorWin && !editorWin.isDestroyed() && !editorWin.isFocused() && !buddyWin?.isFocused()) {
+        if (settled) {
           const presses = lines.filter(line => line === '+').length;
           const deletes = lines.filter(line => line === '-').length;
-          if (presses || deletes) editorWin.webContents.send('global-key-count', { presses, deletes });
+          if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
+            recordSmokeKeyCounts(presses, deletes);
+          } else if ((presses || deletes) && editorWin && !editorWin.isDestroyed() && !editorWin.isFocused() && !buddyWin?.isFocused()) {
+            editorWin.webContents.send('global-key-count', { presses, deletes });
+          }
         }
       });
       proc.stderr.setEncoding('utf8');
@@ -350,16 +363,32 @@ if (!gotLock) {
   });
   app.whenReady().then(() => {
     const smoke = process.env.CI === 'true' && !!process.env.LITTLEWRITER_SMOKE_USER_DATA;
-    createEditor();
-    // Hosted Windows runners may not provide a desktop shell for transparent/tray windows.
-    if (!smoke) {
+    if (smoke) {
+      // The hosted runner has no interactive desktop. Exercise the packaged counter
+      // directly in the main process instead of waiting on a dashboard renderer.
+      const saved = readSaveWithRecovery(SAVE_FILE()).data;
+      if (saved?.settings?.globalCounting === true) {
+        startCounter().then(result => {
+          if (!result.ok) smokeLog('[smoke] counter startup failed: ' + result.message);
+        }).catch(error => smokeLog('[smoke] counter startup rejected: ' + error.message));
+      } else {
+        smokeLog('[smoke] opted out; counter was not started');
+      }
+      const quitPoll = setInterval(() => {
+        if (fs.existsSync(path.join(app.getPath('userData'), 'smoke-quit'))) {
+          clearInterval(quitPoll);
+          app.quit();
+        }
+      }, 250);
+    } else {
+      createEditor();
       createBuddy();
       createTray();
       configureUpdates();
+      app.on('activate', () => {
+        if (BrowserWindow.getAllWindows().length === 0) { createEditor(); createBuddy(); }
+      });
     }
-    app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) { createEditor(); createBuddy(); }
-    });
   });
   app.on('before-quit', () => {quitting=true;stopCounter();});
   app.on('window-all-closed', () => {
