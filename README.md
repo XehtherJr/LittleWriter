@@ -14,6 +14,8 @@ Inspired by [Little Writer Desktop Companion](https://store.steampowered.com/app
 
 Install once. Later versions are checked in the background; when one is ready, restart from Settings or the tray menu to install it. No account required. Only the Windows NSIS installer supports in-app updates.
 
+The public download above is the **0.6.1** line. The illustrated companion, first-launch meeting, and activity-model work currently on the development branch is versioned **0.7.0** and must be validated as an installer candidate before it is offered as a stable download. Do not assume the older public installer contains the newer onboarding and artwork; the difference was a release/branch mismatch, not a setting in the app. See the [recovery report](docs/recovery-report.md) for evidence, limitations, and the Windows validation checklist, and [visual validation](docs/visual-validation.md) for the generated scene review images.
+
 ## From source
 
 Requires Node.js 22.12 or newer. The desktop runtime uses the supported Electron 45 line; dependency updates are monitored automatically.
@@ -24,6 +26,10 @@ npm test
 npm start
 ```
 
-On Windows, `npm run dist:win` makes an installer. The buddy is drawn in `src/ui/scene.js`; game logic lives in `src/core/`. The sound menu includes procedural audio and credited CC0 online tracks; no commercial recordings or AI music are bundled. You can turn them off.
+On Windows, `npm run dist:win` makes an NSIS installer; `npm run dist:win:portable` makes a separately named portable build. The shared scene entry point is `src/ui/scene.js`, with illustrated rendering in `src/ui/scene/illustrated.js`, procedural fallback in `src/ui/scene/study.js`, and room geometry in `src/core/rooms.js`. Game logic lives in `src/core/`; the authoritative companion activity model is `src/core/activity.js`.
+
+`npm run render:scenes` renders the production scene code to `docs/scenes/` on any platform and records a relative timing sweep in `docs/performance.json`. These are review images, not native Windows screenshots. `npm test` includes domain, scene, storage, and real-DOM onboarding/controller integration tests.
+
+The sound menu includes procedural audio and credited CC0 online tracks; no commercial recordings or AI music are bundled. You can turn them off.
 
 [Apache-2.0](LICENSE)

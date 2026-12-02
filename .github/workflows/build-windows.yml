@@ -19,8 +19,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22.12.0
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
       - run: npm test
-      - run: npm audit --audit-level=moderate
+      - run: npm run render:scenes
+      - run: npm audit --audit-level=moderate --omit=dev
       - name: Test local-calendar behavior across DST
         run: TZ=America/Chicago npm test
 
@@ -44,7 +49,15 @@ jobs:
         run: |
           $output = & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./electron/global-keys.ps1 -SelfTest
           if ($LASTEXITCODE -ne 0 -or $output -notcontains 'SELFTEST_OK') { Write-Output "::error title=Windows hook self-test::No SELFTEST_OK marker. Output: $output"; exit 1 }
-      - name: Build Windows installer + portable
+      - name: Verify release tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: powershell
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = '${{ github.ref_name }}'
+          if ($tag -ne "v$version") { throw "Release tag $tag does not match package version v$version" }
+          Write-Output "Release tag $tag matches package version $version"
+      - name: Build Windows installer
         shell: powershell
         run: |
           $log = Join-Path $env:RUNNER_TEMP 'littlewriter-build.log'
@@ -56,11 +69,23 @@ jobs:
             exit 1
           }
           Get-Content $log -Tail 25
-      - name: Verify packaged background helper and update manifest
+      - name: Verify installer, helper, update manifest, and bundled scene
         shell: powershell
         run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $setup = "dist/LittleWriter-Setup-$version.exe"
+          if (-not (Test-Path $setup)) { throw "Installer missing: $setup" }
           if (-not (Test-Path 'dist/win-unpacked/resources/global-keys.ps1')) { throw 'Counter helper missing from packaged app' }
           if (-not (Test-Path 'dist/latest.yml')) { throw 'Update manifest missing' }
+          $manifest = Get-Content 'dist/latest.yml' -Raw
+          if ($manifest -notmatch [regex]::Escape("LittleWriter-Setup-$version.exe")) { throw 'Update manifest does not reference this installer' }
+          $entries = & npx --no-install asar list dist/win-unpacked/resources/app.asar
+          if ($LASTEXITCODE -ne 0) { throw 'Could not inspect app.asar' }
+          foreach ($required in 'index\.html$', 'onboarding\.js$', 'core[\\/]activity\.js$', 'consent-state\.cjs$', 'build-info\.json$', 'room-nook\.png$', 'room-cafe\.png$', 'room-library\.png$', 'room-cabin\.png$', 'room-loft\.png$', 'room-garden\.png$', 'buddy-sprite\.png$', 'buddy-juniper\.png$', 'buddy-frog\.png$') {
+            if (-not ($entries -match $required)) { throw "Packaged app is missing $required" }
+          }
+          if ($entries -match '\.test\.js$') { throw 'Test sources were unexpectedly packaged' }
+          Write-Output "Verified $setup and packaged scene/onboarding/consent/build identity."
       - name: Smoke-test packaged Electron background count
         shell: powershell
         timeout-minutes: 3
@@ -71,10 +96,16 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: LittleWriter-Windows
-          path: dist/*
+          path: |
+            dist/*.exe
+            dist/*.yml
+            dist/*.blockmap
       - name: Publish GitHub Release (on tags)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: |
+            dist/*.exe
+            dist/*.yml
+            dist/*.blockmap
           generate_release_notes: true

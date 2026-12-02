@@ -1,0 +1,37 @@
+{
+  "generatedAt": "2026-12-02T23:56:19.596Z",
+  "runtime": "Node v22.22.3 headless Canvas harness (not native Windows)",
+  "note": "Production drawScene calls with loaded assets. Use for relative regressions, not a promise of Windows FPS.",
+  "results": [
+    {
+      "scene": "illustrated idle",
+      "frames": 120,
+      "totalMs": 2018.52,
+      "averageMs": 16.821
+    },
+    {
+      "scene": "illustrated writing",
+      "frames": 120,
+      "totalMs": 2000.73,
+      "averageMs": 16.673
+    },
+    {
+      "scene": "illustrated rest",
+      "frames": 120,
+      "totalMs": 2055.03,
+      "averageMs": 17.125
+    },
+    {
+      "scene": "illustrated walking",
+      "frames": 120,
+      "totalMs": 2028.49,
+      "averageMs": 16.904
+    },
+    {
+      "scene": "classic companion in illustrated room",
+      "frames": 120,
+      "totalMs": 1921.92,
+      "averageMs": 16.016
+    }
+  ]
+}

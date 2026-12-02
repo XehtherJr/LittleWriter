@@ -87,6 +87,7 @@ function validateSavePayload(value) {
   if (value.settings?.buddyName != null && (typeof value.settings.buddyName !== 'string' || value.settings.buddyName.length > 100)) return { ok: false, reason: 'Buddy name must be short text.' };
   if (value.settings?.buddyPreset != null && typeof value.settings.buddyPreset !== 'string') return { ok: false, reason: 'Buddy character must be text.' };
   if (value.onboardingDone != null && typeof value.onboardingDone !== 'boolean') return { ok: false, reason: 'Setup status must be true or false.' };
+  if (value.setupPromptSeen != null && typeof value.setupPromptSeen !== 'boolean') return { ok: false, reason: 'Privacy prompt status must be true or false.' };
   if (value.music) {
     if (value.music.track != null && typeof value.music.track !== 'string') return { ok: false, reason: 'Music track must be text.' };
     if (value.music.volume != null && (!Number.isFinite(value.music.volume) || value.music.volume < 0 || value.music.volume > 1)) return { ok: false, reason: 'Music volume is out of range.' };

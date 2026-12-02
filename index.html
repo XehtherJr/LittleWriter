@@ -2,37 +2,53 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LittleWriter</title><link rel="stylesheet" href="src/ui/styles.css"><link rel="stylesheet" href="src/ui/visual-overhaul.css">
+  <title>LittleWriter</title><link rel="stylesheet" href="src/ui/styles.css">
 </head>
 <body>
 <div id="app">
-  <header class="mast"><div class="mast-brand"><span class="wallet" aria-label="Coins"><span aria-hidden="true">$</span><span id="coin-count">0</span></span><span class="brand">LITTLE<span>WRITER</span><small> · a little company for your words</small></span></div><button id="menu-toggle" aria-expanded="false" aria-controls="menu" aria-label="Open menu">≡</button></header>
+  <header class="mast"><span class="brand">LITTLE<span>WRITER</span><small> · a little company for your words</small></span><button id="menu-toggle" aria-expanded="false" aria-controls="menu">MENU <span aria-hidden="true">≡</span></button></header>
   <main class="home">
     <section class="stage" aria-label="Buddy's room">
-      <div class="stage-heading"><span id="room-title">Bill's room</span><span id="status-lamp" title="Background counting status">● listening</span></div>
-      <canvas id="scene" width="320" height="180" role="img" aria-label="Animated buddy writing in a room; activity described below"></canvas>
-      <div id="buddy-line" class="dialogue" aria-live="off">The desk is yours. I'll be right here.</div>
+      <div class="stage-heading"><span id="room-title">Your companion’s room</span><span id="status-lamp" title="Background counting status">○ paused</span></div>
+      <canvas id="scene" width="320" height="180" role="img" aria-label="Animated companion writing in a room; activity described below"></canvas>
+      <div id="buddy-line" class="dialogue" aria-live="off">The desk is yours. I’ll be right here.</div>
+      <div id="asset-notice" class="asset-notice hidden" role="status"></div>
+      <nav class="room-nav" aria-label="Buddy’s Room"><span aria-current="page">Room</span><button data-view="goals">Goals</button><button data-view="decor">Collection</button><button data-view="locations">Locations</button></nav>
     </section>
     <section class="sidebar" aria-label="Writing session">
       <div class="eyebrow">YOUR WRITING SESSION</div>
       <h1 id="session-title">Just write.</h1>
-      <p id="session-subtitle">Your buddy will keep you company in the corner while you write anywhere on your computer.</p>
+      <p id="session-subtitle">Your companion will keep you company in the corner while you write anywhere on your computer.</p>
       <div class="counter"><span id="word-count">0</span><small>estimated words today</small></div>
       <div class="meter" role="progressbar" id="project-meter" aria-label="Project progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="meter-fill"></div></div>
       <p id="project-label" class="muted">No project needed. If you want one, pick a goal.</p>
       <button class="action" id="choose-project">Set a writing goal <span aria-hidden="true">→</span></button>
       <div class="rule"></div>
-      <div class="row"><div><b>Take a break</b><small id="timer-label">Buddy can wander while you rest.</small></div><button id="rest-button" class="small">Rest · 5m</button></div>
+      <div class="row"><div><b>Take a break</b><small id="timer-label">Your companion can rest while you do.</small></div><button id="rest-button" class="small">Take a break</button></div>
       <div class="row"><div><b>Sound</b><small id="sound-label">Off until you choose a track.</small></div><button id="sound-button" class="small">Choose</button></div>
-      <p class="privacy"><span id="count-status">Counts key presses in the background, not your text. Words are estimates.</span> <button class="text-button" id="count-toggle">Pause</button></p>
+      <p class="privacy"><span id="count-status">Counting is paused until you choose to begin.</span> <button class="text-button" id="count-toggle">Resume</button></p>
     </section>
   </main>
   <footer>Every page starts somewhere. <span id="version"></span><span id="update-note"></span></footer>
 </div>
 <nav id="menu" class="menu hidden" aria-label="Main menu">
-  <button data-view="project">Writing goal</button><button data-view="upgrades">Abilities</button><button data-view="outfits">Outfits</button><button data-view="rooms">Work locations</button><button data-view="decor">Furniture</button><button data-view="goals">Goals</button><button data-view="mail">Letters</button><button data-view="music">Sound</button><button data-view="keepsakes">Keepsakes &amp; history</button><button data-view="settings">Settings</button>
+  <button data-view="project">Writing goal</button><button data-view="upgrades">Abilities</button><button data-view="outfits">Wardrobe</button><button data-view="decor">Room &amp; furniture</button><button data-view="goals">Milestones</button><button data-view="mail">Letters</button><button data-view="music">Sound</button><button data-view="keepsakes">Keepsakes &amp; history</button><button data-view="settings">Settings</button>
 </nav>
 <div class="backdrop hidden" id="backdrop"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1"></div></div>
+<div id="onboarding" class="onboarding hidden" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+  <div class="onboarding-art">
+    <canvas id="onboarding-preview" width="320" height="180" role="img" aria-label="Preview of your selected companion, outfit, and room"></canvas>
+    <p id="onboarding-caption" class="muted"></p>
+  </div>
+  <div class="onboarding-panel">
+    <button id="onboarding-close" class="onboarding-close" aria-label="Close setup">×</button>
+    <div class="onboarding-meta"><span>LITTLEWRITER</span><span id="onboarding-steps"></span></div>
+    <h1 id="onboarding-title" tabindex="-1"></h1>
+    <div id="onboarding-body"></div>
+    <p id="onboarding-error" class="error" role="alert"></p>
+    <div class="onboarding-actions"><button id="onboarding-back" class="small">Back</button><button id="onboarding-next" class="action"></button></div>
+  </div>
+</div>
 <div id="announce" class="sr-only" role="status" aria-live="polite"></div>
 <script type="module" src="src/ui/app.js"></script>
 </body>

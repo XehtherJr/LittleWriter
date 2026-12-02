@@ -33,6 +33,29 @@ test('Chromium autoplay policy is not globally relaxed', () => {
   assert.doesNotMatch(main, /appendSwitch\(['\"]autoplay-policy['\"]/);
 });
 
-test('npm dependencies have no known vulnerabilities at the checked lockfile', () => {
-  assert.ok(config.overrides.minimatch.startsWith('^11.'));
+test('production dependency audit is not masked by development-only build tools', () => {
+  assert.ok(config.dependencies['electron-updater']);
+  // A global minimatch override breaks electron-builder's legacy glob/asar
+  // toolchain. Production dependencies are audited separately from dev tools.
+  assert.equal(config.overrides?.minimatch, undefined);
+});
+
+test('portable builds cannot overwrite the NSIS installer artifact', () => {
+  assert.match(config.build.portable.artifactName, /Portable/);
+  assert.notEqual(config.build.portable.artifactName, config.build.win.artifactName);
+});
+
+test('the main process checks persisted privacy consent before starting the helper', () => {
+  assert.match(main, /countingRefusal\(saved\)/);
+  assert.match(main, /consentStateFromSave\(saved\)\.canCount/);
+});
+
+test('test sources are not shipped inside the desktop application', () => {
+  assert.ok(config.build.files.includes('!src/**/*.test.js'));
+});
+
+test('the corner canvas keeps the native 16:9 scene aspect ratio', () => {
+  const companion = readFileSync(new URL('../../companion.html', import.meta.url), 'utf8');
+  assert.match(companion, /width:336px;height:189px/);
+  assert.match(main, /height: 286/);
 });
