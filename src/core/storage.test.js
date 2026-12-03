@@ -88,7 +88,7 @@ test('recordWriteDay builds streaks', () => {
   assert.equal(stats.bestStreak, 2);
 });
 
-test('new saves require an explicit counting opt-in; v4 preferences survive migration', () => {
+test('fresh saves stay off until onboarding records the disclosed choice; v4 preferences survive migration', () => {
   assert.equal(defaultSave().settings.globalCounting, false);
   const saved = defaultSave();
   saved.settings.globalCounting = false;

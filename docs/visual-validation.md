@@ -12,14 +12,14 @@ The render sweep uses an explicit activity instant so writing, rest, and walking
 
 ## Regression coverage
 
-`npm test` currently runs **198 tests**. In addition to domain and scene geometry, the suite now includes:
+`npm test` currently runs **200 tests**. In addition to domain and scene geometry, the suite now includes:
 
 - an activity-state test that keeps pose, caption, journey, and break transitions together;
-- a real-DOM controller integration test that completes first-launch onboarding (companion, name, outfit, room, optional project, privacy), opens every secondary view, and verifies the persisted result, with counting off by default until an explicit opt-in;
+- a real-DOM controller integration test that completes first-launch onboarding (companion, name, outfit, room, optional project, privacy), opens every secondary view, and verifies the persisted result, with counting selected on by default alongside the disclosure and an opt-out case that never requests the helper;
 - a controller writing/break/back-to-work test proving that the corner caption and persisted timer use the shared activity model;
 - returning-user consent tests proving an inherited counting preference is not activated before confirmation, dismissing the prompt leaves counting off, and the saved companion name/coins survive;
 - startup-state tests for saves created before onboarding existed;
-- a main-process consent-gate test suite proving that completed setup, a seen privacy explanation, and an explicit opt-in are all required before the keyboard helper may start.
+- a main-process consent-gate test suite proving that completed setup, a seen privacy explanation, and a recorded counting preference of true are all required before the keyboard helper may start.
 
 The integration test previously caught a real first-launch crash: the controller referenced a missing `#onboarding-close` element. That control now exists and is hidden during the unskippable first meeting. The same tests also caught and fixed returning customization renaming a saved companion to the character default.
 

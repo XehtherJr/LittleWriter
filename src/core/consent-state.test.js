@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { consentStateFromSave, countingRefusal } = require('../../electron/consent-state.cjs');
 
-test('the keyboard helper requires completed setup, privacy, and an explicit opt-in', () => {
+test('the keyboard helper requires completed setup, a seen explanation, and a recorded preference', () => {
   assert.equal(consentStateFromSave(null).canCount, false);
   assert.equal(consentStateFromSave({ onboardingDone: false, setupPromptSeen: false, settings: { globalCounting: true } }).canCount, false);
   assert.equal(consentStateFromSave({ onboardingDone: true, setupPromptSeen: false, settings: { globalCounting: true } }).canCount, false);

@@ -20,6 +20,16 @@ test('returning customization never renames an existing companion', () => {
   assert.equal(initialDraft(save, 'consent').name, 'Pip');
 });
 
+test('first meeting selects counting on by default; opt-out is preserved', () => {
+  const save = defaultSave();
+  assert.equal(initialDraft(save, 'first').counting, true);
+  save.onboardingDone = true;
+  save.settings.globalCounting = false;
+  assert.equal(initialDraft(save, 'first').counting, false, 'a saved opt-out is never reset');
+  save.settings.globalCounting = true;
+  assert.equal(initialDraft(save, 'customize').counting, true);
+});
+
 test('onboarding sequences keep project and consent steps intentional', () => {
   assert.deepEqual(stepsFor('first'), ['welcome', 'companion', 'style', 'room', 'project', 'privacy']);
   assert.deepEqual(stepsFor('customize'), ['companion', 'style', 'room', 'project', 'privacy']);

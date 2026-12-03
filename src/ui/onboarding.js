@@ -28,9 +28,11 @@ export function initialDraft(save, mode = 'first') {
     nameTouched: mode !== 'first',
     outfit: save.outfit || 'hoodie',
     room: save.room || 'nook',
-    // A fresh setup is an informed opt-in, not a pre-ticked permission.
-    // Returning users see their existing preference and must save it again.
-    counting: save.onboardingDone ? !!save.settings.globalCounting : false,
+    // Counting is selected on by default. The privacy step discloses exactly
+    // what is and is not captured, and the box stays available as the opt-out;
+    // nothing is counted until the user continues past that step. Returning
+    // users see their existing preference and must save it again.
+    counting: save.onboardingDone ? !!save.settings.globalCounting : true,
     createProject: false,
     templateId: 'journal',
     projectName: '',
@@ -162,7 +164,8 @@ export function startOnboarding({
       body.innerHTML = `${step === 'consent' ? `<p>Your companion <b>${safe(draft.name)}</b> and all of your progress are still here. Before LittleWriter starts counting again, please confirm how it works.</p>` : ''}
         <p>LittleWriter estimates how much you write across Windows apps by counting key presses. It does not record what you type or read your documents. The total is approximate and may include typing outside writing sessions. You can pause counting at any time.</p>
         <ul class="privacy-points"><li>Only anonymous key totals are stored on this computer.</li><li>No typed text, document content, app names, or telemetry are collected.</li><li>Paste, dictation, and some keyboard layouts cannot be counted accurately.</li></ul>
-        <label class="checkbox"><input id="onboarding-count" type="checkbox" ${draft.counting ? 'checked' : ''} ${window.littlewriter?.platform !== 'win32' ? 'disabled' : ''}> Count my typing in other apps ${window.littlewriter?.platform === 'win32' ? '(optional)' : ''}</label>
+        <p class="muted">Counting is selected on by default so your companion can keep pace with you. It is your call: uncheck the box below to opt out — nothing is counted until you continue. You can change this any time in Settings or pause it with one click.</p>
+        <label class="checkbox"><input id="onboarding-count" type="checkbox" ${draft.counting ? 'checked' : ''} ${window.littlewriter?.platform !== 'win32' ? 'disabled' : ''}> Count my typing in other apps ${window.littlewriter?.platform === 'win32' ? '<span class="muted">(on by default — uncheck to opt out)</span>' : ''}</label>
         ${window.littlewriter?.platform !== 'win32' ? '<p class="muted">System-wide counting is available in the Windows app. Your choice is saved for when you use it there.</p>' : ''}
         ${returning ? '<p class="muted">Your existing projects, coins, outfits, rooms, and letters are preserved.</p>' : ''}
         ${step === 'consent' ? '<p><button class="small" id="onboarding-personalize">Personalize companion, room &amp; outfit</button></p>' : ''}`;

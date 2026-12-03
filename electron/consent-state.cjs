@@ -1,10 +1,12 @@
 'use strict';
 
 // Main-process gate for the system-wide keyboard helper. The renderer explains
-// and records consent, but it cannot start counting merely by calling IPC:
-// the last persisted save must show completed setup, a seen privacy prompt,
-// and an explicit opt-in. This keeps first launch, legacy-save confirmation,
-// and the low-level helper in agreement.
+// counting plainly and pre-selects it on the privacy step, but it cannot start
+// counting merely by calling IPC: the last persisted save must show completed
+// setup, a seen privacy explanation, and a recorded counting preference of
+// true. This keeps first launch, legacy-save confirmation, and the
+// low-level helper in agreement. Unchecking the box records false, and the
+// helper will not start.
 function consentStateFromSave(saved) {
   const setupComplete = saved?.onboardingDone === true;
   const privacySeen = saved?.setupPromptSeen === true;

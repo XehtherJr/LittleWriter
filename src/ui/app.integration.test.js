@@ -16,6 +16,7 @@ async function withApp(savedData, run) {
   const companionStates = [];
   let onboardingComplete = 0;
   let counterCalls = 0;
+  const counterEnables = [];
   let globalCountHandler = null;
 
   const noop = () => {};
@@ -40,7 +41,7 @@ async function withApp(savedData, run) {
     reportAssets: noop,
     onboardingComplete: () => { onboardingComplete++; },
     sendCompanion: state => { companionStates.push(state); },
-    setGlobalCounter: async () => { counterCalls++; return { ok: true }; },
+    setGlobalCounter: async enable => { counterCalls++; counterEnables.push(!!enable); return { ok: true }; },
     onGlobalCount: callback => { globalCountHandler = callback; return noop; },
     onGlobalCounterStatus: () => noop,
     onBuddyAction: () => noop,
@@ -85,7 +86,7 @@ async function withApp(savedData, run) {
     };
     await run({ window, $, click, next, choose, type, saved, companionStates,
       emitCount: payload => globalCountHandler?.(payload),
-      counts: () => ({ onboardingComplete, counterCalls }) });
+      counts: () => ({ onboardingComplete, counterCalls, counterEnables }) });
   } finally {
     globalThis.setInterval = realSetInterval;
     for (const [key, descriptor] of previousGlobals) {
@@ -121,9 +122,8 @@ test('first launch walks through companion, style, room, optional project, and p
   next();
   assert.equal($('onboarding').dataset.step, 'privacy');
   assert.match($('onboarding-body').textContent, /does not record what you type/i);
-  assert.equal($('onboarding-count').checked, false, 'first-run counting must be an explicit opt-in');
-  assert.equal(counts().counterCalls, 0, 'the helper must stay stopped until the privacy answer');
-  click($('onboarding-count'));
+  assert.equal($('onboarding-count').checked, true, 'first-run counting is selected on by default with disclosure');
+  assert.equal(counts().counterCalls, 0, 'the helper must stay stopped until the privacy step is answered');
   next();
   await new Promise(resolve => setTimeout(resolve, 0));
 
@@ -140,7 +140,7 @@ test('first launch walks through companion, style, room, optional project, and p
   assert.equal(finalSave.activeProject.name, 'A Small Adventure');
   assert.equal(finalSave.activeProject.goalWords, 250);
   assert.equal(counts().onboardingComplete, 1);
-  assert.equal(counts().counterCalls, 1, 'the explicit privacy choice must be sent to the helper once');
+  assert.equal(counts().counterCalls, 1, 'the disclosed default-on choice must be sent to the helper once');
   assert.ok(companionStates.length > 0);
   assert.equal(companionStates.at(-1).buddyName, 'Pebble');
   assert.equal(companionStates.at(-1).preset, 'frog');
@@ -167,6 +167,32 @@ test('first launch walks through companion, style, room, optional project, and p
   assert.equal($('onboarding-name').value, 'Pebble');
   click($('onboarding-close'));
   assert.equal($('onboarding').classList.contains('hidden'), true);
+}));
+
+test('first launch can opt out of counting at the disclosure step', () => withApp(null, async ({
+  window, $, click, next, choose, saved, counts,
+}) => {
+  next(); // welcome -> companion
+  choose('writer');
+  next(); // companion -> style
+  next(); // style -> room
+  choose('nook');
+  next(); // room -> project
+  next(); // project -> privacy (project left untouched)
+  assert.equal($('onboarding').dataset.step, 'privacy');
+  assert.equal($('onboarding-count').checked, true, 'counting is selected on by default');
+  click($('onboarding-count')); // uncheck = opt out
+  assert.equal($('onboarding-count').checked, false);
+  next();
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  assert.equal($('onboarding').classList.contains('hidden'), true);
+  const finalSave = saved.at(-1);
+  assert.equal(finalSave.onboardingDone, true);
+  assert.equal(finalSave.setupPromptSeen, true);
+  assert.equal(finalSave.settings.globalCounting, false, 'unchecking must persist a real opt-out');
+  assert.deepEqual(counts().counterEnables, [false], 'opting out may only report a stop to the main process');
+  assert.equal(counts().counterEnables.includes(true), false, 'an opted-out user must never request a helper start');
 }));
 
 test('legacy counting consent preserves the companion and never counts when dismissed', () => {
@@ -223,7 +249,7 @@ test('controller writing, break, and back-to-work states use the same activity m
   returning.settings.buddyName = 'Pip';
   return withApp(returning, async ({ $, click, saved, companionStates, emitCount, counts }) => {
     assert.equal($('onboarding').classList.contains('hidden'), true);
-    assert.equal(counts().counterCalls, 1, 'an explicitly saved opt-in starts the helper');
+    assert.equal(counts().counterCalls, 1, 'a persisted disclosed counting preference starts the helper');
 
     emitCount({ presses: 12, deletes: 0 });
     await new Promise(resolve => setTimeout(resolve, 700));

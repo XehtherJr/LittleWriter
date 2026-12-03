@@ -33,13 +33,16 @@ inspected instead. The candidate's own `app.asar` was inspected locally.
   companions, supports naming and starting outfits, previews two starter rooms,
   offers an optional project/goal, and explains counting before setup can
   finish. It has a keyboard focus trap and a visible save-error state.
-- **Explicit counting consent.** Fresh setup leaves counting unchecked. The
+- **Counting on by default, with disclosure and an opt-out.** The first-launch
+  privacy step selects counting for you and explains exactly what is and is not
+  captured (no typed text, documents, app names, or telemetry) before
+  continuing; unchecking the box there opts out and nothing is counted. The
   renderer persists the choice before asking the main process to start the
   helper. `electron/consent-state.cjs` independently requires
   `onboardingDone`, `setupPromptSeen`, and `settings.globalCounting` in the
   persisted save. Closing a legacy consent prompt leaves counting off. The
-  Windows smoke fixture now represents explicit consent rather than an
-  inherited preference.
+  Windows smoke fixture represents a disclosed, persisted preference rather
+  than an inherited one.
 - **One activity authority.** `src/core/activity.js` owns writing, idle,
   greeting, autonomous activity, breaks, return journeys, poses, and captions.
   `src/core/rooms.js` owns coordinates and travel shared by the renderer, corner
@@ -64,7 +67,7 @@ inspected instead. The candidate's own `app.asar` was inspected locally.
 
 ## Validation performed here
 
-- `npm test`: **198 passing tests**.
+- `npm test`: **200 passing tests**.
 - `npm run render:scenes`: loaded **58/58** assets; produced 49 scene images,
   a contact sheet, and `docs/performance.json`. A 324-combination
   room/identity/outfit/moment sweep completed without exceptions or blank output. These are production-renderer
@@ -89,7 +92,7 @@ low-level keyboard-hook measurement.
    candidate**. Confirm the installer, blockmap, `latest.yml`, helper, and
    packaged assets all belong to that build.
 2. Install on a real Windows account/profile and exercise fresh setup,
-   declining counting, enabling it later, quitting from the corner window, and
+   opting out of counting, enabling it later, quitting from the corner window, and
    a legacy v0.6.1 save. Verify no helper starts before consent and none
    survives Quit.
 3. Review native DPI/non-integer scaling, sprite/furniture contact, focus,
