@@ -1,24 +1,60 @@
 # LittleWriter
 
-A tiny writing companion for your desktop. Keep the buddy in a corner while you work in your usual writing app; they'll write alongside you, get distracted, take breaks, and slowly make their room their own. Set a goal if you feel like it. You don't need one just to have company.
+A small writing companion for your desktop. Keep it in a corner while you work in
+your own writing app — it writes alongside you, gets distracted, takes breaks,
+and slowly makes its room its own. Set a goal if you want one. You don't need one
+just to have company.
 
-On Windows, LittleWriter estimates how much you write from eligible virtual-key presses in other apps—**never the text you type or app names**—and this is selected on by default at first launch, with the explanation shown before anything is counted and an uncheckable opt-out right there. It cannot distinguish writing from searches, chats, or forms; paste, dictation, some IMEs, dead keys, and keyboard-layout differences can affect counts. Uncheck it during setup, pause it, or turn it off in Settings whenever you like. Estimated effort, daily progress, and estimated project progress are kept distinct from manuscript word counts measured from text you choose to provide. The Typing Speed upgrade changes the estimate rate. Your progress stays on your computer; Settings can export/import saves, and the app keeps up to three rolling local backups.
+![The current committed scene render: Bram the hedgehog writing at his desk](docs/scenes/scene-writing.png)
 
-Save replacement uses a same-directory temporary file, flushes file data before atomic rename where supported, and keeps up to three rotated copies of the previous valid save. This improves recovery from process crashes and many filesystem errors, but it is **not a guarantee against sudden power loss, storage-controller failure, filesystem corruption, or hardware damage**; directory flush support varies by platform. In the Electron desktop app, legacy saves are backed up by the normal save path before a migrated copy replaces them.
+*(Rendered by the scene code itself — a review image, not a native Windows screenshot. The redesign's artwork is under re-direction; see below.)*
 
-Inspired by [Little Writer Desktop Companion](https://store.steampowered.com/app/4672770/Little_Writer_Desktop_Companion/), but made independently. [Credits and music notes](CREDITS.md).
+## What it does
+
+- **Writes with you.** A little animal sits at a desk in a lamplit nook. While you
+  work, it works; when you pause for a while, it does its own thing (a think, a
+  stretch, tea, a read, a rest on the couch).
+- **Tracks your progress, visibly.** Projects are chosen by ambition — Tiny Story
+  to full 25,000-word series — with the manuscript's progress always on screen.
+  Publishing earns royalties; royalties buy upgrades, furniture, outfits and
+  locations.
+- **Keeps fiction and reality separate.** The manuscript counts words from text
+  you provide only — the *fictional* companion writes at a fictional rate. Your
+  own output is estimated from keystrokes in other apps (Windows), never your
+  words, and the two are never merged into one number.
+- **Works offline, keeps your data.** Everything lives on your machine; saves are
+  atomic with rolling backups, and you can export/import a save from Settings.
+- **Privacy first, honestly.** On Windows, counting is **on by default at first
+  launch with the explanation shown and an opt-out right there**. It listens to
+  virtual-key presses only — never characters, never app names — and you can
+  uncheck it, pause it, or disable it in Settings at any time. It can't tell
+  writing from chats or search boxes, and paste/dictation can skew counts.
+
+## What it looks like
+
+The redesigned single-window app (compact card + expandable room) is in review on
+[PR #18](https://github.com/XehtherJr/LittleWriter/pull/18) — a **draft**, not a
+release. Captured walkthroughs of the actual redesigned interface (first launch →
+publish → earn → upgrades → next manuscript) are in
+[docs/gameplay-evidence.md](docs/gameplay-evidence.md), with the full reference
+study in [docs/reference-study.md](docs/reference-study.md). The current committed
+artwork (above) is being re-directed; new character and room direction is under
+evaluation in [docs/art-direction/](docs/art-direction/) — nothing merges until
+the art direction is approved.
 
 ## Download
 
 [**Download for Windows**](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.7.0.exe) · [All releases](https://github.com/XehtherJr/LittleWriter/releases)
 
-Install once. Later versions are checked in the background; when one is ready, restart from Settings or the tray menu to install it. No account required. Only the Windows NSIS installer supports in-app updates.
-
-The public download above is **v0.7.0**, which ships the illustrated companion, the first-launch meeting (counting is selected on by default with the disclosure shown and an uncheckable opt-out), and the shared activity model. The earlier **v0.6.1** release has update checks hard-disabled, so anyone on v0.6.1 needs to install v0.7.0 manually once; later releases can then update automatically. Windows CI covers packaging, the keyboard helper, and packaged startup behavior, but native install, DPI, and updater behavior on a physical machine is still tracked in the [recovery report](docs/recovery-report.md) validation checklist, and the generated scene images are composition evidence rather than native screenshots ([visual validation](docs/visual-validation.md)).
+The public download is **v0.7.0**. A redesigned v0.8 candidate built by CI from the
+current branch is attached to the draft PR for review only — it has not been
+install-tested on a physical Windows machine and is not published. The in-app
+updater applies only to the Windows NSIS installer; v0.6.1 needs one manual
+install of v0.7.0 before it can update automatically.
 
 ## From source
 
-Requires Node.js 22.22.2 or newer. The desktop runtime uses the supported Electron 45 line; dependency updates are monitored automatically.
+Requires Node.js 22.22.2+.
 
 ```bash
 npm ci
@@ -26,10 +62,9 @@ npm test
 npm start
 ```
 
-On Windows, `npm run dist:win` makes an NSIS installer; `npm run dist:win:portable` makes a separately named portable build. The shared scene entry point is `src/ui/scene.js`; the character (Bram the hedgehog) is authored in code in `src/ui/scene/bram.js`, the rooms are authored in `src/ui/scene/nook.js` with room anchors in `src/core/rooms.js`. Game logic lives in `src/core/`; the authoritative companion activity model is `src/core/activity.js`.
+Game logic lives in `src/core/` (the activity model is `src/core/activity.js`);
+the scene renderer is `src/ui/scene.js` with content modules alongside it.
+`npm run render:scenes` regenerates the review images. `npm test` runs the full
+suite including real-DOM onboarding/controller integration tests.
 
-`npm run render:scenes` renders the production scene code to `docs/scenes/` on any platform and records a relative timing sweep in `docs/performance.json`. These are review images, not native Windows screenshots. `npm test` includes domain, scene, storage, and real-DOM onboarding/controller integration tests. The full interface evidence for the redesign (captures of the actual app at every step of publish → purchase → next manuscript) lives in [docs/gameplay-evidence.md](docs/gameplay-evidence.md).
-
-The sound menu includes procedural audio and credited CC0 online tracks; no commercial recordings or AI music are bundled. You can turn them off.
-
-[Apache-2.0](LICENSE)
+[Credits and music notes](CREDITS.md) · [Apache-2.0](LICENSE)

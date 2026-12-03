@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LittleWriter — Ferdinand compact preview (experimental)</title>
+<link rel="stylesheet" href="../../src/ui/styles.css">
+<style>
+  body { background:#2e2a25; display:flex; flex-direction:column; align-items:center; padding:28px 16px; gap:18px; font-family:Georgia,serif; color:#e8e3d2; }
+  body h1 { font-size:15px; letter-spacing:.06em; text-transform:uppercase; color:#c9a24b; margin:0; text-align:center; }
+  body p.exp { font-size:13px; color:#b7ab90; max-width:520px; text-align:center; margin:0; }
+  #compact { display:block; }
+  canvas { image-rendering: pixelated; width:100%; height:auto; border-radius:6px; }
+  .exp-controls { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .exp-controls button { background:#3a352d; color:#e8e3d2; border:1px solid #5a5344; border-radius:6px; padding:6px 12px; font-size:13px; cursor:pointer; font-family:Georgia,serif; }
+  .exp-controls button[aria-pressed="true"] { background:#c9a24b; color:#2e2a25; border-color:#c9a24b; }
+  .desktop-note { font-size:12px; color:#8f8672; }
+</style>
+</head>
+<body>
+<h1>Ferdinand — compact preview (experimental)</h1>
+<p class="exp">The real compact companion shell markup with the experimental
+Ferdinand construction rendered into its canvas. Not wired into the app; no
+production code is loaded or changed. Open at 100% zoom — 384 px card — to
+judge readability at actual desktop size.</p>
+
+<div id="compact" class="compact-shell" aria-label="LittleWriter companion card" style="position:static">
+  <header class="compact-head drag-strip">
+    <span class="compact-identity"><b id="compact-name">Ferdinand</b><span class="balance-pill" title="Royalties from published manuscripts">$180</span></span>
+    <span class="compact-actions no-drag">
+      <button class="icon-button" title="Hide LittleWriter to the tray" aria-label="Hide LittleWriter to the tray">−</button>
+      <button class="icon-button" title="Quit LittleWriter" aria-label="Quit LittleWriter">×</button>
+      <button class="icon-button" title="Open the full room" aria-label="Open the full room">⤢</button>
+    </span>
+  </header>
+  <canvas id="preview-scene" width="320" height="180" role="img" aria-label="Animated mouse writer at a desk; experimental rendering"></canvas>
+  <p id="preview-line" class="compact-line" aria-live="off">One line at a time.</p>
+  <div class="compact-project">
+    <div class="compact-project-top"><span id="preview-project">The Glass Harbor — Short Story</span><span class="compact-pct">41%</span></div>
+    <div class="compact-meter" role="progressbar" aria-label="Manuscript progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="41"><div id="preview-meter-fill" style="width:41%"></div></div>
+    <div class="compact-project-sub"><span id="preview-words">1,240 / 3,000 words</span><button class="publish-button hidden">Publish →</button></div>
+  </div>
+  <div class="compact-controls">
+    <button class="small">Take a break</button>
+    <button class="small">Music</button>
+    <button class="small">Pause</button>
+  </div>
+</div>
+
+<div class="exp-controls" role="group" aria-label="Preview states">
+  <button data-mode="writing" aria-pressed="true">Writing (authored)</button>
+  <button data-mode="articulated" aria-pressed="false">Writing (articulated)</button>
+  <button data-mode="idle" aria-pressed="false">Idle</button>
+  <button data-mode="rest" aria-pressed="false">Resting</button>
+  <button data-mode="cap" aria-pressed="false">Writing · cap</button>
+  <button data-mode="scarf" aria-pressed="false">Writing · scarf</button>
+</div>
+<p class="desktop-note">Scene canvas: 320 × 180 native pixels, image-rendering: pixelated.</p>
+
+<script type="module">
+import * as F from './ferdinand.mjs';
+const canvas = document.getElementById('preview-scene');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const AUTHORED = [
+  { tip: { x: 128, y: 129 }, paw: { x: 124, y: 124 }, headDy: 0, penDown: true },
+  { tip: { x: 130, y: 130 }, paw: { x: 125, y: 124 }, headDy: 1, penDown: true },
+  { tip: { x: 132, y: 129 }, paw: { x: 127, y: 123 }, headDy: 1, penDown: true },
+  { tip: { x: 133, y: 130 }, paw: { x: 128, y: 124 }, headDy: 0, penDown: true },
+  { tip: { x: 135, y: 129 }, paw: { x: 130, y: 123 }, headDy: 0, penDown: false },
+  { tip: { x: 136, y: 130 }, paw: { x: 130, y: 124 }, headDy: 1, penDown: true },
+  { tip: { x: 138, y: 129 }, paw: { x: 132, y: 123 }, headDy: 0, penDown: true },
+  { tip: { x: 140, y: 130 }, paw: { x: 133, y: 124 }, headDy: 0, penDown: true },
+];
+let mode = 'writing';
+const articulated = [];
+for (let i = 0; i < 8; i++) {
+  const t = i / 8;
+  const stroke = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
+  const tipX = 128 + Math.round(stroke * 12);
+  articulated.push({ tip: { x: tipX, y: 129 + (i % 2) }, paw: { x: tipX - 4, y: 124 + ((i + 1) % 2) }, headDy: 0, penDown: true });
+}
+let frame = 0, last = 0;
+function paint(now) {
+  requestAnimationFrame(paint);
+  if (now - last < 125) return;
+  last = now;
+  ctx.clearRect(0, 0, 320, 180);
+  if (mode === 'writing') { const f = AUTHORED[frame % 8]; frame++; F.drawScene(ctx, { ...f, face: 'down' }); }
+  else if (mode === 'articulated') { const f = articulated[frame % 8]; frame++; F.drawScene(ctx, { ...f, face: 'down' }); }
+  else if (mode === 'idle') { frame++; const blink = frame % 34 > 30; F.drawScene(ctx, { face: blink ? 'closed' : 'open', paw: { x: 126, y: 125 }, tip: { x: 135, y: 129 }, penDown: false }); }
+  else if (mode === 'rest') F.drawScene(ctx, { face: 'closed', paw: { x: 126, y: 125 }, tip: { x: 135, y: 129 }, penDown: false });
+  else if (mode === 'cap') { const f = AUTHORED[frame % 8]; frame++; F.drawScene(ctx, { ...f, face: 'down', accessory: 'cap' }); }
+  else if (mode === 'scarf') { const f = AUTHORED[frame % 8]; frame++; F.drawScene(ctx, { ...f, face: 'down', accessory: 'scarf' }); }
+}
+requestAnimationFrame(paint);
+for (const button of document.querySelectorAll('[data-mode]')) {
+  button.addEventListener('click', () => {
+    mode = button.dataset.mode;
+    for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b === button));
+  });
+}
+</script>
+</body>
+</html>

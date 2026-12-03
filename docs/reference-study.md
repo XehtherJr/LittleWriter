@@ -125,3 +125,13 @@ loop" idea (which predates the reference in Idler games generally). LWDC's
 specific UI composition (rail placement, icon choices, stencil numerals)
 is reimplemented with original code and geometry. The redesigned art was
 authored in-code for LittleWriter and shares no pixels with the reference.
+
+## Addendum (December 2026): native reference screenshots supplied by the reviewer
+
+The reviewer supplied twelve native-resolution screenshots of the original game
+(2026-11-26/27), covering both compact and expanded shells, goals, mail,
+select-project, publish and reward moments, outfit/work-location sheets, and the
+"About"-style character close-up. These are committed under
+`docs/reference/user-supplied/` and analysed in
+`docs/art-direction/original-study.md`. The CDN-blocking limitation above no
+longer applies to these frames; the announcement trailer remains unviewed.
