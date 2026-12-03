@@ -11,7 +11,7 @@ development sandbox through the same tools used for this repository):
 | Source | Status | What was inspected |
 | --- | --- | --- |
 | Steam store page (app 4672770, “Little Writer Desktop Companion”, JSLegendDev, planned release Jan 6 2027) | Accessible as text | Full product description, features (Single-player, Cloud, Family Sharing), tags (cozy, pixel, idle, minimalist, 1990s/retro), demo link, "About This Game" sections with three inline images (project selection, skills, goals) |
-| Official Steam gallery, 11 screenshots | URLs enumerated; **full-size CDN fetch was refused/blocked from this environment**; 9 low-res thumbnails visible in the page, 8 of which were additionally recovered through image search at ≤500 px | Interface layout, HUD, menus |
+| Official Steam full-game gallery, 10 screenshots (ids 0–9, per the `appdetails` API) | URLs enumerated; **full-size CDN fetch was refused/blocked from this environment**; 9 low-res thumbnails visible in the page, 8 of which were additionally recovered through image search at ≤500 px | Interface layout, HUD, menus |
 | Official Substack (Why This Game Makes You Write More, Nov 2026) | Accessible as text + 6 inline images | Design intent: body-doubling, virtuous cycle of productivity/reward, word counter as short-term motivator, goals as long-term motivator, mail as anticipation device confined to the reward phase |
 | Developer announcement Substack (Jun 2026) | Accessible | Release framing |
 | Community/demo reviews quoted by the developer | Accessible | Players adopt the companion as an accountability partner |

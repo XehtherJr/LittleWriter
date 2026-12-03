@@ -29,7 +29,10 @@ Gallery inventory (Steam `appdetails` API, `screenshots`, both apps). The
 full-game gallery contains **10 screenshots** (ids 0–9) at 1920×1080; the
 demo gallery also lists several. **Direct CDN access from this workspace
 fails (HTTP 500 on `shared.akamai.steamstatic.com`)**, so the gallery was
-not viewable at native resolution. Through search-engine image mirrors we
+not viewable at native resolution. (Reconciliation: `docs/redesign-notes.md`
+previously said "11 screenshots"; that counted an early manual enumeration
+rather than the API result and has been corrected — the API inventory here
+is authoritative.) Through search-engine image mirrors we
 could inspect, at reduced resolution:
 
 | # | File in `docs/reference/` | What it depicts | Resolution seen |
