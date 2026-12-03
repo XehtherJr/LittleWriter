@@ -7,7 +7,7 @@ $root = Join-Path $env:RUNNER_TEMP ('littlewriter-smoke-' + [guid]::NewGuid().To
 $saveDir = Join-Path $root 'isolated-save'
 New-Item -Path $saveDir -ItemType Directory -Force | Out-Null
 $savePath = Join-Path $saveDir 'littlewriter-save.json'
-[System.IO.File]::WriteAllText($savePath, '{"version":4,"settings":{"globalCounting":true}}', (New-Object System.Text.UTF8Encoding($false)))
+[System.IO.File]::WriteAllText($savePath, '{"version":6,"onboardingDone":true,"setupPromptSeen":true,"settings":{"globalCounting":true}}', (New-Object System.Text.UTF8Encoding($false)))
 $proc = $null
 $oldSmokeDir = $env:LITTLEWRITER_SMOKE_USER_DATA
 try {

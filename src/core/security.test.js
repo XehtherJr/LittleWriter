@@ -56,3 +56,10 @@ test('window movement accepts bounded finite deltas and clamps to a monitor work
   assert.deepEqual(clampWindowPosition(-500, 800, 100, 100, { x: -1920, y: 0, width: 1920, height: 1080 }), [-500, 800]);
   assert.deepEqual(clampWindowPosition(400, 900, 200, 200, { x: 0, y: 0, width: 500, height: 500 }), [300, 300]);
 });
+
+
+test('save validation rejects a non-boolean privacy prompt status', () => {
+  const result = validateSavePayload({ setupPromptSeen: 'yes' });
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /Privacy prompt status/);
+});

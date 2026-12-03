@@ -5,3 +5,5 @@ dist/
 Thumbs.db
 littlewriter-save.json
 littlewriter-export.json
+
+electron/build-info.json

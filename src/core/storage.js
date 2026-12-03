@@ -5,7 +5,7 @@
  */
 
 export const SAVE_KEY = 'littlewriter-save-v1';
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export function defaultSave() {
   return {
@@ -14,6 +14,7 @@ export function defaultSave() {
     ownedOutfits: ['hoodie'],
     outfit: 'hoodie',
     onboardingDone: false,
+    setupPromptSeen: false,
     ownedRooms: ['nook'],
     room: 'nook',
     upgrades: { typingSpeed: 1, writingQuality: 1, scopeHandling: 1 },
@@ -53,7 +54,7 @@ export function defaultSave() {
     restTimer: { phase: 'idle', workMinutes: 25, restMinutes: 5, phaseStartedAt: null, phaseEndsAt: null, restsTaken: 0, overdueSince: null },
     music: { track: 'coffee-shop', volume: 0.5, muted: false },
     writingMonth: { enabled: false, monthlyGoal: 50000, monthKey: null },
-    settings: { buddyName: 'Bill', buddyPreset: 'writer', netWordCount: true, languageToolEnabled: false, datamuseEnabled: true, showCompanion: true, alwaysOnTop: true, highContrast: false, globalCounting: false },
+    settings: { buddyName: 'Buddy', buddyPreset: 'writer', netWordCount: true, languageToolEnabled: false, datamuseEnabled: true, showCompanion: true, alwaysOnTop: true, highContrast: false, globalCounting: false },
     freeDraft: '', // out-of-story draft
     drafts: {}, // projectId -> text
     updatedAt: new Date().toISOString(),
@@ -159,10 +160,19 @@ export function migrateWithReport(input) {
     });
     version = 5; migrationsApplied.push('v4 → v5');
   }
+  // v5 → v6: distinguish a completed setup from a save that merely exists.
+  // Existing saves keep their counting preference, but a one-time confirmation
+  // is required before an inherited default-on preference can activate the
+  // system-wide helper. Nothing is deleted or reset.
+  if (version < 6) {
+    source.setupPromptSeen = source.setupPromptSeen === true;
+    version = 6; migrationsApplied.push('v5 → v6');
+  }
 
   const merged = { ...defaults, ...source };
   merged.version = SCHEMA_VERSION;
   merged.onboardingDone = source.onboardingDone == null ? true : source.onboardingDone;
+  merged.setupPromptSeen = source.setupPromptSeen == null ? false : source.setupPromptSeen;
   merged.coins = Number.isSafeInteger(source.coins) && source.coins >= 0 && source.coins <= 1_000_000_000_000 ? source.coins : defaults.coins;
   if (source.coins != null && merged.coins !== source.coins) repairs.push('coins');
   merged.stats = mergeRecord(defaults.stats, source.stats, 'stats', repairs);
@@ -186,10 +196,11 @@ export function migrateWithReport(input) {
     for (const [id, text] of Object.entries(merged.drafts)) if (typeof text !== 'string') { delete merged.drafts[id]; repairs.push(`drafts.${id}`); }
   }
   if (typeof merged.onboardingDone !== 'boolean') { merged.onboardingDone = defaults.onboardingDone; repairs.push('onboardingDone'); }
+  if (typeof merged.setupPromptSeen !== 'boolean') { merged.setupPromptSeen = false; repairs.push('setupPromptSeen'); }
   if (typeof merged.outOfStory !== 'boolean') { merged.outOfStory = defaults.outOfStory; repairs.push('outOfStory'); }
   if (typeof merged.settings.buddyName !== 'string' || !merged.settings.buddyName.trim()) { merged.settings.buddyName = defaults.settings.buddyName; repairs.push('settings.buddyName'); }
   else if (merged.settings.buddyName.length > 20) { merged.settings.buddyName = merged.settings.buddyName.slice(0, 20); repairs.push('settings.buddyName'); }
-  if (!['writer', 'cat', 'robot', 'ghost', 'frog'].includes(merged.settings.buddyPreset)) { merged.settings.buddyPreset = defaults.settings.buddyPreset; repairs.push('settings.buddyPreset'); }
+  if (!['writer', 'juniper', 'cat', 'robot', 'ghost', 'frog'].includes(merged.settings.buddyPreset)) { merged.settings.buddyPreset = defaults.settings.buddyPreset; repairs.push('settings.buddyPreset'); }
   if (typeof merged.settings.globalCounting !== 'boolean') { merged.settings.globalCounting = defaults.settings.globalCounting; repairs.push('settings.globalCounting'); }
   if (!Number.isFinite(merged.music.volume) || merged.music.volume < 0 || merged.music.volume > 1) { merged.music.volume = defaults.music.volume; repairs.push('music.volume'); }
   if (!['idle', 'working', 'resting', 'overdue'].includes(merged.restTimer.phase)) { merged.restTimer.phase = defaults.restTimer.phase; repairs.push('restTimer.phase'); }

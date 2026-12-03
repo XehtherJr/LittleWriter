@@ -12,6 +12,9 @@ function subscribe(channel, callback) {
 contextBridge.exposeInMainWorld('littlewriter', {
   platform: process.platform,
   getVersion: () => ipcRenderer.invoke('app-version'),
+  getBuildInfo: () => ipcRenderer.invoke('build-info'),
+  reportAssets: report => ipcRenderer.send('report-assets', report),
+  onboardingComplete: () => ipcRenderer.send('onboarding-complete'),
   openEditor: () => ipcRenderer.send('open-editor'),
   checkUpdates: () => ipcRenderer.invoke('check-updates'),
   onUpdateStatus: callback => subscribe('update-status', callback),
@@ -21,6 +24,8 @@ contextBridge.exposeInMainWorld('littlewriter', {
   onGlobalCounterStatus: callback => subscribe('global-counter-status', callback),
   onBuddyAction: callback => subscribe('buddy-action', callback),
   save: data => ipcRenderer.invoke('save', data),
+  saveFinal: data => ipcRenderer.sendSync('save-final', data),
+  openReleases: () => ipcRenderer.send('open-releases'),
   load: () => ipcRenderer.invoke('load'),
   sendCompanion: payload => ipcRenderer.send('companion-state', payload),
   toggleCompanion: () => ipcRenderer.send('toggle-companion'),
