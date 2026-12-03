@@ -10,11 +10,11 @@ Inspired by [Little Writer Desktop Companion](https://store.steampowered.com/app
 
 ## Download
 
-[**Download for Windows**](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.6.1.exe) · [All releases](https://github.com/XehtherJr/LittleWriter/releases)
+[**Download for Windows**](https://github.com/XehtherJr/LittleWriter/releases/latest/download/LittleWriter-Setup-0.7.0.exe) · [All releases](https://github.com/XehtherJr/LittleWriter/releases)
 
 Install once. Later versions are checked in the background; when one is ready, restart from Settings or the tray menu to install it. No account required. Only the Windows NSIS installer supports in-app updates.
 
-The public download above is the **0.6.1** line. The illustrated companion, first-launch meeting, and activity-model work currently on the development branch is versioned **0.7.0** and must be validated as an installer candidate before it is offered as a stable download. Do not assume the older public installer contains the newer onboarding and artwork; the difference was a release/branch mismatch, not a setting in the app. See the [recovery report](docs/recovery-report.md) for evidence, limitations, and the Windows validation checklist, and [visual validation](docs/visual-validation.md) for the generated scene review images.
+The public download above is **v0.7.0**, which ships the illustrated companion, the first-launch meeting (counting is selected on by default with the disclosure shown and an uncheckable opt-out), and the shared activity model. The earlier **v0.6.1** release has update checks hard-disabled, so anyone on v0.6.1 needs to install v0.7.0 manually once; later releases can then update automatically. Windows CI covers packaging, the keyboard helper, and packaged startup behavior, but native install, DPI, and updater behavior on a physical machine is still tracked in the [recovery report](docs/recovery-report.md) validation checklist, and the generated scene images are composition evidence rather than native screenshots ([visual validation](docs/visual-validation.md)).
 
 ## From source
 
