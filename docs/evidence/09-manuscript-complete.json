@@ -1,0 +1,48 @@
+{
+  "step": 9,
+  "slug": "manuscript-complete",
+  "capturedAt": "2026-12-03T02:48:19.030Z",
+  "appCommit": "a69ab34..e563972 branch tip (see git)",
+  "mode": "expanded",
+  "pose": "writing",
+  "note": "The fictional companion finished; the app waits for an explicit Publish decision. Nothing publishes itself.",
+  "playerSees": {
+    "buddy-line": "“The Small Hours” is ready to publish.",
+    "compact-line": "“The Small Hours” is ready to publish.",
+    "word-count": "1,500",
+    "project-label": "1,500 / 1,500 estimated words · 100%",
+    "project-meter": "100",
+    "compact-meter": "100",
+    "compact-project-words": "1,500 / 1,500 words",
+    "compact-project-pct": "100%",
+    "balance-pill": "$0",
+    "sheet-title": null,
+    "sheet-text": "",
+    "publish-bar-hidden": false
+  },
+  "save": {
+    "coins": 0,
+    "room": "nook",
+    "outfit": "pajamas",
+    "ownedOutfits": [
+      "hoodie",
+      "pajamas"
+    ],
+    "placedDecorations": [],
+    "roomUpgrades": {
+      "typingSpeed": 1,
+      "writingQuality": 1,
+      "scopeHandling": 1
+    },
+    "activeProject": {
+      "name": "The Small Hours",
+      "goalWords": 1500,
+      "status": "manuscript",
+      "keystrokes": 7500
+    },
+    "projectsPublished": 0,
+    "totalEarned": 0,
+    "dailyWords": 1500,
+    "totalEstimatedWords": 1500
+  }
+}

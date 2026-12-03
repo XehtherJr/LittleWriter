@@ -1,0 +1,43 @@
+{
+  "step": 13,
+  "slug": "wardrobe",
+  "capturedAt": "2026-12-03T02:48:19.306Z",
+  "appCommit": "a69ab34..e563972 branch tip (see git)",
+  "mode": "expanded",
+  "pose": "idle",
+  "note": "Wardrobe: pajamas owned and equipped (chosen at setup); locked outfits show real prices. Secret items stay hidden until earned.",
+  "playerSees": {
+    "buddy-line": "“The Small Hours” is in print. We earned $180.",
+    "compact-line": "“The Small Hours” is in print. We earned $180.",
+    "word-count": "1,500",
+    "project-label": "No project needed. If you want one, pick a goal.",
+    "project-meter": "0",
+    "compact-meter": "0",
+    "compact-project-words": "≈ 1,500 words today",
+    "compact-project-pct": "",
+    "balance-pill": "$80",
+    "sheet-title": "Wardrobe",
+    "sheet-text": "Wardrobe×⌕ Filter itemsFilters · All itemsOwnedAvailable to buy17 results Owned Cozy HoodieThe starter look. Soft and ready. $500 Writer ScarfFor dramatic late-night chapters. $530 Backwards CapSerious writer energy (allegedly). $750 Round GlassesInstant credibility. $1,000 Denim OverallsFor garden-room writing sessions. $1,500 Tiny TuxedoFor finishing a big project. $1,100 Paper CrownRoyalty, but make it homemade. Here now Flannel PajamasMaximum comfort. Zero shame. $350 Baker ApronFor writers who also bake. Or pretend to. $400 Chunky BeanieWarm head, warm words. $600 Fisherman SweaterCable-k",
+    "publish-bar-hidden": true
+  },
+  "save": {
+    "coins": 80,
+    "room": "nook",
+    "outfit": "pajamas",
+    "ownedOutfits": [
+      "hoodie",
+      "pajamas"
+    ],
+    "placedDecorations": [],
+    "roomUpgrades": {
+      "typingSpeed": 2,
+      "writingQuality": 1,
+      "scopeHandling": 1
+    },
+    "activeProject": null,
+    "projectsPublished": 1,
+    "totalEarned": 180,
+    "dailyWords": 1500,
+    "totalEstimatedWords": 1500
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "step": 19,
+  "slug": "settings",
+  "capturedAt": "2026-12-03T02:48:20.629Z",
+  "appCommit": "a69ab34..e563972 branch tip (see git)",
+  "mode": "expanded",
+  "pose": "idle",
+  "note": "Settings exists for privacy/data stewardship and appearance, but the whole loop above happened without opening it.",
+  "playerSees": {
+    "buddy-line": "All right. Daily Journal. Let’s see where it goes.",
+    "compact-line": "All right. Daily Journal. Let’s see where it goes.",
+    "word-count": "1,520",
+    "project-label": "25 / 150 estimated words · 17%",
+    "project-meter": "17",
+    "compact-meter": "17",
+    "compact-project-words": "25 / 150 words",
+    "compact-project-pct": "17%",
+    "balance-pill": "$20",
+    "sheet-title": "Settings",
+    "sheet-text": "Settings×Bram’s name Personalize Bram, room & outfit Count typing in other appsEstimates activity from eligible virtual-key presses—not text or app names—so searches, chats, and forms can count too. Paste, dictation, some IMEs, dead keys, and keyboard layouts may affect counts. Pause any time; the helper stops immediately. High contrast Keep LittleWriter above other apps Check for updates Open Releases ↗ New versions are checked quietly when the app starts. An update waits for you to install it. Export my save Import a LittleWriter saveImport replaces this save. The current valid save remains ",
+    "publish-bar-hidden": true
+  },
+  "save": {
+    "coins": 20,
+    "room": "nook",
+    "outfit": "pajamas",
+    "ownedOutfits": [
+      "hoodie",
+      "pajamas"
+    ],
+    "placedDecorations": [
+      "mug"
+    ],
+    "roomUpgrades": {
+      "typingSpeed": 2,
+      "writingQuality": 1,
+      "scopeHandling": 1
+    },
+    "activeProject": {
+      "name": "Daily Journal",
+      "goalWords": 150,
+      "status": "active",
+      "keystrokes": 100
+    },
+    "projectsPublished": 1,
+    "totalEarned": 180,
+    "dailyWords": 1520,
+    "totalEstimatedWords": 1520
+  }
+}

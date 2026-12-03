@@ -1,0 +1,45 @@
+{
+  "step": 15,
+  "slug": "location-selection",
+  "capturedAt": "2026-12-03T02:48:19.566Z",
+  "appCommit": "a69ab34..e563972 branch tip (see git)",
+  "mode": "expanded",
+  "pose": "idle",
+  "note": "Rooms: the Lamplit Nook is home; priced rooms preview future unlocks; the secret cabin is not purchasable, only earnable.",
+  "playerSees": {
+    "buddy-line": "“The Small Hours” is in print. We earned $180.",
+    "compact-line": "“The Small Hours” is in print. We earned $180.",
+    "word-count": "1,500",
+    "project-label": "No project needed. If you want one, pick a goal.",
+    "project-meter": "0",
+    "compact-meter": "0",
+    "compact-project-words": "≈ 1,500 words today",
+    "compact-project-pct": "",
+    "balance-pill": "$20",
+    "sheet-title": "Rooms",
+    "sheet-text": "Rooms×⌕ Filter itemsFilters · All itemsOwnedAvailable to buy6 results Here now Desk NookYour first cozy corner. Desk, fridge, couch, window. $500 Coffee ShopEspresso machine, murmur, and a cat that judges you kindly. $1,200 Old LibraryTall shelves, ladder, and suspiciously good reading light. $2,100 Windmill Flower FieldA remote location, spared from the war. Sunlight and birdsong. $2,000 City LoftBig windows, rain on glass, skyline at night. $0 Mountain CabinFireplace, snow outside, cola in the fridge (always).",
+    "publish-bar-hidden": true
+  },
+  "save": {
+    "coins": 20,
+    "room": "nook",
+    "outfit": "pajamas",
+    "ownedOutfits": [
+      "hoodie",
+      "pajamas"
+    ],
+    "placedDecorations": [
+      "mug"
+    ],
+    "roomUpgrades": {
+      "typingSpeed": 2,
+      "writingQuality": 1,
+      "scopeHandling": 1
+    },
+    "activeProject": null,
+    "projectsPublished": 1,
+    "totalEarned": 180,
+    "dailyWords": 1500,
+    "totalEstimatedWords": 1500
+  }
+}

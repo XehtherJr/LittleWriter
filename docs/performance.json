@@ -1,30 +1,30 @@
 {
   "note": "Production drawScene calls in the headless rasterizer (Node). Use for relative regressions, not a promise of Windows FPS.",
-  "date": "2026-12-03T02:28:29.060Z",
+  "date": "2026-12-03T02:44:57.690Z",
   "results": [
     {
       "scene": "nook idle",
       "frames": 240,
-      "totalMs": 583.45,
-      "frameMs": 2.431
+      "totalMs": 664.4,
+      "frameMs": 2.768
     },
     {
       "scene": "nook writing",
       "frames": 240,
-      "totalMs": 602.42,
-      "frameMs": 2.51
+      "totalMs": 741.75,
+      "frameMs": 3.091
     },
     {
       "scene": "nook rest",
       "frames": 240,
-      "totalMs": 570.33,
-      "frameMs": 2.376
+      "totalMs": 598.2,
+      "frameMs": 2.492
     },
     {
       "scene": "cabin writing (darkest palette)",
       "frames": 240,
-      "totalMs": 569.37,
-      "frameMs": 2.372
+      "totalMs": 599.71,
+      "frameMs": 2.499
     }
   ]
 }

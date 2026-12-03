@@ -81,7 +81,7 @@ jobs:
           if ($manifest -notmatch [regex]::Escape("LittleWriter-Setup-$version.exe")) { throw 'Update manifest does not reference this installer' }
           $entries = & npx --no-install asar list dist/win-unpacked/resources/app.asar
           if ($LASTEXITCODE -ne 0) { throw 'Could not inspect app.asar' }
-          foreach ($required in 'index\.html$', 'onboarding\.js$', 'core[\\/]activity\.js$', 'consent-state\.cjs$', 'build-info\.json$', 'room-nook\.png$', 'room-cafe\.png$', 'room-library\.png$', 'room-cabin\.png$', 'room-loft\.png$', 'room-garden\.png$', 'buddy-sprite\.png$', 'buddy-juniper\.png$', 'buddy-frog\.png$') {
+          foreach ($required in 'index\.html$', 'onboarding\.js$', 'core[\\/]activity\.js$', 'consent-state\.cjs$', 'build-info\.json$', 'scene[\\/]bram\.js$', 'scene[\\/]nook\.js$', 'core[\\/]projects\.js$', 'ui[\\/]styles\.css$') {
             if (-not ($entries -match $required)) { throw "Packaged app is missing $required" }
           }
           if ($entries -match '\.test\.js$') { throw 'Test sources were unexpectedly packaged' }

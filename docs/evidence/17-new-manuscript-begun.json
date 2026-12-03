@@ -1,0 +1,50 @@
+{
+  "step": 17,
+  "slug": "new-manuscript-begun",
+  "capturedAt": "2026-12-03T02:48:19.677Z",
+  "appCommit": "a69ab34..e563972 branch tip (see git)",
+  "mode": "expanded",
+  "pose": "idle",
+  "note": "A fresh 150-word journal, meter reset to 0. Earn-publish-reinvest, round two.",
+  "playerSees": {
+    "buddy-line": "All right. Daily Journal. Let’s see where it goes.",
+    "compact-line": "All right. Daily Journal. Let’s see where it goes.",
+    "word-count": "1,500",
+    "project-label": "0 / 150 estimated words · 0%",
+    "project-meter": "0",
+    "compact-meter": "0",
+    "compact-project-words": "0 / 150 words",
+    "compact-project-pct": "0%",
+    "balance-pill": "$20",
+    "sheet-title": null,
+    "sheet-text": "",
+    "publish-bar-hidden": true
+  },
+  "save": {
+    "coins": 20,
+    "room": "nook",
+    "outfit": "pajamas",
+    "ownedOutfits": [
+      "hoodie",
+      "pajamas"
+    ],
+    "placedDecorations": [
+      "mug"
+    ],
+    "roomUpgrades": {
+      "typingSpeed": 2,
+      "writingQuality": 1,
+      "scopeHandling": 1
+    },
+    "activeProject": {
+      "name": "Daily Journal",
+      "goalWords": 150,
+      "status": "active",
+      "keystrokes": 0
+    },
+    "projectsPublished": 1,
+    "totalEarned": 180,
+    "dailyWords": 1500,
+    "totalEstimatedWords": 1500
+  }
+}

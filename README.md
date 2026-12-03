@@ -28,7 +28,7 @@ npm start
 
 On Windows, `npm run dist:win` makes an NSIS installer; `npm run dist:win:portable` makes a separately named portable build. The shared scene entry point is `src/ui/scene.js`; the character (Bram the hedgehog) is authored in code in `src/ui/scene/bram.js`, the rooms are authored in `src/ui/scene/nook.js` with room anchors in `src/core/rooms.js`. Game logic lives in `src/core/`; the authoritative companion activity model is `src/core/activity.js`.
 
-`npm run render:scenes` renders the production scene code to `docs/scenes/` on any platform and records a relative timing sweep in `docs/performance.json`. These are review images, not native Windows screenshots. `npm test` includes domain, scene, storage, and real-DOM onboarding/controller integration tests.
+`npm run render:scenes` renders the production scene code to `docs/scenes/` on any platform and records a relative timing sweep in `docs/performance.json`. These are review images, not native Windows screenshots. `npm test` includes domain, scene, storage, and real-DOM onboarding/controller integration tests. The full interface evidence for the redesign (captures of the actual app at every step of publish → purchase → next manuscript) lives in [docs/gameplay-evidence.md](docs/gameplay-evidence.md).
 
 The sound menu includes procedural audio and credited CC0 online tracks; no commercial recordings or AI music are bundled. You can turn them off.
 

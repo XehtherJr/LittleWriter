@@ -1,0 +1,24 @@
+{
+  "step": 1,
+  "slug": "onboarding-meet-bram",
+  "capturedAt": "2026-12-03T02:48:16.927Z",
+  "appCommit": "a69ab34..e563972 branch tip (see git)",
+  "mode": "expanded",
+  "pose": "idle",
+  "note": "Cold first launch. The privacy posture is disclosed only at the end; no counting has happened yet.",
+  "playerSees": {
+    "buddy-line": "The desk is yours. I’ll be right here.",
+    "compact-line": "The desk is yours. I’ll be right here.",
+    "word-count": "0",
+    "project-label": "No project needed. If you want one, pick a goal.",
+    "project-meter": "0",
+    "compact-meter": "0",
+    "compact-project-words": "≈ 0 words today",
+    "compact-project-pct": "",
+    "balance-pill": "$0",
+    "sheet-title": null,
+    "sheet-text": "",
+    "publish-bar-hidden": true
+  },
+  "save": null
+}

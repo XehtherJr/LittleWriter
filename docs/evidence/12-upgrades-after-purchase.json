@@ -1,0 +1,43 @@
+{
+  "step": 12,
+  "slug": "upgrades-after-purchase",
+  "capturedAt": "2026-12-03T02:48:19.160Z",
+  "appCommit": "a69ab34..e563972 branch tip (see git)",
+  "mode": "expanded",
+  "pose": "idle",
+  "note": "Level 2 owned at $100. The ladder has moved on to L2→L3 ($200); the button disabled state now reflects affordability honestly.",
+  "playerSees": {
+    "buddy-line": "“The Small Hours” is in print. We earned $180.",
+    "compact-line": "“The Small Hours” is in print. We earned $180.",
+    "word-count": "1,500",
+    "project-label": "No project needed. If you want one, pick a goal.",
+    "project-meter": "0",
+    "compact-meter": "0",
+    "compact-project-words": "≈ 1,500 words today",
+    "compact-project-pct": "",
+    "balance-pill": "$80",
+    "sheet-title": "Abilities",
+    "sheet-text": "Abilities×$80 · Little improvements for the long haul.Typing Speed · 2Fewer keystrokes per word. Buddy types faster.$200Writing Quality · 1Better writing leads to higher sales.$90Scope Handling · 1Unlocks bigger, more ambitious projects.$250",
+    "publish-bar-hidden": true
+  },
+  "save": {
+    "coins": 80,
+    "room": "nook",
+    "outfit": "pajamas",
+    "ownedOutfits": [
+      "hoodie",
+      "pajamas"
+    ],
+    "placedDecorations": [],
+    "roomUpgrades": {
+      "typingSpeed": 2,
+      "writingQuality": 1,
+      "scopeHandling": 1
+    },
+    "activeProject": null,
+    "projectsPublished": 1,
+    "totalEarned": 180,
+    "dailyWords": 1500,
+    "totalEstimatedWords": 1500
+  }
+}

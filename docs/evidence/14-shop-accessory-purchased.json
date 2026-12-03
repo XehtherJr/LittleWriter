@@ -1,0 +1,45 @@
+{
+  "step": 14,
+  "slug": "shop-accessory-purchased",
+  "capturedAt": "2026-12-03T02:48:19.493Z",
+  "appCommit": "a69ab34..e563972 branch tip (see git)",
+  "mode": "expanded",
+  "pose": "idle",
+  "note": "Lucky Mug bought for $60 with publish earnings; it is placed on the desk and appears in the scene render.",
+  "playerSees": {
+    "buddy-line": "“The Small Hours” is in print. We earned $180.",
+    "compact-line": "“The Small Hours” is in print. We earned $180.",
+    "word-count": "1,500",
+    "project-label": "No project needed. If you want one, pick a goal.",
+    "project-meter": "0",
+    "compact-meter": "0",
+    "compact-project-words": "≈ 1,500 words today",
+    "compact-project-pct": "",
+    "balance-pill": "$20",
+    "sheet-title": "Room & furniture",
+    "sheet-text": "Room & furniture×⌕ Filter itemsFilters · All itemsOwnedAvailable to buy18 results $80 Potted FernThrives on neglect and encouragement. $120 Motivational Poster“WRITE.” It works. Don’t ask how. $150 Floor LampWarm light for late-night chapters. $100 Cozy RugFor dramatic pacing back and forth. Placed Lucky MugCoffee tastes 12% better from it. $140 Stack of BooksReference, inspiration, and doorstops. $110 Wall ClockTick. Tock. Write. $90 Photo FrameA photo of you, writing. Meta. $180 Fairy LightsTiny stars. Big vibes. $130 Cat BedFor the café cat. He knows. $160 Desktop GlobeSpin it when stuck. I",
+    "publish-bar-hidden": true
+  },
+  "save": {
+    "coins": 20,
+    "room": "nook",
+    "outfit": "pajamas",
+    "ownedOutfits": [
+      "hoodie",
+      "pajamas"
+    ],
+    "placedDecorations": [
+      "mug"
+    ],
+    "roomUpgrades": {
+      "typingSpeed": 2,
+      "writingQuality": 1,
+      "scopeHandling": 1
+    },
+    "activeProject": null,
+    "projectsPublished": 1,
+    "totalEarned": 180,
+    "dailyWords": 1500,
+    "totalEstimatedWords": 1500
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "step": 7,
+  "slug": "writing-progress",
+  "capturedAt": "2026-12-03T02:48:18.056Z",
+  "appCommit": "a69ab34..e563972 branch tip (see git)",
+  "mode": "expanded",
+  "pose": "writing",
+  "note": "2,500 anonymous presses are tallied as ~500 estimated words (fictional manuscript estimate at 5 presses/word); the real-world daily estimate is tracked separately.",
+  "playerSees": {
+    "buddy-line": "Here we go. Bram is ready when you are.",
+    "compact-line": "Here we go. Bram is ready when you are.",
+    "word-count": "500",
+    "project-label": "500 / 1,500 estimated words · 33%",
+    "project-meter": "33",
+    "compact-meter": "33",
+    "compact-project-words": "500 / 1,500 words",
+    "compact-project-pct": "33%",
+    "balance-pill": "$0",
+    "sheet-title": null,
+    "sheet-text": "",
+    "publish-bar-hidden": true
+  },
+  "save": {
+    "coins": 0,
+    "room": "nook",
+    "outfit": "pajamas",
+    "ownedOutfits": [
+      "hoodie",
+      "pajamas"
+    ],
+    "placedDecorations": [],
+    "roomUpgrades": {
+      "typingSpeed": 1,
+      "writingQuality": 1,
+      "scopeHandling": 1
+    },
+    "activeProject": {
+      "name": "The Small Hours",
+      "goalWords": 1500,
+      "status": "active",
+      "keystrokes": 2500
+    },
+    "projectsPublished": 0,
+    "totalEarned": 0,
+    "dailyWords": 500,
+    "totalEstimatedWords": 500
+  }
+}

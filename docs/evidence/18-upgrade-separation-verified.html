@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LittleWriter</title><style>/* LittleWriter — warm pixel room, paper UI. The controls stay secondary to the buddy. */
+:root { --paper:#eee6d2; --paper2:#e3d9c2; --ink:#332c27; --muted:#6b6054; --edge:#8c7660; --accent:#805341; --bright:#faf2df; }
+* {box-sizing:border-box} html,body{margin:0;min-height:100%;} body{background:#d5c9b2;color:var(--ink);font:16px/1.45 Georgia,'Times New Roman',serif}
+button,input,select,textarea{font:inherit;color:inherit} button{cursor:pointer;background:none;border:0} button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:3px} button:disabled{opacity:.48;cursor:not-allowed}
+#app{max-width:1180px;min-height:100vh;margin:auto;padding:0 24px;display:flex;flex-direction:column}
+.mast{height:80px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--ink)}
+.brand{font:700 25px/1 Georgia;letter-spacing:.13em}.brand span{color:var(--accent)}.brand small{font:italic 14px Georgia;letter-spacing:0;color:var(--muted)}
+#menu-toggle{border:2px solid var(--ink);padding:9px 17px;font:700 13px Georgia;letter-spacing:.13em;background:var(--paper);box-shadow:3px 3px var(--ink)} #menu-toggle span{margin-left:12px;font-size:20px}
+.home{flex:1;display:grid;grid-template-columns:minmax(420px,1.35fr) minmax(320px,.85fr);gap:36px;align-items:center;padding:38px 0 50px}
+.stage{background:#efe8d5;border:3px solid var(--ink);box-shadow:8px 8px 0 var(--edge);padding:14px}
+.stage-heading{display:flex;justify-content:space-between;align-items:center;padding:3px 6px 12px;text-transform:uppercase;letter-spacing:.15em;font-size:13px;font-weight:700}
+#status-lamp{font-size:11px;letter-spacing:0;color:#527253;text-transform:none}#status-lamp.off{color:#9a5046}
+#scene{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;background:#ded6bd}
+.dialogue{position:relative;min-height:68px;margin-top:12px;padding:13px 16px;border:2px solid var(--ink);background:var(--bright);font-size:17px}.dialogue:before{content:'◆';display:inline-block;margin-right:10px;font-size:12px;color:var(--accent)}
+.sidebar{padding:8px 8px 8px 0}.eyebrow{font:700 12px Georgia;letter-spacing:.18em;color:var(--accent)}h1{font-size:clamp(36px,5vw,60px);line-height:1.08;letter-spacing:-.035em;margin:12px 0}#session-subtitle{font-size:18px;max-width:34ch;color:var(--muted);margin:0 0 26px}
+.counter{display:flex;align-items:baseline;gap:13px}.counter span{font:700 46px/1 Georgia}.counter small{font-size:14px;color:var(--muted)}
+.meter{height:8px;background:#b6a791;margin:15px 0 5px}.meter div{height:100%;background:var(--accent);width:0;transition:width .3s ease}.muted{color:var(--muted);font-size:14px}
+.action{border:2px solid var(--ink);background:var(--ink);color:var(--bright);font-size:16px;padding:12px 19px;margin-top:12px;width:100%;text-align:left;display:flex;justify-content:space-between}.action:hover{background:var(--accent)}.rule{height:2px;background:var(--ink);opacity:.7;margin:30px 0 11px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid #aa9b88}.row b{display:block;font-weight:700}.row small{display:block;color:var(--muted);font-size:13px}.small{border:1.5px solid var(--ink);min-width:100px;padding:8px 12px;background:var(--paper);white-space:nowrap}.small:hover,.choice:hover{background:var(--bright)}
+.privacy{font-size:12px;color:var(--muted);margin-top:22px}.text-button{text-decoration:underline;padding:0;color:var(--accent);font-weight:700}
+footer{padding:16px 0 22px;border-top:1px solid var(--edge);color:var(--muted);font-style:italic;font-size:13px}#version{float:right}#update-note{margin-left:15px}
+.hidden{display:none!important}.menu{position:fixed;z-index:20;right:24px;top:72px;min-width:245px;background:var(--bright);border:2px solid var(--ink);box-shadow:5px 5px var(--ink);padding:7px}.menu button{display:block;width:100%;padding:10px 16px;text-align:left;font-size:17px;border-bottom:1px solid #c5b6a0}.menu button:last-child{border:0}.menu button:hover{background:var(--paper2)}
+.backdrop{position:fixed;inset:0;z-index:30;background:#2a241fc2;display:grid;place-items:center;padding:22px}.sheet{width:min(560px,100%);max-height:min(82vh,720px);overflow:auto;background:var(--paper);border:3px solid var(--ink);box-shadow:8px 8px 0 #17130f;padding:22px 26px}.sheet-head{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:2px solid var(--ink);padding-bottom:10px}.sheet h2{margin:0;text-transform:uppercase;font-size:22px;letter-spacing:.1em}.close{font:700 22px Georgia;padding:0 7px}.sheet p{margin:13px 0}.sheet label{display:block;margin:14px 0 5px}.sheet input:not([type=checkbox]):not([type=range]),.sheet select{width:100%;padding:9px;border:1.5px solid var(--ink);background:var(--bright)}.sheet input[type=checkbox]{accent-color:var(--accent);transform:scale(1.15);margin-right:9px}.sheet .action{margin:18px 0}.choice{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:12px 2px;border-bottom:1px solid #ae9f8a;gap:12px}.choice b{font-size:16px}.choice small{display:block;color:var(--muted);font-size:13px}.choice .price{white-space:nowrap;font-size:13px;color:var(--accent)}.tab-bar{display:flex;gap:10px;margin:14px 0}.tab-bar button{padding:5px 10px;border-bottom:2px solid transparent}.tab-bar button.active{border-color:var(--accent)}.sheet .error{color:#8d382e}.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:850px){#app{padding:0 16px}.mast{height:68px}.brand small{display:none}.home{grid-template-columns:1fr;gap:20px;padding:20px 0}.sidebar{padding:0 0 20px}.stage{box-shadow:5px 5px var(--edge)}.menu{top:60px;right:16px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+:root.high-contrast{--paper:#161616;--paper2:#262626;--ink:#f4f4f4;--muted:#e1e1e1;--edge:#777;--accent:#ffda68;--bright:#222} .high-contrast body{background:#090909}.high-contrast .stage,.high-contrast .menu,.high-contrast .sheet{background:var(--paper)}.high-contrast .action{background:#222;color:#fff}
+
+.sheet details { margin: 15px 0; padding: 10px 0; border-top: 1px solid var(--edge); }
+.sheet summary { cursor: pointer; font-weight: bold; }
+.sheet textarea { width: 100%; border: 1.5px solid var(--ink); background: var(--bright); padding: 9px; resize: vertical; }
+
+/* Literary headings, quiet sans controls, and unmistakably game-like numerals. */
+body { background:#d5d9ca; }
+h1,h2,h3,.brand,.stage-heading,.dialogue { font-family:Georgia,'Times New Roman',serif; }
+button,input,select,textarea,.menu,.eyebrow,.row small,.privacy { font-family:system-ui,'Segoe UI',sans-serif; }
+.counter span,.counter small,.price,#project-label,#status-lamp,#version { font-family:'Cascadia Mono',Consolas,monospace; font-variant-numeric:tabular-nums; }
+.stage { background:#eeeadd; }
+
+#update-note { display:inline-block;max-width:25ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom; }
+
+/* The room, not the session metrics, is the destination. */
+:root { --paper:#f5efdf; --paper2:#e9e5d7; --ink:#383e35; --muted:#59675b; --edge:#aab79c; --accent:#82634d; --bright:#fffaf0; }
+body { background:#d8dfd4; }
+#app { max-width:1040px; }
+.home { grid-template-columns:minmax(420px,1.6fr) minmax(260px,.7fr);gap:24px;align-items:start;padding-top:25px; }
+.stage { background:var(--paper);border:3px solid #59675b;box-shadow:4px 4px 0 #59675b;padding:8px; }
+.stage-heading { text-transform:none;letter-spacing:0;font:600 19px Georgia,serif;padding:4px 5px 9px; }
+.dialogue { border:1px solid #59675b;background:var(--paper);font-size:15px;min-height:48px;margin-top:6px;padding:10px 12px; }
+.dialogue:before { content:none; }
+.sidebar { background:var(--paper);border:1px solid #aab79c;padding:17px; }
+.sidebar h1 { font-size:clamp(29px,3vw,40px);margin:8px 0; }
+#session-subtitle { font:14px/1.5 'Segoe UI',sans-serif;margin-bottom:16px; }
+.counter span { font:600 34px/1 Consolas,monospace; }
+.action { background:#59675b;color:#f5efdf;border-color:#59675b; }
+.action:hover { background:#383e35; }
+@media(max-width:850px){.home{grid-template-columns:1fr}.sidebar{padding:14px}}
+
+#welcome-preview{display:block;width:min(100%,400px);height:auto;margin:12px auto;border:3px solid #59675b;image-rendering:pixelated;background:#aab79c}
+
+.room-nav{display:flex;justify-content:space-around;gap:8px;border-top:1px solid #aab79c;margin-top:12px;padding:8px 0 1px;font:12px 'Segoe UI',sans-serif}.room-nav span,.room-nav button{padding:5px 8px}.room-nav span{font-weight:700;border-bottom:2px solid #59675b}.room-nav button:hover{background:#e6ebdd;text-decoration:underline}
+
+#shop-preview{display:block;width:min(100%,400px);height:auto;aspect-ratio:16/9;margin:12px auto;border:3px solid #59675b;image-rendering:pixelated;background:#aab79c}
+
+/* The same quiet paper, sage frame and readable controls in every secondary view. */
+#menu-toggle{box-shadow:none;border:1px solid #59675b;border-radius:2px;padding:7px 12px;font:600 12px 'Segoe UI',sans-serif;letter-spacing:.03em}
+.menu{border:2px solid #59675b;box-shadow:3px 3px #383e35;background:#f5efdf}
+.menu button{font:14px 'Segoe UI',sans-serif;border-color:#d3d6c9}
+.sheet{border:3px solid #59675b;box-shadow:4px 4px #383e35;padding:20px 24px;background:var(--paper)}
+.sheet-head{border-color:#aab79c}.sheet h2{font:500 27px Georgia,serif;text-transform:none;letter-spacing:0}
+.sheet h3{font:500 20px Georgia,serif;margin:20px 0 7px}
+.sheet p,.sheet label,.sheet small,.sheet summary{line-height:1.5}
+.sheet .choice{padding:12px 8px;text-decoration:none;border-color:#c6cfc0;min-height:48px}
+.sheet .choice:hover,.sheet .choice:focus-visible{background:#e9eee5}
+.sheet .choice:disabled{opacity:.55}
+.sheet .small{font:13px 'Segoe UI',sans-serif;min-width:0;border-color:#59675b}
+.sheet details{border-color:#c6cfc0}
+@media(max-width:550px){.sheet{padding:15px}.room-nav{flex-wrap:wrap}}
+.high-contrast .menu,.high-contrast .sheet{background:var(--paper);border-color:var(--ink)}
+.high-contrast .sheet .choice:hover,.high-contrast .sheet .choice:focus-visible{background:var(--paper2)}
+
+/* ---------- First meeting / customization ---------- */
+.onboarding{position:fixed;inset:0;z-index:40;background:#d8dfd4;display:grid;grid-template-columns:minmax(420px,1.05fr) minmax(360px,.95fr);overflow:auto}
+.onboarding-art{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:34px;background:#59675b;border-right:3px solid #383e35;min-height:100%}
+.onboarding-art canvas{display:block;width:min(100%,560px);height:auto;aspect-ratio:16/9;border:3px solid #383e35;background:#aab79c;image-rendering:pixelated;box-shadow:7px 7px 0 #383e35}
+.onboarding-art .muted{color:#eef2e8;text-align:center;font:14px 'Segoe UI',sans-serif}
+.onboarding-panel{position:relative;display:flex;flex-direction:column;justify-content:center;padding:42px clamp(26px,5vw,66px);max-width:680px;width:100%;margin:auto}
+.onboarding-close{position:absolute;right:20px;top:18px;border:1px solid #59675b;background:#f5efdf;color:#383e35;width:34px;height:34px;font:22px/1 Georgia,serif}.onboarding-close:hover{background:#fffaf0}.onboarding-close[hidden]{display:none}
+.onboarding-meta{display:flex;justify-content:space-between;color:#59675b;font:12px 'Cascadia Mono',Consolas,monospace;letter-spacing:.12em;border-bottom:1px solid #aab79c;padding-bottom:10px}
+.onboarding h1{font:500 clamp(30px,3.5vw,46px)/1.12 Georgia,serif;letter-spacing:-.02em;margin:24px 0 16px;color:#383e35}
+#onboarding-body{font:15px/1.55 'Segoe UI',sans-serif;color:#383e35}
+#onboarding-body p{margin:12px 0}
+#onboarding-error{min-height:0;margin:8px 0 0;color:#8d382e;font:13px/1.4 'Segoe UI',sans-serif}#onboarding-error:empty{display:none}
+#onboarding-body label{display:block;margin:16px 0 6px;font-weight:600}
+#onboarding-body input:not([type=checkbox]):not([type=radio]),#onboarding-body select{width:100%;padding:10px;border:1.5px solid #59675b;background:#fffaf0;font:15px 'Segoe UI',sans-serif;color:#383e35}
+#onboarding-body fieldset{border:0;padding:0;margin:16px 0}#onboarding-body legend{font-weight:600;margin-bottom:8px}
+#onboarding-body .checkbox{display:flex;gap:9px;align-items:flex-start;font-weight:500;line-height:1.45}
+#onboarding-body .checkbox input{margin-top:4px;accent-color:#59675b;transform:scale(1.15)}
+.onboarding-choices{display:grid;gap:8px;margin:12px 0}.onboarding-choices.compact{grid-template-columns:repeat(3,1fr)}
+.onboarding-choice{border:1.5px solid #aab79c;background:#f5efdf;padding:12px 14px;min-height:58px;text-align:left}
+.onboarding-choice:hover,.onboarding-choice:focus-visible{background:#fffaf0;border-color:#59675b}
+.onboarding-choice[aria-pressed="true"]{border:2px solid #59675b;background:#e6ebdd;padding:11px 13px}
+.onboarding-choice b{font:600 17px Georgia,serif}.onboarding-choice small{font:12px/1.4 'Segoe UI',sans-serif;color:#59675b}
+.onboarding-choice>span:last-child{color:#59675b;font-size:17px}
+.classic-companions{margin-top:12px;font:13px 'Segoe UI',sans-serif}.classic-companions summary{cursor:pointer;color:#59675b}
+.privacy-points{padding-left:20px;margin:12px 0}.privacy-points li{margin:6px 0}
+.onboarding-actions{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:26px;border-top:1px solid #aab79c;padding-top:18px}
+.onboarding-actions .action{width:auto;margin:0;min-width:210px;justify-content:center;text-align:center}
+.onboarding-actions .small{min-width:90px}
+.asset-notice{margin-top:8px;padding:8px 10px;border:1px solid #a76852;background:#f8e8dc;color:#6f3c2d;font:12px/1.4 'Segoe UI',sans-serif}
+@media(max-width:800px){.onboarding{grid-template-columns:1fr}.onboarding-art{min-height:0;border-right:0;border-bottom:3px solid #383e35;padding:22px}.onboarding-art canvas{max-height:34vh}.onboarding-panel{padding:26px}.onboarding-choices.compact{grid-template-columns:1fr}}
+.high-contrast .onboarding{background:#090909}.high-contrast .onboarding-panel{background:#090909}.high-contrast .onboarding h1,.high-contrast #onboarding-body{color:#f4f4f4}.high-contrast .onboarding-choice{background:#161616;color:#f4f4f4}.high-contrast .onboarding-art .muted{color:#f4f4f4}
+
+/* ========== One window, two honest bounds ========== */
+.drag-strip{-webkit-app-region:drag;user-select:none}
+.no-drag{-webkit-app-region:no-drag}
+.mast{-webkit-app-region:drag;user-select:none}
+.mast button,.mast .balance-pill{-webkit-app-region:no-drag}
+.mast-actions{display:flex;align-items:center;gap:10px}
+.icon-button{width:28px;height:28px;border:1.5px solid #59675b;background:var(--paper);color:var(--ink);font:700 15px/1 'Segoe UI',sans-serif;display:inline-grid;place-items:center;padding:0}
+.icon-button:hover{background:var(--paper2)}
+.balance-pill{font:700 12px 'Cascadia Mono',Consolas,monospace;font-variant-numeric:tabular-nums;border:1.5px solid #59675b;background:var(--paper);color:var(--ink);padding:3px 10px;box-shadow:2px 2px #59675b;white-space:nowrap}
+footer{-webkit-app-region:drag;user-select:none}
+footer .text-button,footer a{-webkit-app-region:no-drag}
+
+/* Compact companion card: the whole game at a glance. */
+.compact-shell{display:none}
+body[data-mode="compact"]{overflow:hidden}
+body[data-mode="compact"] #app{display:none}
+body[data-mode="compact"] .compact-shell{display:flex;flex-direction:column;gap:7px;width:384px;height:358px;padding:8px 10px 10px;background:var(--paper);border:1px solid #59675b}
+.compact-head{height:30px;display:flex;align-items:center;justify-content:space-between}
+.compact-identity{display:flex;align-items:center;min-width:0}
+.compact-identity b{font:600 17px Georgia,'Times New Roman',serif;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.compact-identity .balance-pill{margin-left:10px;box-shadow:none;padding:2px 8px}
+.compact-actions{display:flex;gap:5px}
+#compact-scene{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;border:2px solid #59675b;background:#a8b394}
+.compact-line{margin:0;min-height:17px;font:italic 12.5px/1.35 Georgia,serif;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.compact-project{padding:2px 2px 0}
+.compact-project-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#compact-project-name{font:italic 600 13px Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:250px}
+.compact-pct{font:700 11px 'Cascadia Mono',Consolas,monospace;color:var(--muted)}
+.compact-meter{height:6px;background:#b9b09a;margin:5px 0 4px;border:1px solid #8c7660}
+#compact-meter-fill{height:100%;width:0;background:var(--accent);transition:width .3s ease}
+.compact-project-sub{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:22px}
+#compact-project-words{font:11px 'Cascadia Mono',Consolas,monospace;color:var(--muted);font-variant-numeric:tabular-nums}
+.publish-button{border:2px solid var(--ink);background:var(--ink);color:var(--bright);font:700 11px/1 'Cascadia Mono',Consolas,monospace;letter-spacing:.14em;padding:6px 12px}
+.publish-button:hover{background:var(--accent)}
+.compact-controls{display:flex;gap:6px}
+.compact-controls .small{flex:1;min-width:0;padding:7px 4px;font:12px 'Segoe UI',sans-serif}
+
+/* The deliberate act of publication. */
+.publish-bar{border:2px solid #59675b;background:#eceadf;box-shadow:3px 3px #59675b;padding:12px 14px;margin:14px 0 2px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+.publish-copy b{font:600 16px Georgia,serif;display:block}
+.publish-copy small{display:block;margin-top:3px;font:12px/1.4 'Segoe UI',sans-serif;color:var(--muted)}
+.publish-bar .action{width:auto;margin:0;flex:0 0 auto;justify-content:center}
+.publish-summary{display:flex;gap:18px;align-items:center;margin:16px 0 6px}
+.publish-summary canvas{image-rendering:pixelated;border:2px solid var(--ink);box-shadow:3px 3px var(--edge);background:#efe9d8}
+.publish-summary h3{font:500 24px Georgia,serif;margin:0 0 6px;max-width:18ch}
+.publish-meta{font:12px/1.6 'Segoe UI',sans-serif;color:var(--muted)}
+.publish-meta b{color:var(--ink)}
+
+/* Bustling shelf state for the milestone meter on the card. */
+.compact-meter[aria-valuenow="100"] #compact-meter-fill{background:#6f8579}
+
+.high-contrast .balance-pill,.high-contrast .icon-button{background:var(--paper);border-color:var(--ink);color:var(--ink)}
+.high-contrast .publish-button{background:var(--accent);border-color:var(--accent);color:#111}
+.high-contrast .publish-bar{background:#1b1b1b;border-color:var(--ink)}
+.high-contrast .publish-copy small{color:var(--muted)}
+@media (prefers-reduced-motion: reduce){.compact-meter #compact-meter-fill{transition:none}}
+
+.evidence-banner{position:sticky;top:0;z-index:99;background:#fff8d6;color:#3a2d20;font:12px/1.4 system-ui;padding:6px 10px;border-bottom:2px solid #3a2d20}</style>
+</head>
+<body data-mode="expanded"><div class="evidence-banner"><b>LittleWriter evidence capture 18 — upgrade-separation-verified.</b> The DOM is a live capture of the real app at this step; the scene pictures are headless production-code renders of the equivalent state (composition preview, not native Windows pixels). Scripts removed; this page is not interactive. It is not a claim about artistic or installer quality.</div>
+<div id="app">
+  <header class="mast drag-strip"><span class="brand">LITTLE<span>WRITER</span><small> · a little company for your words</small></span>
+    <span class="mast-actions">
+      <span id="balance-pill" class="balance-pill" title="Royalties from published manuscripts">$20</span>
+      <button id="compact-toggle" class="text-button no-drag" aria-label="Switch to the compact companion card">Compact ⤢</button>
+      <button id="hide-window" class="icon-button no-drag" title="Hide LittleWriter to the tray" aria-label="Hide LittleWriter to the tray">−</button>
+      <button id="menu-toggle" class="no-drag" aria-expanded="false" aria-controls="menu">MENU <span aria-hidden="true">≡</span></button>
+    </span></header>
+
+  <main class="home">
+    <section class="stage" aria-label="Bram's room">
+      <div class="stage-heading"><span id="room-title">Bram’s room</span><span id="status-lamp" title="Background counting status" class="">● listening</span></div>
+      <img src="data:image/png;base64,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" width="320" height="180" alt="Animated companion writing in a lamplit room; activity described below" style="width: 320px; height: 180px;">
+      <div id="buddy-line" class="dialogue" aria-live="off">All right. Daily Journal. Let’s see where it goes.</div>
+      <div id="asset-notice" class="asset-notice hidden" role="status"></div>
+      <nav class="room-nav" aria-label="Room navigation"><span aria-current="page">Room</span><button data-view="goals">Goals</button><button data-view="decor">Collection</button><button data-view="locations">Locations</button></nav>
+    </section>
+    <section class="sidebar" aria-label="Writing session">
+      <div class="eyebrow">YOUR MANUSCRIPT</div>
+      <h1 id="session-title">Daily Journal</h1>
+      <p id="session-subtitle">Your companion is working on a little project too. Keep writing wherever you like.</p>
+      <div id="publish-bar" class="publish-bar hidden" role="status">
+        <div class="publish-copy"><b>“<span id="publish-title">The Small Hours</span>” is ready.</b><small><span id="publish-words">1,500</span> words. Shall we make it public?</small></div>
+        <button id="publish-button" class="action">Publish →</button>
+      </div>
+      <div class="counter"><span id="word-count">1,520</span><small>estimated words today</small></div>
+      <div class="meter" role="progressbar" id="project-meter" aria-label="Manuscript progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="17" aria-valuetext="25 estimated words out of 150"><div id="meter-fill" style="width: 17%;"></div></div>
+      <p id="project-label" class="muted">25 / 150 estimated words · 17%</p>
+      <button class="action" id="choose-project">Change writing goal  →</button>
+      <div class="rule"></div>
+      <div class="row"><div><b>Take a break</b><small id="timer-label">Your companion can rest while you do.</small></div><button id="rest-button" class="small">Take a break</button></div>
+      <div class="row"><div><b>Sound</b><small id="sound-label">Off until you choose a track.</small></div><button id="sound-button" class="small">Choose</button></div>
+      <p class="privacy"><span id="count-status">Counting presses in the background, not text. Words are estimates.</span> <button class="text-button" id="count-toggle">Pause</button></p>
+    </section>
+  </main>
+  <footer>Every page starts somewhere. <span id="version">v0.0.0-capture</span><span id="update-note"></span> <button id="quit-app" class="text-button" style="margin-left:15px">Quit LittleWriter</button></footer>
+</div>
+
+<div id="compact" class="compact-shell" aria-label="LittleWriter companion card">
+  <header class="compact-head drag-strip">
+    <span class="compact-identity"><b id="compact-name">Bram</b><span id="compact-balance" class="balance-pill" title="Royalties from published manuscripts">$20</span></span>
+    <span class="compact-actions no-drag">
+      <button id="compact-hide" class="icon-button" title="Hide LittleWriter to the tray" aria-label="Hide LittleWriter to the tray">−</button>
+      <button id="compact-quit" class="icon-button" title="Quit LittleWriter" aria-label="Quit LittleWriter">×</button>
+      <button id="compact-expand" class="icon-button" title="Open the full room" aria-label="Open the full room">⤢</button>
+    </span>
+  </header>
+  <img src="data:image/png;base64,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" width="320" height="180" alt="Animated companion writing in a lamplit room; activity described in the line below" style="width: 320px; height: 180px;">
+  <p id="compact-line" class="compact-line" aria-live="off">All right. Daily Journal. Let’s see where it goes.</p>
+  <div class="compact-project">
+    <div class="compact-project-top"><span id="compact-project-name">Daily Journal</span><span id="compact-project-pct" class="compact-pct">17%</span></div>
+    <div class="compact-meter" role="progressbar" id="compact-meter" aria-label="Manuscript progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="17" aria-valuetext="25 estimated words out of 150"><div id="compact-meter-fill" style="width: 17%;"></div></div>
+    <div class="compact-project-sub"><span id="compact-project-words">25 / 150 words</span><button id="compact-publish" class="publish-button hidden">Publish →</button></div>
+  </div>
+  <div class="compact-controls">
+    <button id="compact-rest" class="small">Take a break</button>
+    <button id="compact-music" class="small">Music</button>
+    <button id="compact-count" class="small">Pause</button>
+  </div>
+</div>
+
+<nav id="menu" class="menu hidden" aria-label="Main menu">
+  <button data-view="project">Writing goal</button><button data-view="upgrades">Abilities</button><button data-view="outfits">Wardrobe</button><button data-view="decor">Room &amp; furniture</button><button data-view="goals">Milestones</button><button data-view="mail">Letters</button><button data-view="music">Sound</button><button data-view="keepsakes">Keepsakes &amp; history</button><button data-view="settings">Settings</button>
+</nav>
+<div class="backdrop hidden" id="backdrop"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1"></div></div>
+<div id="onboarding" class="onboarding hidden" role="dialog" aria-modal="true" aria-labelledby="onboarding-title" data-step="privacy">
+  <div class="onboarding-art">
+    <img src="data:image/png;base64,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" width="320" height="180" alt="Preview of your companion, outfit, and room" style="width: 320px; height: 180px;">
+    <p id="onboarding-caption" class="muted">Bram · Desk Nook</p>
+  </div>
+  <div class="onboarding-panel">
+    <button id="onboarding-close" class="onboarding-close" aria-label="Close setup" hidden="">×</button>
+    <div class="onboarding-meta"><span>LITTLEWRITER</span><span id="onboarding-steps">6 / 6</span></div>
+    <h1 id="onboarding-title" tabindex="-1">Counting, plainly explained.</h1>
+    <div id="onboarding-body">
+        <p>LittleWriter estimates how much you write across Windows apps by counting key presses. It does not record what you type or read your documents. The total is approximate and may include typing outside writing sessions. You can pause counting at any time.</p>
+        <ul class="privacy-points"><li>Only anonymous key totals are stored on this computer.</li><li>No typed text, document content, app names, or telemetry are collected.</li><li>Paste, dictation, and some keyboard layouts cannot be counted accurately.</li></ul>
+        <p class="muted">Counting is selected on by default so your companion can keep pace with you. It is your call: uncheck the box below to opt out — nothing is counted until you continue. You can change this any time in Settings or pause it with one click.</p>
+        <label class="checkbox"><input id="onboarding-count" type="checkbox" checked=""> Count my typing in other apps <span class="muted">(on by default — uncheck to opt out)</span></label>
+        
+        
+        </div>
+    <p id="onboarding-error" class="error" role="alert"></p>
+    <div class="onboarding-actions"><button id="onboarding-back" class="small">Back</button><button id="onboarding-next" class="action">Start writing together →</button></div>
+  </div>
+</div>
+<div id="announce" class="sr-only" role="status" aria-live="polite">All right. Daily Journal. Let’s see where it goes.</div>
+
+
+
+</body></html>
