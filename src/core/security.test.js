@@ -21,10 +21,10 @@ test('expected local file comparison rejects remote and alternate files', () => 
   const expected = path.resolve('index.html');
   assert.equal(isExpectedLocalFile(pathToFileURL(expected).href, expected), true);
   assert.equal(isExpectedLocalFile('https://example.com/index.html', expected), false);
-  assert.equal(isExpectedLocalFile(pathToFileURL(path.resolve('companion.html')).href, expected), false);
+  assert.equal(isExpectedLocalFile(pathToFileURL(path.resolve('onboarding.html')).href, expected), false);
 });
 
-test('companion state accepts only bounded JSON-safe payloads', () => {
+test('renderer diagnostics accept only bounded JSON-safe payloads', () => {
   assert.equal(validateJsonPayload({ mood: 'idle', behavior: '', timer: { phase: 'idle' } }, 64 * 1024).ok, true);
   assert.equal(validateJsonPayload({ mood: undefined }, 64 * 1024).ok, false);
   assert.equal(validateJsonPayload({ message: 'x'.repeat(65 * 1024) }, 64 * 1024).ok, false);

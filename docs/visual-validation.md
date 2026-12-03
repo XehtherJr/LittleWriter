@@ -1,35 +1,31 @@
-# Scene and UI validation — unreleased v0.7 candidate
+# Scene and UI validation — unreleased v0.8 candidate
 
 ## What these images are
 
-The `scenes/scene-*.png` files and `scenes/` matrix are **320 × 180 Canvas renders produced by the production `drawScene` code** with `npm run render:scenes`. They are not screenshots of an installed Windows app. `scene-preview.png` and `scene-writing.png` show café/Writer with 12,500 anonymous presses, a mug and plant; `scene-rest.png` shows Storyteller in the library; `scene-walk.png` shows Frog in the garden. `scenes/contact-sheet.png` places those four moments in one review image.
+Every `scenes/*.png` file is a **320 × 180 (portrait cells: 128 × 80) raster produced headlessly from the production `drawScene` code** via `npm run render:scenes` — never an artist's mock and never a native screenshot. The headless rasterizer implements `fillRect` only: it has no text, arc, gradient or image decoding, so rounded shapes read as stepped rectangles and no glyphs render at all. Use these images to review **composition, geometry, anchors, occlusion order and palette discipline** — not final pixels.
 
-The renderer loaded **58/58** required room, pose, and clothing-mask assets with no reported failures. The generated matrix covers six rooms × six identities (36 scenes), plus nine identity/outfit combinations and the four primary moments. The six illustrated rooms remain immutable base art. Rear decorations and earned book spines are separate props; desk occlusion is room-specific. Writer, Frog, and Storyteller use authored walk/write/greet/read/drink/rest frames; Writer and Frog also have stretch frames. Classic Cat, Robot, and Ghost intentionally retain procedural sprites in the illustrated rooms because they do not have dedicated pose or outfit art.
+Current inventory:
 
-Known art limitations carried forward from the overhaul review: the gait has only two frames, there are no sit/stand transition atlases, Storyteller has no stretch frame, some generated rest poses may not sit perfectly on every furniture piece, and static backgrounds have no parallax. Those limitations require artist/native review rather than being treated as finished polish.
+- `scene-writing.png`, `scene-rest.png`, `scene-idle.png`, `scene-celebrate-preview.png` — the four primary moments, rendered through the real activity model at explicit activity instants.
+- `room-{nook,cafe,library,garden,loft,cabin}.png` — the six locations (shared authored layout; palette/prop accents until individually designed).
+- `bram-*.png` — every companion frame in isolation (idle, writing, greeting, think, stretch, drinking, reading, rest, celebrate, walk, walk2).
+- `outfit-*.png` + `outfit-sheet.png` — every purchasable outfit rendered on the writing pose so no hidden/empty purchase ships.
+- `contact-sheet.png` — frame review strip.
 
-The render sweep uses an explicit activity instant so writing, rest, and walking poses are captured at the intended moment rather than falling back to the wall clock. It checks that every scene is non-empty, reports its color count, and fails on asset errors. A broader **324-render** room/identity/outfit/moment sweep completed without exceptions or blank output; this is runtime coverage, not visual approval of all 324 combinations. **This is runtime and composition evidence, not a claim that every image was artist-reviewed or that native Windows rendering was inspected.** The earlier visual notes were treated as claims to re-check, not as proof. The exact appearance still needs human review at native DPI, including the corner window's non-integer display scale, sprite/furniture contact, and any artifacts in the rest poses.
+Known limitations carried into the candidate: the gait has exactly two frames; there are no sit/stand transition atlases; static backgrounds have no parallax; rooms share one authored layout (palette + prop accents only); the headless rasterizer cannot render text, arcs or gradients, so the sun/moon discs, the arch and the lamp neck appear as approximated steps; and `npm test` does not compare pixels. These require native-DPI human review on Windows before any release claim.
 
 ## Regression coverage
 
-`npm test` currently runs **200 tests**. In addition to domain and scene geometry, the suite now includes:
+`npm test` currently runs **162 tests, all passing**. Coverage includes: domain logic, scene anchors, storage migrations/normalization and backups, economy, packaging globs, a real-DOM onboarding/controller integration suite (first launch, returning users, counting consent and opt-out), break-loop captions, and main-process consent-gate tests. The integration suite has repeatedly caught real defects (a missing `#onboarding-close` element, a returning-user rename).
 
-- an activity-state test that keeps pose, caption, journey, and break transitions together;
-- a real-DOM controller integration test that completes first-launch onboarding (companion, name, outfit, room, optional project, privacy), opens every secondary view, and verifies the persisted result, with counting selected on by default alongside the disclosure and an opt-out case that never requests the helper;
-- a controller writing/break/back-to-work test proving that the corner caption and persisted timer use the shared activity model;
-- returning-user consent tests proving an inherited counting preference is not activated before confirmation, dismissing the prompt leaves counting off, and the saved companion name/coins survive;
-- startup-state tests for saves created before onboarding existed;
-- a main-process consent-gate test suite proving that completed setup, a seen privacy explanation, and a recorded counting preference of true are all required before the keyboard helper may start.
-
-The integration test previously caught a real first-launch crash: the controller referenced a missing `#onboarding-close` element. That control now exists and is hidden during the unskippable first meeting. The same tests also caught and fixed returning customization renaming a saved companion to the character default.
+The render sweep also fails loudly on empty output: each scene must exceed a minimum distinct-color count, which catches silent draw failures before images are committed.
 
 ## Performance
 
-`docs/performance.json` records a relative headless-Canvas timing sweep. This is useful for regressions and allocation checks; it is **not a Windows FPS measurement**. The production renderer already caches tinted outfit sprites, skips hidden windows, slows settled scenes to four updates per second, and caps active scenes at roughly 20 updates per second. Browser/Electron GPU behavior, startup time, memory, and actual frame pacing remain unmeasured on Windows.
+`docs/performance.json` records a relative headless-Canvas timing sweep (≈2.4 ms/frame for the room scenes at 240 frames). This is useful for regressions and allocation checks; it is **not a Windows FPS measurement**. The production renderer throttles settled scenes and skips hidden windows; actual GPU behavior, startup time, memory and frame pacing on Windows remain unmeasured.
 
 ## Not verified here
 
-- No native Windows installer has been launched from this Linux workspace, so window chrome, DPI, transparency, focus, tray behavior, updater handoff, and the low-level hook in a real desktop session remain unverified.
-- No claim is made about watching the unavailable screen recording.
-- The public v0.6.1 installer and the unmerged illustrated branch were different source lines; this candidate must be installed and exercised before it is called a fix.
-- Do not publish a stable release on the basis of Canvas output, unit tests, or CI alone.
+- No native Windows installer has been launched from this Linux workspace, so window chrome, DPI scaling, transparency, focus, tray behavior, updater handoff, and the low-level keyboard hook in a real desktop session remain unverified.
+- No claim is made that any image in `docs/scenes/` matches the installed app pixel-for-pixel.
+- **The public v0.7.0 installer remains the released build.** This candidate must be installed and exercised on Windows before it is called a fix, and publishing must follow the release checklist — Canvas output, unit tests, and CI alone are not a release.

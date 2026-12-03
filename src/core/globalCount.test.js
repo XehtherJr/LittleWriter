@@ -31,11 +31,14 @@ test('new day starts its own count', () => {
   assert.equal(b.stats.dailyWords['2026-11-27'], 1);
 });
 
-test('the configured key-per-word rate drives daily and project estimates consistently', () => {
-  const result = countExternal(base, { externalBalance: 0 }, 4, 0, '2026-11-27', 2);
-  assert.equal(result.wordsAdded, 2);
-  assert.equal(result.stats.dailyWords['2026-11-27'], 2);
-  assert.equal(externalProjectWords(result.project, 2), 2);
-  assert.equal(result.stats.totalWords || 0, 0); // raw daily/project estimates do not become published words
-  assert.deepEqual(result.stats.externalKeyBalance, { '2026-11-27': 4 });
+test('the real-world estimate stays fixed at the reference rate; upgrades never inflate it', () => {
+  const result = countExternal(base, { externalBalance: 0 }, 4, 0, '2026-11-27');
+  assert.equal(result.wordsAdded, 0); // fewer than 5 keys: no whole estimated word yet
+  const a = countExternal(base, { externalBalance: 0 }, 10, 0, '2026-11-27');
+  assert.equal(a.wordsAdded, 2);
+  assert.equal(a.stats.dailyWords['2026-11-27'], 2);
+  assert.deepEqual(a.stats.externalKeyBalance, { '2026-11-27': 10 });
+  assert.equal(externalProjectWords(a.project), 2); // fiction also defaults to the reference rate
+  assert.equal(externalProjectWords(a.project, 2), 5); // a Typing Speed upgrade accelerates fiction only
+  assert.equal(a.stats.totalWords || 0, 0); // raw estimates never become published words
 });

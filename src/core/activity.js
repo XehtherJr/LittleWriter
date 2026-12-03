@@ -234,9 +234,12 @@ export function activityView(session, save, now = Date.now()) {
   else if (journey.phase === 'travel') pose = Math.floor(now / 160) % 2 ? 'walk2' : 'walk';
   else if (typing) pose = 'writing';
   else if (atDesk) {
-    const id = state.behavior?.id;
-    pose = id === 'stretch' ? 'stretch' : id === 'tea' ? 'drinking' : id === 'read' ? 'reading' : id === 'rest' ? 'rest' : 'idle';
-  } else pose = STATION_POSE[journey.station] || 'idle';
+    if (onBreak) pose = 'rest'; // Zzz over a quiet desk
+    else {
+      const id = state.behavior?.id;
+      pose = id === 'stretch' ? 'stretch' : id === 'tea' ? 'drinking' : id === 'read' ? 'reading' : id === 'rest' ? 'rest' : 'idle';
+    }
+  } else pose = onBreak ? 'rest' : (STATION_POSE[journey.station] || 'idle');
 
   const returning = !!state.returnStartedAt && now - state.returnStartedAt < 1400;
   let caption;

@@ -27,7 +27,6 @@
     },
     "files": [
       "index.html",
-      "companion.html",
       "src/**/*",
       "electron/**/*",
       "assets/**/*",

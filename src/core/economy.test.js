@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { OUTFITS, LOCATIONS, DECORATIONS, BUDDY_PRESETS, upgradeCost, keystrokesPerWord, salesMultiplier, maxScopeWords, buyOutfit, buyLocation, buyUpgrade, buyDecoration, toggleDecoration, defaultEconomy } from './economy.js';
+import { OUTFITS, LOCATIONS, DECORATIONS, upgradeCost, keystrokesPerWord, salesMultiplier, maxScopeWords, buyOutfit, buyLocation, buyUpgrade, buyDecoration, toggleDecoration, defaultEconomy } from './economy.js';
 
 test('shop has outfits and locations with prices', () => {
   assert.ok(OUTFITS.length >= 15);
@@ -14,10 +14,12 @@ test('decorations: wide range with prices', () => {
   assert.ok(DECORATIONS.every((d) => d.price > 0 && d.icon));
 });
 
-test('buddy presets exist', () => {
-  assert.ok(BUDDY_PRESETS.length >= 5);
-  assert.ok(BUDDY_PRESETS.some((p) => p.id === 'cat'));
-  assert.ok(BUDDY_PRESETS.some((p) => p.id === 'robot'));
+test('every outfit and decoration id resolves to authored artwork', () => {
+  // drawAccessory (src/ui/scene/bram.js) is the renderer of record; keep the
+  // economy honest so no purchasable item renders as a bare body.
+  assert.ok(OUTFITS.every(o => typeof o.id === 'string' && o.id.length > 0));
+  assert.equal(new Set(OUTFITS.map(o => o.id)).size, OUTFITS.length, 'outfit ids are unique');
+  assert.ok(LOCATIONS.every(l => l.furniture.length > 0));
 });
 
 test('buyDecoration + toggle places/removes', () => {

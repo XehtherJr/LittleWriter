@@ -109,3 +109,60 @@ body { background:#d8dfd4; }
 .asset-notice{margin-top:8px;padding:8px 10px;border:1px solid #a76852;background:#f8e8dc;color:#6f3c2d;font:12px/1.4 'Segoe UI',sans-serif}
 @media(max-width:800px){.onboarding{grid-template-columns:1fr}.onboarding-art{min-height:0;border-right:0;border-bottom:3px solid #383e35;padding:22px}.onboarding-art canvas{max-height:34vh}.onboarding-panel{padding:26px}.onboarding-choices.compact{grid-template-columns:1fr}}
 .high-contrast .onboarding{background:#090909}.high-contrast .onboarding-panel{background:#090909}.high-contrast .onboarding h1,.high-contrast #onboarding-body{color:#f4f4f4}.high-contrast .onboarding-choice{background:#161616;color:#f4f4f4}.high-contrast .onboarding-art .muted{color:#f4f4f4}
+
+/* ========== One window, two honest bounds ========== */
+.drag-strip{-webkit-app-region:drag;user-select:none}
+.no-drag{-webkit-app-region:no-drag}
+.mast{-webkit-app-region:drag;user-select:none}
+.mast button,.mast .balance-pill{-webkit-app-region:no-drag}
+.mast-actions{display:flex;align-items:center;gap:10px}
+.icon-button{width:28px;height:28px;border:1.5px solid #59675b;background:var(--paper);color:var(--ink);font:700 15px/1 'Segoe UI',sans-serif;display:inline-grid;place-items:center;padding:0}
+.icon-button:hover{background:var(--paper2)}
+.balance-pill{font:700 12px 'Cascadia Mono',Consolas,monospace;font-variant-numeric:tabular-nums;border:1.5px solid #59675b;background:var(--paper);color:var(--ink);padding:3px 10px;box-shadow:2px 2px #59675b;white-space:nowrap}
+footer{-webkit-app-region:drag;user-select:none}
+footer .text-button,footer a{-webkit-app-region:no-drag}
+
+/* Compact companion card: the whole game at a glance. */
+.compact-shell{display:none}
+body[data-mode="compact"]{overflow:hidden}
+body[data-mode="compact"] #app{display:none}
+body[data-mode="compact"] .compact-shell{display:flex;flex-direction:column;gap:7px;width:384px;height:358px;padding:8px 10px 10px;background:var(--paper);border:1px solid #59675b}
+.compact-head{height:30px;display:flex;align-items:center;justify-content:space-between}
+.compact-identity{display:flex;align-items:center;min-width:0}
+.compact-identity b{font:600 17px Georgia,'Times New Roman',serif;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.compact-identity .balance-pill{margin-left:10px;box-shadow:none;padding:2px 8px}
+.compact-actions{display:flex;gap:5px}
+#compact-scene{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;border:2px solid #59675b;background:#a8b394}
+.compact-line{margin:0;min-height:17px;font:italic 12.5px/1.35 Georgia,serif;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.compact-project{padding:2px 2px 0}
+.compact-project-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#compact-project-name{font:italic 600 13px Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:250px}
+.compact-pct{font:700 11px 'Cascadia Mono',Consolas,monospace;color:var(--muted)}
+.compact-meter{height:6px;background:#b9b09a;margin:5px 0 4px;border:1px solid #8c7660}
+#compact-meter-fill{height:100%;width:0;background:var(--accent);transition:width .3s ease}
+.compact-project-sub{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:22px}
+#compact-project-words{font:11px 'Cascadia Mono',Consolas,monospace;color:var(--muted);font-variant-numeric:tabular-nums}
+.publish-button{border:2px solid var(--ink);background:var(--ink);color:var(--bright);font:700 11px/1 'Cascadia Mono',Consolas,monospace;letter-spacing:.14em;padding:6px 12px}
+.publish-button:hover{background:var(--accent)}
+.compact-controls{display:flex;gap:6px}
+.compact-controls .small{flex:1;min-width:0;padding:7px 4px;font:12px 'Segoe UI',sans-serif}
+
+/* The deliberate act of publication. */
+.publish-bar{border:2px solid #59675b;background:#eceadf;box-shadow:3px 3px #59675b;padding:12px 14px;margin:14px 0 2px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+.publish-copy b{font:600 16px Georgia,serif;display:block}
+.publish-copy small{display:block;margin-top:3px;font:12px/1.4 'Segoe UI',sans-serif;color:var(--muted)}
+.publish-bar .action{width:auto;margin:0;flex:0 0 auto;justify-content:center}
+.publish-summary{display:flex;gap:18px;align-items:center;margin:16px 0 6px}
+.publish-summary canvas{image-rendering:pixelated;border:2px solid var(--ink);box-shadow:3px 3px var(--edge);background:#efe9d8}
+.publish-summary h3{font:500 24px Georgia,serif;margin:0 0 6px;max-width:18ch}
+.publish-meta{font:12px/1.6 'Segoe UI',sans-serif;color:var(--muted)}
+.publish-meta b{color:var(--ink)}
+
+/* Bustling shelf state for the milestone meter on the card. */
+.compact-meter[aria-valuenow="100"] #compact-meter-fill{background:#6f8579}
+
+.high-contrast .balance-pill,.high-contrast .icon-button{background:var(--paper);border-color:var(--ink);color:var(--ink)}
+.high-contrast .publish-button{background:var(--accent);border-color:var(--accent);color:#111}
+.high-contrast .publish-bar{background:#1b1b1b;border-color:var(--ink)}
+.high-contrast .publish-copy small{color:var(--muted)}
+@media (prefers-reduced-motion: reduce){.compact-meter #compact-meter-fill{transition:none}}

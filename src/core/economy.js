@@ -33,20 +33,6 @@ export const OUTFITS = [
   { id: 'astronaut', name: 'Astronaut Suit', icon: '🧑‍🚀', price: 0, blurb: 'Secret. The café cat knows a guy.', secret: true },
 ];
 
-/** Buddy character presets — species/look. Changes the pixel buddy. */
-export const BUDDY_PRESETS = [
-  { id: 'writer', name: 'Writer', icon: '✍️', blurb: 'A thoughtful writer with ink on their fingers.', defaultName: 'Wren' },
-  { id: 'juniper', name: 'Storyteller', icon: '📖', blurb: 'A gentle storyteller who always has one more tale.', defaultName: 'Juniper' },
-  { id: 'cat', name: 'Cat', icon: '🐈', blurb: 'A cat who writes. Judges your word count.', defaultName: 'Miso' },
-  { id: 'robot', name: 'Robot', icon: '🤖', blurb: 'A tiny robot. Types at 400 WPM (allegedly).', defaultName: 'Beep' },
-  { id: 'ghost', name: 'Ghost', icon: '👻', blurb: 'A friendly ghost. Haunts your drafts (helpfully).', defaultName: 'Boo' },
-  { id: 'frog', name: 'Frog', icon: '🐸', blurb: 'A frog with a novel to finish. Ribbit.', defaultName: 'Pond' },
-];
-
-export function getPreset(id) {
-  return BUDDY_PRESETS.find((p) => p.id === id) || BUDDY_PRESETS[0];
-}
-
 /** Interior decorations — wide range, buy + place in your room. */
 export const DECORATIONS = [
   { id: 'plant2', name: 'Potted Fern', icon: '🪴', price: 80, blurb: 'Thrives on neglect and encouragement.', slot: 'floor' },

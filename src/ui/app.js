@@ -3,8 +3,8 @@
  */
 import { defaultSave, migrateWithReport, loadFromBrowserWithReport, saveToBrowser, recordWriteDay, todayKey } from '../core/storage.js';
 import { countExternal, externalProjectWords } from '../core/globalCount.js';
-import { PROJECT_TEMPLATES, createProject, progressOf, rewardFor } from '../core/projects.js';
-import { UPGRADES, OUTFITS, LOCATIONS, DECORATIONS, buyUpgrade, buyOutfit, buyLocation, buyDecoration, toggleDecoration, getLocation, upgradeCost, keystrokesPerWord, getPreset } from '../core/economy.js';
+import { PROJECT_TEMPLATES, createProject, progressOf, rewardFor, publishProject } from '../core/projects.js';
+import { UPGRADES, OUTFITS, LOCATIONS, DECORATIONS, buyUpgrade, buyOutfit, buyLocation, buyDecoration, toggleDecoration, getLocation, upgradeCost, keystrokesPerWord } from '../core/economy.js';
 import { maybeGenerateMail } from '../core/mail.js';
 import { GOALS, goalProgress } from '../core/goals.js';
 import { tick, remainingMs, formatCountdown } from '../core/restTimer.js';
@@ -14,7 +14,7 @@ import { createPersonalGoal, personalGoalProgress } from '../core/goals.js';
 import { writingMonthProgress } from '../core/writingMonth.js';
 import { countWords } from '../core/stats.js';
 import { createSession, noteWriting, beginBreak, endBreak, greet, tickActivity, activityView } from '../core/activity.js';
-import { drawScene, onAssetsChanged, assetReport } from './scene.js';
+import { drawScene } from './scene.js';
 import { startOnboarding } from './onboarding.js';
 
 const $ = id => document.getElementById(id);
@@ -31,8 +31,16 @@ let audio = null, master = null, track = null, importedAudio = null, importedUrl
 let updateMessage = '', updateReady = false;
 // Persist the user's preference, not whether this particular helper survived.
 let counterActive = false, counterError = '', counterRequested = false, counterRequestId = 0;
-let assetFallback = false, lastAssetReport = null;
 const canvas = $('scene'), ctx = canvas.getContext('2d');
+const compactCanvas = $('compact-scene');
+const compactCtx = compactCanvas?.getContext('2d');
+let windowMode = 'expanded';
+let lastAlwaysOnTop = null;
+function setWindowModeUI(mode) {
+  windowMode = mode === 'compact' ? 'compact' : 'expanded';
+  document.body.dataset.mode = windowMode;
+  render();
+}
 
 function persist() {
   try { saveToBrowser(save); } catch {}
@@ -54,9 +62,9 @@ function currentLine(current = view()) {
 }
 function announce(text, duration = 4500) {
   notice = { text, until: Date.now() + duration };
-  $('buddy-line').textContent = text;
+  const line = $('buddy-line'); if (line) line.textContent = text;
+  const cline = $('compact-line'); if (cline) cline.textContent = text;
   $('announce').textContent = text;
-  sync();
 }
 function projectWords() {
   const p = save.activeProject;
@@ -88,7 +96,7 @@ function sceneState() {
     decorations: save.placedDecorations,
     totalKeystrokes: save.stats.totalKeystrokes,
     outfit: save.outfit,
-    preset: save.settings.buddyPreset,
+    projects: save.projects,
   };
 }
 
@@ -96,6 +104,15 @@ function sceneState() {
  * windows do very little work. Both windows consume the same activity view. */
 let lastSceneFrame = -Infinity;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let sceneOk = null;
+function reportScene(ok, error) {
+  if (sceneOk === ok) return;
+  sceneOk = ok;
+  updateAssetNotice();
+  // Honest heartbeat for the built-in scene: art is code, so there is no
+  // image cache to inspect — a thrown draw is the only failure mode.
+  try { window.littlewriter?.reportAssets?.({ total: 1, loaded: ok ? 1 : 0, pending: 0, failed: ok ? [] : [{ name: 'scene', error: String(error?.message || error || 'draw failed').slice(0, 200) }] }); } catch {}
+}
 function animate() {
   // rAF timestamps use the page's monotonic clock, while activity/session
   // timestamps use Date.now(). Mixing them made writing, greetings and travel
@@ -104,78 +121,91 @@ function animate() {
   const current = view(now);
   const active = current.typing || current.journey.phase === 'travel' || current.greeting || current.onBreak;
   const interval = reducedMotion.matches ? 1000 : active ? 50 : 250;
-  if (!document.hidden && now - lastSceneFrame >= interval) {
-    const illustrated = drawScene(ctx, sceneState(), reducedMotion.matches ? 0 : now);
-    // Loading is not a failure. Only surface the procedural fallback once
-    // every requested image has settled, so startup does not flash a false
-    // missing-asset warning.
-    const fallback = !illustrated && assetReport().pending === 0;
-    if (fallback !== assetFallback) { assetFallback = fallback; updateAssetNotice(); }
+  const compact = windowMode === 'compact';
+  const targetCtx = compact ? compactCtx : ctx;
+  if (!document.hidden && targetCtx && now - lastSceneFrame >= interval) {
+    try {
+      drawScene(targetCtx, sceneState(), reducedMotion.matches ? 0 : now);
+      reportScene(true);
+    } catch (error) {
+      reportScene(false, error);
+    }
     lastSceneFrame = now;
   }
   requestAnimationFrame(animate);
 }
 
-function sync() {
-  const now = Date.now();
-  const current = view(now);
-  window.littlewriter?.sendCompanion?.({
-    ...sceneState(),
-    buddyName: save.settings.buddyName,
-    line: currentLine(current),
-    counting: counterActive,
-    highContrast: !!save.settings.highContrast,
-    alwaysOnTop: save.settings.alwaysOnTop !== false,
-    musicPlaying: !!track || !!importedAudio && !importedAudio.paused,
-    todayWords: save.stats.dailyWords?.[todayKey()] || 0,
-    keyPresses: save.stats.totalKeystrokes || 0,
-    words: save.activeProject ? projectWords() : 0,
-    goal: save.activeProject?.goalWords || 0,
-    coins: save.coins,
-    assetFallback,
-    assetFailures: lastAssetReport?.failed?.length || 0,
-  });
-}
-
 function updateAssetNotice() {
   const node = $('asset-notice');
   if (!node) return;
-  const failures = lastAssetReport?.failed || [];
-  if (assetFallback || failures.length) {
-    const names = failures.slice(0, 3).map(item => item.name).join(', ');
-    node.textContent = `The illustrated scene is unavailable${names ? ` (${names})` : ''}. LittleWriter is using its built-in pixel scene. Reinstall or update if this persists.`;
+  if (sceneOk === false) {
+    node.textContent = 'The scene could not be drawn on this machine. Your writing is safe; the room will retry automatically.';
     node.classList.remove('hidden');
   } else node.classList.add('hidden');
 }
 
 function render() {
+  checkManuscriptReady();
   const p = save.activeProject, words = p ? projectWords() : 0, progress = p ? progressOf(p, words) : null;
   const current = view();
-  $('room-title').textContent = `${save.settings.buddyName || 'Buddy'}’s room`;
+  const readyToPublish = p?.status === 'manuscript';
+  const name = save.settings.buddyName || 'Bram';
+  const day = todayKey();
+  const todayWords = save.stats.dailyWords?.[day] || 0;
+  const balance = `$${(save.coins || 0).toLocaleString()}`;
+  const restPhase = save.restTimer.phase;
+  const onBreak = restPhase === 'resting' || restPhase === 'overdue';
+  const countLabel = counterRequested ? 'Pause' : counterActive ? 'Pause' : save.settings.globalCounting ? 'Retry' : 'Resume';
+  const soundOn = !save.music.muted && save.music.track !== 'silent' && (LICENSED_STREAMS[save.music.track] ? !!importedAudio : save.music.track === 'local' ? !!importedAudio : !!audio);
+
+  // Expanded shell
+  $('room-title').textContent = `${name}’s room`;
   $('status-lamp').textContent = counterActive ? '● listening' : save.settings.globalCounting && window.littlewriter?.platform === 'win32' ? '○ unavailable' : '○ paused';
   $('status-lamp').classList.toggle('off', !counterActive);
-  $('session-title').textContent = p ? p.name : 'Just write.';
-  $('session-subtitle').textContent = p ? 'Your companion is working on a little project too. Keep writing wherever you like.' : 'Your companion will keep you company in the corner while you write anywhere on your computer.';
-  const day = todayKey();
-  $('word-count').textContent = (save.stats.dailyWords?.[day] || 0).toLocaleString();
+  $('session-title').textContent = p ? (readyToPublish ? `“${p.name}” is finished.` : p.name) : 'Just write.';
+  $('session-subtitle').textContent = p ? (readyToPublish ? 'A manuscript waits on the desk. Publishing is your call — and it is permanent.' : 'Your companion is working on a little project too. Keep writing wherever you like.') : 'Your companion will keep you company in the corner while you write anywhere on your computer.';
+  $('word-count').textContent = todayWords.toLocaleString();
   $('meter-fill').style.width = (progress?.pct || 0) + '%';
   $('project-meter').setAttribute('aria-valuenow', String(progress?.pct || 0));
   $('project-meter').setAttribute('aria-valuetext', p ? `${words} estimated words out of ${p.goalWords}` : 'No active project');
   $('project-label').textContent = p ? `${words.toLocaleString()} / ${p.goalWords.toLocaleString()} estimated words · ${progress.pct}%` : 'No project needed. If you want one, pick a goal.';
   $('choose-project').textContent = p ? 'Change writing goal  →' : 'Set a writing goal  →';
-  const phase = save.restTimer.phase;
-  $('timer-label').textContent = phase === 'idle' ? 'Your companion can rest while you do.'
-    : phase === 'overdue' ? 'Break is over. Ready to return?'
-      : `${phase === 'resting' ? 'Break' : 'Work'} · ${formatCountdown(remainingMs(save.restTimer))}`;
-  $('rest-button').textContent = phase === 'resting' || phase === 'overdue' ? 'Back to work' : 'Take a break';
+  $('publish-bar').classList.toggle('hidden', !readyToPublish);
+  if (readyToPublish) { $('publish-title').textContent = p.name; $('publish-words').textContent = words.toLocaleString(); }
+  $('balance-pill').textContent = balance;
+  $('timer-label').textContent = restPhase === 'idle' ? 'Your companion can rest while you do.'
+    : restPhase === 'overdue' ? 'Break is over. Ready to return?'
+      : `${restPhase === 'resting' ? 'Break' : 'Work'} · ${formatCountdown(remainingMs(save.restTimer))}`;
+  $('rest-button').textContent = onBreak ? 'Back to work' : 'Take a break';
   $('sound-label').textContent = save.music.muted || save.music.track === 'silent' ? 'Off' : save.music.track === 'local' && importedAudio ? 'Local recording' : LICENSED_STREAMS[save.music.track] && importedAudio ? TRACKS.find(t => t.id === save.music.track)?.name : audio ? TRACKS.find(t => t.id === save.music.track)?.name || 'Playing' : 'Off until you choose a track.';
   $('count-status').textContent = counterActive ? 'Counting presses in the background, not text. Words are estimates.' : save.settings.globalCounting && window.littlewriter?.platform === 'win32' ? `Background counting is unavailable. ${counterError}` : 'Background counting is paused.';
-  $('count-toggle').textContent = counterRequested ? 'Pause' : counterActive ? 'Pause' : save.settings.globalCounting ? 'Retry' : 'Resume';
+  $('count-toggle').textContent = countLabel;
   $('buddy-line').textContent = currentLine(current);
   document.documentElement.classList.toggle('high-contrast', !!save.settings.highContrast);
   $('update-note').textContent = updateMessage ? ' · ' + updateMessage : '';
   updateAssetNotice();
-  sync();
+
+  // Compact shell: the same truth, smaller.
+  $('compact-name').textContent = name;
+  $('compact-balance').textContent = balance;
+  $('compact-line').textContent = currentLine(current);
+  $('compact-project-name').textContent = p ? (readyToPublish ? `“${p.name}” — ready` : p.name) : 'Just write.';
+  $('compact-project-pct').textContent = p ? `${progress.pct}%` : '';
+  $('compact-meter-fill').style.width = (progress?.pct || 0) + '%';
+  $('compact-meter').setAttribute('aria-valuenow', String(progress?.pct || 0));
+  $('compact-meter').setAttribute('aria-valuetext', p ? `${words} estimated words out of ${p.goalWords}` : 'No active project');
+  $('compact-project-words').textContent = p ? `${words.toLocaleString()} / ${p.goalWords.toLocaleString()} words` : `≈ ${todayWords.toLocaleString()} words today`;
+  $('compact-publish').classList.toggle('hidden', !readyToPublish);
+  $('compact-rest').textContent = onBreak ? 'Back to work' : 'Take a break';
+  $('compact-music').textContent = soundOn ? 'Mute' : 'Music';
+  $('compact-count').textContent = countLabel;
+
+  // Keep the window honest with the preference (sent only on change).
+  const aot = save.settings.alwaysOnTop !== false;
+  if (lastAlwaysOnTop !== aot) {
+    lastAlwaysOnTop = aot;
+    try { window.littlewriter?.setAlwaysOnTop?.(aot); } catch {}
+  }
 }
 
 async function setCounting(enable, { persisted = false } = {}) {
@@ -210,26 +240,107 @@ async function setCounting(enable, { persisted = false } = {}) {
 }
 function toggleCounter() { return setCounting(!counterRequested); }
 
-function finishProject() {
-  const p = save.activeProject; if (!p || projectWords() < p.goalWords) return;
-  p.status = 'published';
-  p.estimatedWordsWritten = projectWords();
+/* A finished manuscript waits — visibly — until the author presses Publish.
+ * The publication itself is idempotent: publishProject pays only from
+ * 'manuscript' status, so rewards cannot duplicate across restarts or clicks. */
+function manuscriptReady(p, words) {
+  return p && p.status === 'active' && Number.isFinite(words) && words >= p.goalWords;
+}
+function checkManuscriptReady() {
+  const p = save.activeProject;
+  if (!p || p.status !== 'active') return;
+  const words = projectWords();
+  if (!manuscriptReady(p, words)) return;
+  p.status = 'manuscript';
   p.wordsWritten = countWords(save.drafts?.[p.id] || '');
-  p.publishedAt = new Date().toISOString();
-  p.earned = rewardFor(p, save.upgrades.writingQuality);
-  save.coins += p.earned; save.stats.totalEarned = (save.stats.totalEarned || 0) + p.earned;
-  save.stats.projectsPublished = (save.stats.projectsPublished || 0) + 1;
-  save.stats.projectsCompleted = (save.stats.projectsCompleted || 0) + 1;
-  save.stats.totalWords = (save.stats.totalWords || 0) + p.wordsWritten;
-  if (['story', 'short-story'].includes(p.templateId)) save.stats.shortStories++;
-  if (['novel', 'duology', 'trilogy', 'series'].includes(p.templateId)) save.stats.novels++;
-  save.projects.push(p); save.activeProject = null;
-  const { mail, unlock } = maybeGenerateMail({ activeProject: null, mail: save.mail, ownedOutfits: save.ownedOutfits, ownedRooms: save.ownedRooms });
-  if (mail) { save.mail.push(mail); save.stats.mailReceived++; }
-  if (unlock?.type === 'outfit' && !save.ownedOutfits.includes(unlock.id)) save.ownedOutfits.push(unlock.id);
-  if (unlock?.type === 'room' && !save.ownedRooms.includes(unlock.id)) save.ownedRooms.push(unlock.id);
-  announce(`We did it! ${p.name} is finished. We earned $${p.earned}.`);
-  persist(); render();
+  p.estimatedWordsWritten = words;
+  persistSoon();
+  announce(`“${p.name}” is ready to publish.`);
+}
+let publishInFlight = false;
+async function publishProjectFlow() {
+  const p = save.activeProject;
+  if (!p || p.status !== 'manuscript' || publishInFlight) return;
+  publishInFlight = true;
+  try {
+    const words = projectWords();
+    const published = publishProject(p, save.upgrades.writingQuality, { words });
+    if (!published) return; // already published elsewhere or reloaded — never pay twice
+    published.wordsWritten = countWords(save.drafts?.[p.id] || '');
+    save.projects.push(published);
+    save.coins += published.earned;
+    save.stats.totalEarned = (save.stats.totalEarned || 0) + published.earned;
+    save.stats.projectsPublished = (save.stats.projectsPublished || 0) + 1;
+    save.stats.projectsCompleted = (save.stats.projectsCompleted || 0) + 1;
+    save.stats.totalWords = (save.stats.totalWords || 0) + (published.wordsWritten || 0);
+    if (['story', 'short-story'].includes(p.templateId)) save.stats.shortStories = (save.stats.shortStories || 0) + 1;
+    if (['novel', 'duology', 'trilogy', 'series'].includes(p.templateId)) save.stats.novels = (save.stats.novels || 0) + 1;
+    const { mail, unlock } = maybeGenerateMail({ activeProject: null, mail: save.mail, ownedOutfits: save.ownedOutfits, ownedRooms: save.ownedRooms });
+    if (mail) { save.mail.push(mail); save.stats.mailReceived = (save.stats.mailReceived || 0) + 1; }
+    if (unlock?.type === 'outfit' && !save.ownedOutfits.includes(unlock.id)) save.ownedOutfits.push(unlock.id);
+    if (unlock?.type === 'room' && !save.ownedRooms.includes(unlock.id)) save.ownedRooms.push(unlock.id);
+    save.activeProject = null;
+    await persistNow(); // the reward is durable before it is celebrated
+    announce(`“${published.name}” is in print. We earned $${published.earned.toLocaleString()}.`);
+    render();
+    publicationSheet(published);
+  } finally {
+    publishInFlight = false;
+  }
+}
+
+const COVER_INKS = ['#54446b', '#31405a', '#5d6f8a', '#6f3c2d', '#3a2d20', '#4f6b45'];
+function drawBookCover(canvasEl, p) {
+  const c = canvasEl?.getContext('2d');
+  if (!c) return;
+  const W = canvasEl.width, H = canvasEl.height;
+  const ink = COVER_INKS[Math.abs(hashCode(p.templateId || 'journal')) % COVER_INKS.length];
+  c.fillStyle = ink; c.fillRect(0, 0, W, H);
+  c.strokeStyle = '#c9a24b'; c.lineWidth = 2;
+  c.strokeRect(7, 7, W - 14, H - 14);
+  c.strokeStyle = 'rgba(201,162,75,.55)'; c.lineWidth = 1;
+  c.strokeRect(11, 11, W - 22, H - 22);
+  c.fillStyle = '#f2ecdd';
+  c.textAlign = 'center';
+  c.font = '700 13px Georgia, serif';
+  wrapText(c, (p.name || 'Untitled').toUpperCase(), W / 2, 52, W - 26, 15);
+  c.font = 'italic 9px Georgia, serif';
+  c.fillStyle = '#d8cfbd';
+  c.fillText('a manuscript by', W / 2, H - 44);
+  c.font = '700 10px Georgia, serif';
+  c.fillStyle = '#e9dfc4';
+  c.fillText((save.settings.buddyName || 'Bram').toUpperCase(), W / 2, H - 30);
+}
+function hashCode(text) { let h = 0; for (let i = 0; i < text.length; i++) { h = (h * 31 + text.charCodeAt(i)) | 0; } return h; }
+function wrapText(c, text, x, y, maxWidth, lineHeight) {
+  const words = String(text).split(' ');
+  let line = '', lineY = y;
+  for (const word of words) {
+    const test = line ? line + ' ' + word : word;
+    if (c.measureText && c.measureText(test).width > maxWidth && line) { c.fillText(line, x, lineY); line = word; lineY += lineHeight; }
+    else line = test;
+    if (lineY > 96) break;
+  }
+  if (line && lineY <= 96) c.fillText(line, x, lineY);
+}
+function publicationSheet(published) {
+  const words = Math.max(0, Math.floor(published.estimatedWordsWritten || 0)).toLocaleString();
+  openSheet('In print!', `<p class="eyebrow">PUBLISHED</p>
+    <div class="publish-summary"><canvas id="publish-cover" width="96" height="144" role="img" aria-label="Cover of ${safe(published.name)}"></canvas>
+      <div><h3>${safe(published.name)}</h3>
+        <p class="publish-meta">About <b>${words}</b> words<br>Royalties earned: <b>$${published.earned.toLocaleString()}</b><br>Shelved on your bookshelf.</p>
+      </div></div>
+    <p class="muted">${mailLine()}</p>
+    <button class="action" id="publish-next">Choose your next project →</button>
+    <button class="small" id="publish-stay" style="margin-top:8px">Back to the nook</button>`,
+    () => {
+      drawBookCover($('publish-cover'), published);
+      $('publish-next').onclick = () => { closeSheet(); projectSheet(); };
+      $('publish-stay').onclick = closeSheet;
+    });
+}
+function mailLine() {
+  return save.mail.length ? 'The mailbox stirs when a manuscript goes out. Check Letters when you are ready.' : 'Somewhere, someone is about to read this.';
 }
 
 /* ------------------------------ Sheets ------------------------------ */
@@ -369,19 +480,17 @@ function keepsakesSheet() {
 }
 function settingsSheet() {
   const build = window.littlewriter?.buildInfo;
-  openSheet('Settings', `<label for="buddy-name">Buddy’s name</label><input id="buddy-name" maxlength="20" value="${safe(save.settings.buddyName)}">
-  <label for="buddy-preset">Character</label><select id="buddy-preset">${['writer', 'juniper', 'frog', 'cat', 'robot', 'ghost'].map(id => `<option value="${id}" ${id === save.settings.buddyPreset ? 'selected' : ''}>${safe(getPreset(id).name)}</option>`).join('')}</select>
-  <p><button class="small" id="customize-buddy">Personalize companion, room &amp; outfit</button></p>
+  openSheet('Settings', `<label for="buddy-name">Bram’s name</label><input id="buddy-name" maxlength="20" value="${safe(save.settings.buddyName)}">
+  <p><button class="small" id="customize-buddy">Personalize Bram, room &amp; outfit</button></p>
   <p><label><input id="global-count" type="checkbox" ${save.settings.globalCounting && window.littlewriter?.platform === 'win32' ? 'checked' : ''} ${window.littlewriter?.platform !== 'win32' ? 'disabled' : ''}> Count typing in other apps</label><small>Estimates activity from eligible virtual-key presses—not text or app names—so searches, chats, and forms can count too. Paste, dictation, some IMEs, dead keys, and keyboard layouts may affect counts. Pause any time; the helper stops immediately.</small></p>
   <p id="global-error" class="error" role="status">${safe(counterError)}</p>
   <p><label><input id="high-contrast" type="checkbox" ${save.settings.highContrast ? 'checked' : ''}> High contrast</label></p>
-  <p><label><input id="always-on-top" type="checkbox" ${save.settings.alwaysOnTop !== false ? 'checked' : ''}> Keep corner window above other apps</label></p>
+  <p><label><input id="always-on-top" type="checkbox" ${save.settings.alwaysOnTop !== false ? 'checked' : ''}> Keep LittleWriter above other apps</label></p>
   <p><button class="small" id="check-update">Check for updates</button> <button class="small" id="open-releases">Open Releases ↗</button> <span id="update-status">${safe(updateMessage)}</span></p>${updateReady ? '<button class="action" id="install-update">Restart to install update →</button>' : ''}
   <p class="muted">New versions are checked quietly when the app starts. An update waits for you to install it.</p>
   <p><button class="small" id="export-save">Export my save</button></p>
   <label for="import-save">Import a LittleWriter save</label><input id="import-save" type="file" accept="application/json,.json"><small>Import replaces this save. The current valid save remains in a local rolling backup.</small><p id="import-status" role="status"></p>
   <h3>About</h3><p class="muted" id="build-info">${build ? `Version ${safe(build.version)} · build ${safe(build.commit)} · ${build.packaged ? 'installed' : 'development'}` : 'Version information unavailable.'}</p>
-  <p class="muted" id="asset-status"></p>
   <p class="muted">Inspired by <a href="https://store.steampowered.com/app/4672770/Little_Writer_Desktop_Companion/" target="_blank" rel="noopener noreferrer">Little Writer Desktop Companion</a>, independently made. No AI service, account, telemetry, or AI-generated music. See CREDITS.md.</p>`, () => {
     $('customize-buddy').onclick = () => { closeSheet(); openOnboarding('customize'); };
     $('export-save').onclick = () => { const blob = new Blob([JSON.stringify(save, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'littlewriter-save.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000); };
@@ -400,18 +509,13 @@ function settingsSheet() {
         save = next; try { saveToBrowser(save); } catch {} render(); closeSheet(); announce('Save imported. Your previous save is kept in a local backup.');
       } catch (error) { $('import-status').textContent = `Could not import save: ${error.message}`; }
     };
-    $('buddy-name').onchange = e => { save.settings.buddyName = e.target.value.trim() || 'Buddy'; persist(); render(); };
-    $('buddy-preset').onchange = e => { save.settings.buddyPreset = e.target.value; persist(); render(); };
+    $('buddy-name').onchange = e => { save.settings.buddyName = e.target.value.trim() || 'Bram'; persist(); render(); };
     $('high-contrast').onchange = e => { save.settings.highContrast = e.target.checked; persist(); render(); };
-    $('always-on-top').onchange = e => { save.settings.alwaysOnTop = e.target.checked; persist(); render(); };
+    $('always-on-top').onchange = e => { save.settings.alwaysOnTop = e.target.checked; persist(); render(); try { window.littlewriter?.setAlwaysOnTop?.(save.settings.alwaysOnTop !== false); } catch {} };
     $('global-count').onchange = e => { setCounting(e.target.checked); };
     $('install-update')?.addEventListener('click', () => window.littlewriter?.installUpdate?.());
     $('open-releases').onclick = () => window.littlewriter?.openReleases?.();
     $('check-update').onclick = async () => { const r = await window.littlewriter?.checkUpdates?.(); $('update-status').textContent = r?.message || 'Updates are available in the Windows installer.'; };
-    const report = assetReport();
-    $('asset-status').textContent = report.failed.length
-      ? `Scene assets: ${report.loaded}/${report.total} loaded. Missing: ${report.failed.map(f => f.name).join(', ')}.`
-      : `Scene assets: ${report.loaded}/${report.total} loaded${report.pending ? `, ${report.pending} still loading` : ''}.`;
   });
 }
 
@@ -431,7 +535,24 @@ document.addEventListener('keydown', e => {
     else if (!e.shiftKey && (document.activeElement === last || document.activeElement === $('sheet'))) { e.preventDefault(); first.focus(); }
   }
 });
+function musicToggle() {
+  if (importedAudio && !importedAudio.paused) { importedAudio.pause(); save.music.muted = true; track?.stop?.(); persist(); render(); return; }
+  if (importedAudio && (save.music.track === 'local' || LICENSED_STREAMS[save.music.track])) { importedAudio.play().catch(() => {}); save.music.muted = false; persist(); render(); return; }
+  if (track) { track.stop(); track = null; save.music.muted = true; persist(); render(); return; }
+  if (LICENSED_STREAMS[save.music.track]) { playMusic(save.music.track, false); return; }
+  if (save.music.track !== 'silent' && save.music.track !== 'local') { save.music.muted = false; track = buildTrack(ensureAudio(), save.music.track, master); persist(); render(); return; }
+  musicSheet();
+}
 $('choose-project').onclick = projectSheet; $('sound-button').onclick = musicSheet; $('count-toggle').onclick = toggleCounter;
+$('compact-rest').onclick = toggleBreak; $('compact-music').onclick = musicToggle; $('compact-count').onclick = toggleCounter;
+$('compact-publish').onclick = publishProjectFlow; $('publish-button').onclick = publishProjectFlow;
+$('compact-expand').onclick = () => setWindowMode('expanded'); $('compact-toggle').onclick = () => setWindowMode('compact');
+$('compact-hide').onclick = () => window.littlewriter?.hideWindow?.(); $('hide-window').onclick = () => window.littlewriter?.hideWindow?.();
+$('compact-quit').onclick = () => window.littlewriter?.quit?.(); $('quit-app').onclick = () => window.littlewriter?.quit?.();
+function setWindowMode(mode) {
+  setWindowModeUI(mode);
+  try { window.littlewriter?.setWindowMode?.(mode); } catch {}
+}
 
 /* ------------------------------ Breaks ------------------------------ */
 function toggleBreak() {
@@ -578,7 +699,7 @@ async function boot() {
   keepIpcDisposer(window.littlewriter?.onGlobalCount?.(({ presses, deletes }) => {
     if (!save.settings.globalCounting) return;
     const now = Date.now(), day = todayKey();
-    const result = countExternal(save.stats, save.activeProject, presses, deletes, day, keystrokesPerWord(save.upgrades.typingSpeed));
+    const result = countExternal(save.stats, save.activeProject, presses, deletes, day); // real-world estimates never use Typing Speed
     save.stats = result.stats; if (result.project) save.activeProject = result.project;
     if (presses > 0) {
       const writing = noteWriting(session, { ...context(), restTimer: save.restTimer }, now, presses);
@@ -586,28 +707,12 @@ async function boot() {
       if (writing.restTimer !== save.restTimer) save.restTimer = writing.restTimer;
     }
     if (result.wordsAdded) save.stats = recordWriteDay(save.stats);
-    finishProject(); renderCountSoon(); persistSoon();
+    checkManuscriptReady(); renderCountSoon(); persistSoon();
   }));
   keepIpcDisposer(window.littlewriter?.onGlobalCounterStatus?.(message => {
     counterActive = false; counterRequested = false; counterError = message; render(); announce(message);
   }));
-  keepIpcDisposer(window.littlewriter?.onBuddyAction?.(action => {
-    if (action === 'rest') toggleBreak();
-    if (action === 'hello') {
-      const result = greet(session, context(), Date.now());
-      session = result.session;
-      announce(result.caption, 3200);
-    }
-    if (action === 'music') {
-      if (importedAudio && !importedAudio.paused) { importedAudio.pause(); save.music.muted = true; persist(); render(); }
-      else if (importedAudio && (save.music.track === 'local' || LICENSED_STREAMS[save.music.track])) { importedAudio.play().catch(() => {}); save.music.muted = false; persist(); render(); }
-      else if (track) { track.stop(); track = null; save.music.muted = true; persist(); render(); }
-      else if (LICENSED_STREAMS[save.music.track]) playMusic(save.music.track, false);
-      else if (save.music.track !== 'silent' && save.music.track !== 'local') { save.music.muted = false; track = buildTrack(ensureAudio(), save.music.track, master); persist(); render(); }
-      else { window.littlewriter?.openEditor?.(); musicSheet(); }
-    }
-    if (action === 'count') toggleCounter();
-  }));
+  keepIpcDisposer(window.littlewriter?.onWindowMode?.(mode => setWindowModeUI(mode)));
   keepIpcDisposer(window.littlewriter?.onUpdateStatus?.(status => {
     updateMessage = status.message; if (status.state === 'downloaded') updateReady = true;
     if (status.state === 'downloaded') updateMessage = 'Update ready — install from Settings';
@@ -616,19 +721,12 @@ async function boot() {
       const node = $('update-status'); if (node) { node.innerHTML = 'Update ready. <button id="install-update" class="small">Restart to install</button>'; $('install-update').onclick = () => window.littlewriter.installUpdate(); }
     }
   }));
-  keepIpcDisposer(onAssetsChanged(report => {
-    lastAssetReport = report;
-    updateAssetNotice();
-    if (report.failed.length) window.littlewriter?.reportAssets?.(report);
-  }));
-
   try {
     const build = await window.littlewriter?.getBuildInfo?.();
     if (build) { window.littlewriter.buildInfo = build; $('version').textContent = `v${build.version}`; }
     else $('version').textContent = '';
   } catch {}
 
-  lastAssetReport = assetReport();
   render();
   startTicker();
   requestAnimationFrame(animate);

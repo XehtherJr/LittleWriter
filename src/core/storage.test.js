@@ -67,7 +67,7 @@ test('historical v4 fixture returns repair paths and preserves explicit opt-out'
 test('nested objects with wrong types are repaired instead of shallow-merged', () => {
   const result = migrateWithReport({ version: 5, upgrades: { typingSpeed: 3 }, settings: 'broken', music: [], stats: { dailyWords: 'broken' } });
   assert.deepEqual(result.save.upgrades, { typingSpeed: 3, writingQuality: 1, scopeHandling: 1 });
-  assert.equal(result.save.settings.buddyName, 'Buddy');
+  assert.equal(result.save.settings.buddyName, 'Bram');
   assert.equal(result.save.music.volume, 0.5);
   assert.deepEqual(result.save.stats.dailyWords, {});
   assert.ok(result.repairedFields.includes('settings'));
@@ -134,12 +134,10 @@ test('setup completion is distinct from the existence of a save', () => {
   assert.equal(seen.settings.globalCounting, true);
 });
 
-test('new saves support the Storyteller identity without disturbing classic presets', () => {
+test('legacy buddyPreset keys are dropped cleanly on load', () => {
   const save = defaultSave();
-  save.settings.buddyPreset = 'juniper';
-  assert.equal(deserialize(serialize(save)).settings.buddyPreset, 'juniper');
-  for (const preset of ['writer', 'cat', 'robot', 'ghost', 'frog']) {
-    save.settings.buddyPreset = preset;
-    assert.equal(deserialize(serialize(save)).settings.buddyPreset, preset);
-  }
+  save.settings.buddyPreset = 'frog';
+  const restored = deserialize(serialize(save)).settings;
+  assert.equal('buddyPreset' in restored, false, 'the preset system is gone; one Bram');
+  assert.equal(restored.buddyName, 'Bram');
 });

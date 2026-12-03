@@ -54,8 +54,12 @@ test('test sources are not shipped inside the desktop application', () => {
   assert.ok(config.build.files.includes('!src/**/*.test.js'));
 });
 
-test('the corner canvas keeps the native 16:9 scene aspect ratio', () => {
-  const companion = readFileSync(new URL('../../companion.html', import.meta.url), 'utf8');
-  assert.match(companion, /width:336px;height:189px/);
-  assert.match(main, /height: 286/);
+test('one window ships; the retired corner-window shell is gone', () => {
+  assert.equal(config.build.files.includes('companion.html'), false);
+  const index = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  assert.match(index, /data-mode="expanded"/);
+  assert.match(index, /id="compact-expand"/);
+  assert.match(index, /id="compact-publish"/);
+  assert.match(main, /MODE_BOUNDS/);
+  assert.match(main, /set-window-mode/);
 });
