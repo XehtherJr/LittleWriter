@@ -18,7 +18,7 @@ The public download above is the **0.6.1** line. The illustrated companion, firs
 
 ## From source
 
-Requires Node.js 22.12 or newer. The desktop runtime uses the supported Electron 45 line; dependency updates are monitored automatically.
+Requires Node.js 22.22.2 or newer. The desktop runtime uses the supported Electron 45 line; dependency updates are monitored automatically.
 
 ```bash
 npm ci

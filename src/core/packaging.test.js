@@ -26,7 +26,7 @@ test('assisted Windows installer asks before adding an optional Desktop shortcut
 test('Electron is upgraded to a maintained major and uses a compatible builder', () => {
   assert.match(config.devDependencies.electron, /^\^45\./);
   assert.match(config.devDependencies['electron-builder'], /^\^26\./);
-  assert.equal(config.engines.node, '>=22.12.0');
+  assert.equal(config.engines.node, '>=22.22.2');
 });
 
 test('Chromium autoplay policy is not globally relaxed', () => {
