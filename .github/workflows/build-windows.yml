@@ -86,6 +86,20 @@ jobs:
           }
           if ($entries -match '\.test\.js$') { throw 'Test sources were unexpectedly packaged' }
           Write-Output "Verified $setup and packaged scene/onboarding/consent/build identity."
+      - name: Print installer identity (for review hand-off)
+        shell: powershell
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $setup = "dist/LittleWriter-Setup-$version.exe"
+          Write-Output "Candidate version: $version"
+          Write-Output "Commit: ${{ github.sha }}"
+          $sha256 = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Output "SHA256: $sha256"
+          Get-Content dist/latest.yml
+          "### Windows installer candidate" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          "- Version: $version" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          "- Commit: ${{ github.sha }}" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          "- SHA256: $sha256" | Out-File -Append $env:GITHUB_STEP_SUMMARY
       - name: Smoke-test packaged Electron background count
         shell: powershell
         timeout-minutes: 3
