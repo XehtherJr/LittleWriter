@@ -2,7 +2,7 @@
   "step": 22,
   "slug": "sound",
   "capturedAt": "2026-12-03T02:48:20.714Z",
-  "appCommit": "a69ab34..e563972 branch tip (see git)",
+  "appCommit": "branch tip of arena/b715ea86-littlewriter (see git log)",
   "mode": "expanded",
   "pose": "idle",
   "note": "Sound: procedural tracks and opt-in licensed streams; nothing plays until the user chooses.",

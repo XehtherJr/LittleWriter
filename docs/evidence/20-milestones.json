@@ -2,7 +2,7 @@
   "step": 20,
   "slug": "milestones",
   "capturedAt": "2026-12-03T02:48:20.659Z",
-  "appCommit": "a69ab34..e563972 branch tip (see git)",
+  "appCommit": "branch tip of arena/b715ea86-littlewriter (see git log)",
   "mode": "expanded",
   "pose": "idle",
   "note": "Milestones: long-term goals grouped by category; completed ones are ticked.",

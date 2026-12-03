@@ -2,7 +2,7 @@
   "step": 9,
   "slug": "manuscript-complete",
   "capturedAt": "2026-12-03T02:48:19.030Z",
-  "appCommit": "a69ab34..e563972 branch tip (see git)",
+  "appCommit": "branch tip of arena/b715ea86-littlewriter (see git log)",
   "mode": "expanded",
   "pose": "writing",
   "note": "The fictional companion finished; the app waits for an explicit Publish decision. Nothing publishes itself.",

@@ -159,7 +159,7 @@ const capture = (slug, { pose = 'idle', note } = {}) => {
   const out = `<!doctype html>\n${doc.outerHTML}\n`;
   const json = {
     step: Number(n), slug, capturedAt: new Date().toISOString(),
-    appCommit: 'a69ab34..e563972 branch tip (see git)',
+    appCommit: 'branch tip of arena/b715ea86-littlewriter (see git log)',
     mode: document.body?.dataset.mode || 'expanded',
     pose,
     note: note || null,

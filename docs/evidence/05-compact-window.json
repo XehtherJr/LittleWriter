@@ -2,7 +2,7 @@
   "step": 5,
   "slug": "compact-window",
   "capturedAt": "2026-12-03T02:48:17.086Z",
-  "appCommit": "a69ab34..e563972 branch tip (see git)",
+  "appCommit": "branch tip of arena/b715ea86-littlewriter (see git log)",
   "mode": "compact",
   "pose": "idle",
   "note": "Complete compact card: identity, balance, publish slot, scene, one-line context, project meter, Break/Music/Pause, expand. The game is fully playable from here.",

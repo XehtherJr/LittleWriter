@@ -2,7 +2,7 @@
   "step": 13,
   "slug": "wardrobe",
   "capturedAt": "2026-12-03T02:48:19.306Z",
-  "appCommit": "a69ab34..e563972 branch tip (see git)",
+  "appCommit": "branch tip of arena/b715ea86-littlewriter (see git log)",
   "mode": "expanded",
   "pose": "idle",
   "note": "Wardrobe: pajamas owned and equipped (chosen at setup); locked outfits show real prices. Secret items stay hidden until earned.",
