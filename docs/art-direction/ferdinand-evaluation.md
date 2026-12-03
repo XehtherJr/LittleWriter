@@ -1,5 +1,12 @@
 # Ferdinand — motion-study evaluation (experiment cut, December 2026)
 
+> **Status after the authored-construction investigation (2026-12-03):**
+> the method table below compared two *animations* inside one procedural
+> construction. It said nothing about the construction itself. See
+> `docs/art-direction/ferdinand-authored-study.md` for the construction
+> head-to-head. Sections marked **[superseded in part]** are corrected there.
+> Nothing on this page is approved for production.
+
 > Evidence: rendered frames and animated GIFs under `experiments/ferdinand/out/`
 > (regenerable: `node experiments/ferdinand/render.mjs`, then `--zoom 4`).
 > Interactive compact-shell preview: `experiments/ferdinand/compact-preview.html`
@@ -16,8 +23,10 @@
   plus idle via blink swap.
 - Two animation methods implemented side-by-side for writing, at the same
   display size: **authored keyframes** (method A) vs **articulated sine-solved
-  arm** (method B). Skeletal/mesh deformation evaluated and eliminated early
-  (below).
+  arm** (method B). Skeletal/mesh deformation was **not** built or tested in
+  this cut; it was declared out early on speculative grounds, which the
+  reviewer correctly rejected. It remains **untested, not eliminated** — see
+  the authored-study document.
 
 ## Method comparison — actual results
 
@@ -26,22 +35,24 @@
 | Writing rhythm | Deliberate stroke arc **with a nib lift on the backstroke (frame 4)**; weights and pauses you can feel | Even sweep; mathematically uniform; no lift without extra keys | Unused |
 | Pen–page contact | Tip planted per-frame (`penDown` flag) — ink logic possible later | Tip always down; 1 px "chatter" from `i % 2` on tipY (a cosmetic pin, not contact logic) | Hard to author contact by construction |
 | Frame coherence | All frames share anatomy by construction (same code path) | Same code path + parametric arm | Part transforms would shear 1 px outlines |
-| 1 px outline integrity | Intact | Intact | Broken (rotation resamples pixels) |
-| Expressive ceiling | High — each frame can carry intent (brow, dip) | Medium — intent must be baked into curves | High on paper, zero at this size |
-| Authoring cost | 8 keyframes, ~15 min to tune | ~5 min parameters, then stuck on easing feel | Tooling we do not have |
-| Runtime/memory | Identical — both are pre-baked frame selection in JS today | Identical | Canvas transforms each frame; no win |
-| Accessory compatibility | Superset of B | Same | Worse (skinning under hats) |
+| 1 px outline integrity | Intact | Intact | Untested (rotation resamples — expected, unmeasured) |
+| Expressive ceiling | High — each frame can carry intent (brow, dip) | Medium — intent must be baked into curves | Untested — do not claim either way |
+| Authoring cost | 8 keyframes, ~15 min to tune | ~5 min parameters, then stuck on easing feel | Not available in this cut |
+| Runtime/memory | Identical — both are pre-baked frame selection in JS today | Identical | Untested |
+| Accessory compatibility | Superset of B | Same | Untested |
 | Ease of future activities | High (sit↔stand, walk are keyframe re-uses) | Medium | Low |
-| Failure mode | Choppiness if ≥130 ms/frame not respected | Soulless uniformity on a 12 px arm | Mushy, incoherent pixels |
+| Failure mode | Choppiness if ≥130 ms/frame not respected | Soulless uniformity on a 12 px arm | Untested |
 
-**Recommendation: Method A (authored keyframes at a modest frame rate) is the
-production animation method for Ferdinand-class sprites.** The writing GIF is
-the acceptance target: `out/study-writing-authored.gif`. Method B is kept as a
-reference and would suit continuous secondary motion (lantern flicker, plant
-sway) if we ever need it. Skeletal/mesh deformation is out — it optimizes for
-smoothness the 1 px stage cannot show and would spend the outline coherence
-that makes the construction work. This matches the brief: select on artistic
-quality, not convenience.
+**Recommendation (superseded in part): Method A (authored keyframes at a
+modest frame rate) remains the preferred timing for the writing loop — that
+is all this comparison ever showed.** Method B is kept as a reference and
+would suit continuous secondary motion (lantern flicker, plant sway).
+Skeletal/mesh is **not** eliminated — it is untested here, and eliminating it
+on "rotated 1 px pixels are unauthorable" grounds was speculation, not
+evidence. Whether the *construction* (not merely the timing) should change is
+decided in `docs/art-direction/ferdinand-authored-study.md`: the authored
+pixel construction won the artistic head-to-head; the animation-timing
+question is orthogonal to it.
 
 ## Reading the evidence honestly
 
@@ -124,3 +135,24 @@ node experiments/ferdinand/render.mjs        # native frames + scenes
 node experiments/ferdinand/render.mjs --zoom 4   # 4× inspection
 # GIFs: see docs/art-direction/ferdinand.html (prebuilt, committed)
 ```
+
+
+---
+
+## Appendix — corrections from the December 3 review
+
+- The A/B table above ranks **two animations inside one procedural
+  construction**. It does not establish that code-drawn shapes are the right
+  way to build the character. The authored-construction study
+  (`ferdinand-authored-study.md`) builds the character as hand-placed pixels
+  and wins the artistic comparison at 1×.
+- "Skeletal/mesh eliminates cleanly / has zero expressive ceiling at this
+  size" was **speculation** — no probe was run. It is recorded here as
+  untested, not eliminated.
+- "Authored frames are superior" survives **only** as a statement about the
+  writing loop's timing quality; it was never a verdict on construction
+  method, and it does not constrain which artwork pipeline production uses.
+- The faces-at-1× weakness and the rise-frames furniture/accessory issues
+  listed here were addressed in the authored study (accessories now persist
+  as layers; chair is independent; faces widened to 9). See that document for
+  what remains open.

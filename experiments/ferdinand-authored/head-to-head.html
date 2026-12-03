@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LittleWriter — Ferdinand head-to-head (experimental)</title>
+<link rel="stylesheet" href="../../src/ui/styles.css">
+<style>
+  body { background:#2e2a25; margin:0; padding:26px 18px; display:flex; flex-direction:column; align-items:center; gap:16px; font-family:Georgia,serif; color:#e8e3d2; }
+  h1 { font-size:14px; letter-spacing:.06em; text-transform:uppercase; color:#c9a24b; margin:0; text-align:center; }
+  .lede { font-size:13px; color:#b7ab90; max-width:640px; text-align:center; margin:0; line-height:1.45; }
+  .lane { display:flex; gap:22px; flex-wrap:wrap; justify-content:center; align-items:flex-start; }
+  .card { display:flex; flex-direction:column; gap:8px; align-items:center; }
+  .tag { font-size:11px; letter-spacing:.05em; text-transform:uppercase; padding:3px 10px; border-radius:10px; border:1px solid #5a5344; color:#c9c0a8; }
+  .tag.a { border-color:#7d8a9a; color:#a8bdd4; }
+  .tag.b { border-color:#c9a24b; color:#e3c56a; }
+  #compact-a, #compact-b { display:block; }
+  canvas { image-rendering: pixelated; width:100%; height:auto; border-radius:6px; }
+  .exp-controls { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .exp-controls button { background:#3a352d; color:#e8e3d2; border:1px solid #5a5344; border-radius:6px; padding:6px 12px; font-size:12px; cursor:pointer; font-family:Georgia,serif; }
+  .exp-controls button[aria-pressed="true"] { background:#c9a24b; color:#2e2a25; border-color:#c9a24b; }
+  .note { font-size:12px; color:#8f8672; max-width:720px; text-align:center; line-height:1.5; }
+  h2 { font-size:12px; letter-spacing:.05em; text-transform:uppercase; color:#c9a24b; margin:10px 0 0; }
+  img.strip { image-rendering:pixelated; max-width:100%; border-radius:6px; border:1px solid #3a352d; }
+  a { color:#c9a24b; }
+</style>
+</head>
+<body>
+<h1>Ferdinand — construction head-to-head (experimental)</h1>
+<p class="lede">Same compact companion shell, same 320×180 stage, same Alcove Study backdrop.
+<strong>A</strong> is the code-drawn (procedural) Ferdinand from the first study.
+<strong>B</strong> is the deliberately authored pixel-art construction — hand-placed row runs, mirrored halves for symmetry only, layered at compose time.
+Both are experimental; neither is wired into the app; the real production question is exactly this comparison.</p>
+
+<div class="lane">
+  <div class="card">
+    <span class="tag a">A — procedural construction</span>
+    <div id="compact-a" class="compact-shell" role="img" aria-label="Procedural Ferdinand writing at a desk" style="position:static">
+      <header class="compact-head drag-strip">
+        <span class="compact-identity"><b>Ferdinand</b><span class="balance-pill">$180</span></span>
+        <span class="compact-actions no-drag"><button class="icon-button" title="Hide LittleWriter to the tray" aria-label="Hide LittleWriter to the tray">−</button><button class="icon-button" title="Quit LittleWriter" aria-label="Quit LittleWriter">×</button><button class="icon-button" title="Open the full room" aria-label="Open the full room">⤢</button></span>
+      </header>
+      <canvas id="scene-a" width="320" height="180"></canvas>
+      <p class="compact-line">One line at a time.</p>
+      <div class="compact-project">
+        <div class="compact-project-top"><span>The Glass Harbor — Short Story</span><span class="compact-pct">41%</span></div>
+        <div class="compact-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="41" aria-label="Manuscript progress"><div style="width:41%"></div></div>
+        <div class="compact-project-sub"><span>1,240 / 3,000 words</span></div>
+      </div>
+      <div class="compact-controls"><button class="small">Take a break</button><button class="small">Music</button><button class="small">Pause</button></div>
+    </div>
+    <div class="exp-controls" data-target="a" role="group" aria-label="Study A states">
+      <button data-mode="writing" aria-pressed="true">Writing</button>
+      <button data-mode="idle" aria-pressed="false">Idle</button>
+      <button data-mode="rest" aria-pressed="false">Resting</button>
+      <button data-mode="cap" aria-pressed="false">Cap</button>
+      <button data-mode="scarf" aria-pressed="false">Scarf</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="tag b">B — authored pixel construction</span>
+    <div id="compact-b" class="compact-shell" role="img" aria-label="Authored Ferdinand writing at a desk" style="position:static">
+      <header class="compact-head drag-strip">
+        <span class="compact-identity"><b>Ferdinand</b><span class="balance-pill">$180</span></span>
+        <span class="compact-actions no-drag"><button class="icon-button" title="Hide LittleWriter to the tray" aria-label="Hide LittleWriter to the tray">−</button><button class="icon-button" title="Quit LittleWriter" aria-label="Quit LittleWriter">×</button><button class="icon-button" title="Open the full room" aria-label="Open the full room">⤢</button></span>
+      </header>
+      <canvas id="scene-b" width="320" height="180"></canvas>
+      <p class="compact-line">One line at a time.</p>
+      <div class="compact-project">
+        <div class="compact-project-top"><span>The Glass Harbor — Short Story</span><span class="compact-pct">41%</span></div>
+        <div class="compact-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="41" aria-label="Manuscript progress"><div style="width:41%"></div></div>
+        <div class="compact-project-sub"><span>1,240 / 3,000 words</span></div>
+      </div>
+      <div class="compact-controls"><button class="small">Take a break</button><button class="small">Music</button><button class="small">Pause</button></div>
+    </div>
+    <div class="exp-controls" data-target="b" role="group" aria-label="Study B states">
+      <button data-mode="writing" aria-pressed="true">Writing</button>
+      <button data-mode="idle" aria-pressed="false">Idle</button>
+      <button data-mode="rest" aria-pressed="false">Resting</button>
+      <button data-mode="cap" aria-pressed="false">Cap</button>
+      <button data-mode="scarf" aria-pressed="false">Scarf</button>
+    </div>
+  </div>
+</div>
+
+<p class="note">Open at 100% zoom. Both stages are 320×180 native pixels. Study A leans on ellipse scans and code-solved poses; Study B ships hand-placed pixels in layers (head / face overlay / torso / arm keyframe / chair / desk / accessories), composed by an integer-offset assembler — no skeleton, no mesh, no solver.
+Neither construction is approved for production. See <a href="../../docs/art-direction/ferdinand-authored-study.md">the written comparison</a> and <a href="../../docs/art-direction/ferdinand-evaluation.md">the revised evaluation</a>.</p>
+
+<h2>Motion evidence — B (authored)</h2>
+<img class="strip" src="out/study-writing-authored.gif" alt="Authored writing loop" width="640" height="360">
+<img class="strip" src="out/study-rise.gif" alt="Authored seat-to-stand transition" width="640" height="360">
+<img class="strip" src="out/study-walk.gif" alt="Authored walk cycle with floor displacement" width="640" height="360">
+
+<script type="module">
+import * as FA from '../ferdinand/ferdinand.mjs';
+import * as C2 from './compose.mjs';
+
+const AUTHORED = [
+  { tip: { x: 128, y: 129 }, paw: { x: 124, y: 124 }, headDy: 0, penDown: true },
+  { tip: { x: 130, y: 130 }, paw: { x: 125, y: 124 }, headDy: 1, penDown: true },
+  { tip: { x: 132, y: 129 }, paw: { x: 127, y: 123 }, headDy: 1, penDown: true },
+  { tip: { x: 133, y: 130 }, paw: { x: 128, y: 124 }, headDy: 0, penDown: true },
+  { tip: { x: 135, y: 129 }, paw: { x: 130, y: 123 }, headDy: 0, penDown: false },
+  { tip: { x: 136, y: 130 }, paw: { x: 130, y: 124 }, headDy: 1, penDown: true },
+  { tip: { x: 138, y: 129 }, paw: { x: 132, y: 123 }, headDy: 0, penDown: true },
+  { tip: { x: 140, y: 130 }, paw: { x: 133, y: 124 }, headDy: 0, penDown: true },
+];
+const WRITING_B = [
+  { arm: 'strokeL', ticks: 0 }, { arm: 'strokeR', ticks: 1 }, { arm: 'strokeL', ticks: 2 },
+  { arm: 'strokeR', ticks: 3 }, { arm: 'lift', ticks: 4 }, { arm: 'strokeL', ticks: 5 },
+  { arm: 'strokeR', ticks: 6 }, { arm: 'lift', ticks: 7 },
+];
+
+const state = { a: 'writing', b: 'writing' };
+const frames = { a: 0, b: 0 };
+
+function setup(id) {
+  const canvas = document.getElementById('scene-' + id);
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  return [canvas, ctx];
+}
+const [canvasA, ctxA] = setup('a');
+const [canvasB, ctxB] = setup('b');
+
+let last = 0;
+function paint(now) {
+  requestAnimationFrame(paint);
+  if (now - last < 120) return;
+  last = now;
+  frames.a++; frames.b++;
+  ctxA.clearRect(0, 0, 320, 180); ctxB.clearRect(0, 0, 320, 180);
+
+  // ---- A: procedural
+  const mA = state.a;
+  if (mA === 'writing' || mA === 'cap' || mA === 'scarf') {
+    const f = AUTHORED[frames.a % 8];
+    FA.drawScene(ctxA, { ...f, face: 'down', accessory: mA === 'cap' ? 'cap' : mA === 'scarf' ? 'scarf' : undefined });
+  } else if (mA === 'idle') {
+    const blink = frames.a % 34 > 30;
+    FA.drawScene(ctxA, { face: blink ? 'closed' : 'open', paw: { x: 126, y: 125 }, tip: { x: 135, y: 129 }, penDown: false });
+  } else if (mA === 'rest') {
+    FA.drawScene(ctxA, { face: 'closed', paw: { x: 126, y: 125 }, tip: { x: 135, y: 129 }, penDown: false });
+  }
+
+  // ---- B: authored
+  const mB = state.b;
+  if (mB === 'writing' || mB === 'cap' || mB === 'scarf') {
+    const f = WRITING_B[frames.b % 8];
+    const acc = mB === 'cap' ? ['bowtie', 'cap'] : mB === 'scarf' ? ['scarf'] : ['bowtie'];
+    C2.drawDeskScene(ctxB, FA, { face: 'focused', ...f, accessories: acc });
+  } else if (mB === 'idle') {
+    const blink = frames.b % 34 > 30;
+    C2.drawDeskScene(ctxB, FA, { face: blink ? 'closed' : 'open', arm: 'rest', ticks: 0, breath: frames.b % 60 > 30 ? 1 : 0 });
+  } else if (mB === 'rest') {
+    C2.drawDeskScene(ctxB, FA, { face: 'closed', arm: 'rest', ticks: 9 });
+  }
+}
+requestAnimationFrame(paint);
+
+for (const group of document.querySelectorAll('[data-target]')) {
+  const target = group.dataset.target;
+  for (const button of group.querySelectorAll('button[data-mode]')) {
+    button.addEventListener('click', () => {
+      state[target] = button.dataset.mode;
+      for (const b of group.querySelectorAll('button[data-mode]')) b.setAttribute('aria-pressed', String(b === button));
+    });
+  }
+}
+</script>
+</body>
+</html>
