@@ -161,14 +161,18 @@ export function makeFace(kind) {
     eyeL(rows, 11, 'n'); eyeR(rows, 11, 'n');
     set(rows, 8, 10, '#'); set(rows, 10, 10, '#'); set(rows, 19, 10, '#'); set(rows, 21, 10, '#');
     mouth(rows, 17, 13, 16, 'M');
-  } else if (kind === 'happy') {
-    // Clearly closed, smiling eyes and a broad, warm 8-pixel smile.
+  } else if (kind === 'happy' || kind === 'satisfied') {
+    // Quiet smile: softened lid arcs, cheek warmth, and a small lifted mouth.
     [8, 10, 19, 21].forEach(x => set(rows, x, 11, 'n'));
     [9, 20].forEach(x => set(rows, x, 10, 'n'));
-    mouth(rows, 16, 11, 18, 'n');
-    [12, 17].forEach(x => set(rows, x, 17, 'n'));
-    mouth(rows, 18, 13, 16, 'n');
-    [13, 14, 15, 16].forEach(x => set(rows, x, 17, 'M'));
+    set(rows, 7, 15, 'M'); set(rows, 22, 15, 'M');
+    set(rows, 12, 16, 'n'); set(rows, 17, 16, 'n');
+    mouth(rows, 17, 13, 16, 'n');
+    if (kind === 'satisfied') {
+      // A softer, asymmetrical, post-task expression rather than a big grin.
+      set(rows, 8, 10, 'M'); set(rows, 21, 11, 'M');
+      set(rows, 12, 17, 'M'); set(rows, 17, 17, 'M');
+    }
   } else if (kind === 'curious') {
     // One lifted brow, one level brow, and a sideways glance make the asymmetry read at 1×.
     mouth(rows, 8, 7, 11, '#');
@@ -179,13 +183,15 @@ export function makeFace(kind) {
     set(rows, 8, 10, 'c'); set(rows, 19, 9, 'c');
     set(rows, 13, 16, 'M'); set(rows, 14, 17, '#'); set(rows, 15, 17, '#');
   } else if (kind === 'fatigue') {
-    // Uneven lowered lids, a drooping brow, and a distinct downturned mouth.
-    [8, 9, 10].forEach(x => set(rows, x, 10, '#'));
-    [19, 20, 21].forEach(x => set(rows, x, 11, '#'));
+    // Soft, uneven lids and lowered gaze; the ears darken slightly at the edges.
+    [8, 9, 10].forEach(x => set(rows, x, 9, 'd'));
+    [19, 20, 21].forEach(x => set(rows, x, 10, 'd'));
     eyeL(rows, 11, 'n'); eyeR(rows, 12, 'n');
-    mouth(rows, 17, 12, 17, 'M');
-    set(rows, 16, 12, 'M'); set(rows, 16, 17, 'M');
-    [14, 15].forEach(x => set(rows, x, 18, 'n'));
+    set(rows, 4, 4, 'E'); set(rows, 5, 4, 'E');
+    set(rows, 24, 4, 'E'); set(rows, 25, 4, 'E');
+    set(rows, 12, 16, 'M'); set(rows, 17, 16, 'M');
+    mouth(rows, 17, 13, 16, 'M');
+    set(rows, 14, 18, 'd'); set(rows, 15, 18, 'd');
   } else if (kind === 'closed') {
     eyeL(rows, 11, 'n'); eyeR(rows, 11, 'n');
   } else if (kind === 'think') {
@@ -518,8 +524,9 @@ export function paintLegsWalkA(c) {
   R(c, [[0, 9, 16, '#'], [0, 10, 14, 'D'], [1, 9, 16, '#'], [1, 10, 14, 'D'], [2, 8, 18, '#'], [2, 9, 16, 'D'], [3, 8, 18, '#'], [3, 9, 16, 'D']]);
   // left leg planted: vertical, slightly ahead
   R(c, [[4, 8, 6, '#'], [4, 9, 4, 'D'], [5, 7, 6, '#'], [5, 8, 4, 'D'], [6, 7, 6, '#'], [6, 8, 4, 'D'], [7, 7, 6, '#'], [7, 8, 4, 'D'], [8, 7, 6, '#'], [8, 8, 4, 'D'], [9, 7, 6, '#'], [9, 8, 4, 'D'], [10, 7, 6, '#'], [10, 8, 4, 'D'], [11, 7, 6, '#'], [11, 8, 4, 'D'], [12, 7, 6, '#'], [12, 8, 4, 'D'], [13, 7, 6, '#'], [13, 8, 4, 'd']]);
-  // left shoe forward flat
-  R(c, [[14, 4, 9, '#'], [15, 4, 9, '#'], [16, 5, 8, '#']]);
+  // planted left shoe: defined sole reaches the floor contact row y=20
+  R(c, [[14, 4, 9, '#'], [15, 4, 9, '#'], [16, 5, 8, '#'], [17, 5, 8, '#'], [18, 4, 10, '#'], [19, 3, 11, '#'], [20, 3, 11, '#']]);
+  R(c, [[15, 5, 7, 'X'], [16, 6, 6, 'X'], [17, 6, 6, 'X'], [18, 5, 8, 'X'], [19, 4, 9, 'X']]);
   px(c, [[15, 5]], 'c');
   // right leg trailing: diagonal back, toe-down
   R(c, [[4, 19, 6, '#'], [4, 20, 4, 'D'], [5, 20, 6, '#'], [5, 21, 4, 'D'], [6, 21, 6, '#'], [6, 22, 4, 'D'], [7, 22, 5, '#'], [7, 23, 3, 'D'], [8, 22, 5, '#'], [8, 23, 3, 'D'], [9, 23, 5, '#'], [9, 24, 3, 'D'], [10, 24, 4, '#'], [10, 25, 2, 'D'], [11, 25, 4, '#']]);
@@ -532,7 +539,8 @@ export function paintLegsWalkB(c) {
   // mirror of A, hand-swapped: right leg planted forward, left trailing toe
   R(c, [[0, 9, 16, '#'], [0, 10, 14, 'D'], [1, 9, 16, '#'], [1, 10, 14, 'D'], [2, 8, 18, '#'], [2, 9, 16, 'D'], [3, 8, 18, '#'], [3, 9, 16, 'D']]);
   R(c, [[4, 20, 6, '#'], [4, 21, 4, 'D'], [5, 21, 6, '#'], [5, 22, 4, 'D'], [6, 21, 6, '#'], [6, 22, 4, 'D'], [7, 21, 6, '#'], [7, 22, 4, 'D'], [8, 21, 6, '#'], [8, 22, 4, 'D'], [9, 21, 6, '#'], [9, 22, 4, 'D'], [10, 21, 6, '#'], [10, 22, 4, 'D'], [11, 21, 6, '#'], [11, 22, 4, 'D'], [12, 21, 6, '#'], [12, 22, 4, 'D'], [13, 21, 6, '#'], [13, 22, 4, 'd']]);
-  R(c, [[14, 21, 9, '#'], [15, 21, 9, '#'], [16, 21, 8, '#']]);
+  R(c, [[14, 21, 9, '#'], [15, 21, 9, '#'], [16, 21, 8, '#'], [17, 21, 8, '#'], [18, 20, 10, '#'], [19, 20, 11, '#'], [20, 20, 11, '#']]);
+  R(c, [[15, 22, 7, 'X'], [16, 22, 6, 'X'], [17, 22, 6, 'X'], [18, 21, 8, 'X'], [19, 21, 9, 'X']]);
   px(c, [[15, 28]], 'c');
   R(c, [[4, 9, 6, '#'], [4, 10, 4, 'D'], [5, 8, 6, '#'], [5, 9, 4, 'D'], [6, 7, 6, '#'], [6, 8, 4, 'D'], [7, 6, 5, '#'], [7, 7, 3, 'D'], [8, 6, 5, '#'], [8, 7, 3, 'D'], [9, 5, 5, '#'], [9, 6, 3, 'D'], [10, 5, 4, '#'], [10, 6, 2, 'D'], [11, 4, 4, '#']]);
   R(c, [[12, 3, 5, '#'], [13, 3, 4, '#'], [14, 3, 3, '#']]);

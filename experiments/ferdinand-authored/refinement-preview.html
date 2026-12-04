@@ -20,12 +20,17 @@
   .expression-controls button { padding:5px 8px; font-size:11px; }
   .status { min-height:16px; color:#e3c56a; font:11px 'Cascadia Mono',Consolas,monospace; text-align:center; }
   .caveat { color:#938a78; max-width:500px; font-size:11px; }
+  .evidence { width:min(410px,calc(100vw - 24px)); color:#b7ab90; font-size:12px; text-align:center; }
+  .evidence summary { color:#c9a24b; cursor:pointer; }
+  .evidence figure { margin:10px auto; }
+  .evidence figcaption { margin:5px; font-size:11px; }
+  .evidence img { display:block; width:min(320px,100%); height:auto; margin:auto; image-rendering:pixelated; border:1px solid #5a5344; }
   @media (max-width:430px) { body { padding:14px 8px; } .compact-shell { width:min(342px,calc(100vw - 24px)); } }
 </style>
 </head>
 <body>
 <h1>Ferdinand — character refinement (experimental)</h1>
-<p class="lede">One native-size compact companion in use. Choose a state to inspect writing contact, idle, continuous travel, sitting/standing transitions, customization, and five expressions. No production assets or gameplay systems are changed.</p>
+<p class="lede">One native-size compact companion in one continuous room. Run the ~36-second round trip to see writing, rising, walking to the reading nook, a long break, return, and sitting again. Idle can also be left running; all progress is demo state, separate from animation.</p>
 
 <div class="compact-shell" role="group" aria-label="Experimental LittleWriter compact interface">
   <header class="compact-head drag-strip">
@@ -48,10 +53,13 @@
   <button data-mode="walk" aria-pressed="false">Walk</button>
   <button data-mode="sit" aria-pressed="false">Sit</button>
   <button data-mode="stand" aria-pressed="false">Stand</button>
+  <button data-routine="toggle" aria-pressed="false">Run room round trip</button>
+  <button data-complete="demo">Complete manuscript</button>
 </div>
 <div class="exp-controls expression-controls" role="group" aria-label="Expression overlay">
   <button data-face="focused">Concentration</button>
   <button data-face="happy">Happiness</button>
+  <button data-face="satisfied">Satisfaction</button>
   <button data-face="curious">Curiosity</button>
   <button data-face="fatigue">Fatigue</button>
   <button data-face="surprise">Surprise</button>
@@ -61,8 +69,13 @@
   <button data-outfit="cap">Cap + bowtie</button>
   <button data-outfit="scarf">Scarf + glasses</button>
 </div>
-<div class="status" id="status" aria-live="polite">Writing · 320 × 180 native pixels · manuscript state is simulated independently</div>
-<p class="caveat">Study preview only. The canvas is 320×180 device-independent pixels at browser zoom 100%; fractional scaling, high-DPI behavior, and native Windows/Electron rendering still require a separate on-device validation pass. The word count is a demo signal, not writing output.</p>
+<div class="status" id="status" aria-live="polite">Writing · 320 × 180 native pixels · progress independent of animation</div>
+<details class="evidence"><summary>Native-size motion evidence</summary>
+  <p class="caveat">Each frame is 320×180. The round trip keeps the desk, nook, and floor in one moving room.</p>
+  <figure><figcaption>Writing strokes, contact, lift, and return</figcaption><img src="out/study-writing-authored.gif" width="320" height="180" alt="Ferdinand writes a short line, lifts the pen, and returns to the next line"></figure>
+  <figure><figcaption>Desk → reading chair → desk</figcaption><img src="out/refinement-roundtrip.gif" width="320" height="180" alt="Ferdinand stands, walks to a reading chair, pauses, and returns to the desk"></figure>
+</details>
+<p class="caveat">For repetition review, leave “Run room round trip” active for several minutes; it repeats a full desk-to-nook-to-desk cycle and stops at the desk when requested. “Idle” can be left running on its own. Study only: fractional scaling, high-DPI behavior, and native Windows/Electron rendering still require separate on-device validation. The word count is a demo signal, not writing output.</p>
 
 <script type="module">
 import * as FA from '../ferdinand/ferdinand.mjs';
@@ -75,134 +88,240 @@ const ui = {
   caption: document.getElementById('caption'), status: document.getElementById('status'),
   words: document.getElementById('words'), percent: document.getElementById('percent'),
   meter: document.getElementById('meter-fill'), progress: document.querySelector('[role=progressbar]'),
+  routineButton: document.querySelector('[data-routine]'),
 };
-const writingKeys = [
-  { arm:'strokeL', ticks:0 }, { arm:'strokeR', ticks:0 },
-  { arm:'strokeL', ticks:0 }, { arm:'strokeR', ticks:1 },
-  { arm:'lift', ticks:1 }, { arm:'strokeL', ticks:1 },
-  { arm:'strokeR', ticks:2 }, { arm:'lift', ticks:2 },
+const WRITE = [
+  { arm:'writeA', ms:280, headDy:1 }, { arm:'writeB', ms:210, headDy:1 },
+  { arm:'writeC', ms:210, headDy:1 }, { arm:'writeD', ms:250, headDy:1 },
+  { arm:'lift', ms:360, headDy:0 }, { arm:'return', ms:280, headDy:0 },
+  { arm:'writeA2', ms:260, headDy:1 }, { arm:'writeB2', ms:200, headDy:1 },
+  { arm:'writeC2', ms:240, headDy:1 }, { arm:'lift', ms:360, headDy:0 },
+  { arm:'return', ms:300, headDy:0 },
+  // One held, slight forward support at the end of a phrase—not a torso bob on every pen stroke.
+  { arm:'rest', ms:600, headDy:0, torsoDy:1, torsoDx:1 },
 ];
+const WRITE_CYCLE_MS = WRITE.reduce((sum, key) => sum + key.ms, 0);
+const ROUTINE = [
+  { name:'work', duration:7600 }, { name:'deskExit', duration:1380 },
+  { name:'walkOut', duration:6100 }, { name:'nookSit', duration:960 },
+  { name:'rest', duration:12000 }, { name:'nookStand', duration:960 },
+  { name:'walkBack', duration:6100 }, { name:'deskEnter', duration:1380 },
+];
+const ACCESSORY_SET = { bowtie:['bowtie'], cap:['bowtie','cap'], scarf:['scarf','glasses'] };
+const NOOK_CENTER = 462, NOOK_CAMERA = NOOK_CENTER - 160;
 const state = {
-  mode:'writing', target:'writing', face:'focused', started:performance.now(),
-  last:performance.now(), frame:0, scroll:0, transition:null, reactionUntil:0,
-  demoWords:1240, lastWordAt:performance.now(), accessories:['bowtie'],
+  mode:'writing', location:'desk', started:performance.now(), last:performance.now(), scroll:0,
+  transition:null, routine:null, expression:'focused', expressionUntil:0,
+  demoWords:1240, lastWordAt:performance.now(), accessories:['bowtie'], completed:false,
 };
 const MODE_LABEL = { writing:'Writing', idle:'Idle', walk:'Walking', sit:'Sitting', stand:'Standing' };
-const ACCESSORY_SET = { bowtie:['bowtie'], cap:['bowtie','cap'], scarf:['scarf','glasses'] };
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-function selectMode(next) {
-  if (next === 'sit') next = 'idle';
-  if (next === 'stand') next = 'stand';
-  state.target = next;
-  state.reactionUntil = 0;
-  if ((state.mode === 'writing' || state.mode === 'idle') && (next === 'walk' || next === 'stand')) {
-    state.transition = { direction:'up', index:0, started:performance.now() };
-  } else if ((state.mode === 'walk' || state.mode === 'stand') && (next === 'writing' || next === 'idle')) {
-    state.transition = { direction:'down', index:0, started:performance.now() };
-  } else {
-    state.mode = next;
-    state.transition = null;
+function setPressed(selector, attr, value) {
+  document.querySelectorAll(selector).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === value)));
+}
+function currentTicks() { return Math.min(9, Math.floor((state.demoWords - 1240) / 3)); }
+function writeKey(elapsed) {
+  let t = elapsed % WRITE_CYCLE_MS;
+  for (const key of WRITE) { if (t < key.ms) return key; t -= key.ms; }
+  return WRITE[0];
+}
+function activeExpression(now, fallback) { return now < state.expressionUntil ? state.expression : fallback; }
+function routinePhase(now) {
+  const r = state.routine;
+  if (!r) return null;
+  while (now - r.phaseStarted >= ROUTINE[r.phase].duration) {
+    r.phaseStarted += ROUTINE[r.phase].duration;
+    r.phase++;
+    if (r.phase >= ROUTINE.length) {
+      r.phase = 0; r.round++;
+      if (r.stopAfterReturn) {
+        state.routine = null; state.location = 'desk'; state.mode = 'writing'; state.started = now;
+        ui.routineButton.textContent = 'Run room round trip';
+        ui.routineButton.setAttribute('aria-pressed', 'false');
+        setPressed('[data-mode]', 'mode', 'writing');
+        document.querySelectorAll('[data-mode]').forEach(b => b.disabled = false);
+        return null;
+      }
+    }
   }
+  return ROUTINE[r.phase];
+}
+function startRoutine(now, stopAfterReturn=false, fromStanding=false) {
+  state.mode = 'walk'; state.transition = null; state.location = fromStanding ? 'front' : 'desk'; state.started = now;
+  state.routine = { phase: fromStanding ? 2 : 0, phaseStarted:now, round:0, stopAfterReturn };
+  ui.routineButton.textContent = stopAfterReturn ? 'Finish this round trip' : 'Stop after return';
+  ui.routineButton.setAttribute('aria-pressed', 'true');
+  document.querySelectorAll('[data-mode]').forEach(b => b.disabled = true);
+  state.lastWordAt = now;
+}
+function startTransition(kind, target, now) {
+  state.transition = { kind, target, started:now };
+  state.mode = kind === 'exit' ? 'writing' : 'stand';
+}
+function chooseMode(next) {
+  if (state.routine) return;
+  const now = performance.now();
+  state.expressionUntil = 0;
+  if (next === 'walk') {
+    startRoutine(now, true, state.location === 'front');
+    setPressed('[data-mode]', 'mode', 'walk');
+    return;
+  }
+  if (next === 'stand' && state.location === 'desk') {
+    startTransition('exit', 'stand', now); setPressed('[data-mode]', 'mode', 'stand'); return;
+  }
+  if ((next === 'sit' || next === 'writing' || next === 'idle') && state.location === 'front') {
+    startTransition('enter', next === 'sit' ? 'idle' : next, now);
+    setPressed('[data-mode]', 'mode', next === 'sit' ? 'sit' : next); return;
+  }
+  if (next === 'sit') next = 'idle';
+  state.mode = next; state.location = 'desk'; state.started = now;
   setPressed('[data-mode]', 'mode', next === 'idle' ? 'sit' : next);
 }
-function setPressed(selector, attr, value) {
-  document.querySelectorAll(selector).forEach(button => button.setAttribute('aria-pressed', String(button.dataset[attr] === value)));
-}
-function transitionFrame(now) {
-  const t = state.transition;
-  const sequence = t.direction === 'up' ? [0,1,2,3] : [3,2,1,0];
-  const step = Math.min(3, Math.floor((now - t.started) / 210));
-  const idx = sequence[step];
-  C2.drawWallStrip(c, FA, cc => C2.drawRiseFrame(cc, idx, {
-    face: idx === 0 ? 'down' : (state.face === 'focused' ? 'open' : state.face),
-    accessories: state.accessories,
-  }), { scroll:state.scroll });
-  if (step >= 3) {
-    state.mode = state.target;
-    state.transition = null;
-  }
-}
-function currentTicks() {
-  // Independent manuscript/demo state: this changes on a data timer, not on animation frames.
-  return Math.min(9, Math.floor((state.demoWords - 1240) / 3));
-}
-function drawSeated(now) {
-  const elapsed = now - state.started;
-  const writing = state.mode === 'writing';
-  const reaction = now < state.reactionUntil;
-  let face = reaction ? state.face : (writing ? 'focused' : 'open');
-  let arm = 'rest';
-  let ticks = currentTicks();
-  let breath = 0;
-  if (writing) {
-    const key = writingKeys[Math.floor(elapsed / 190) % writingKeys.length];
-    arm = key.arm;
-    // Idle keyframe rhythm and manuscript progression are intentionally disjoint.
-    if (!reaction) face = key.arm === 'lift' ? 'curious' : 'focused';
-  } else {
-    // Long, quiet breath with two held poses; rare paired blink rather than metronomic bobbing.
-    const cycle = elapsed % 4200;
-    breath = cycle < 450 ? 1 : cycle > 2450 && cycle < 2900 ? 1 : 0;
-    const blink = (cycle > 1850 && cycle < 1990) || (cycle > 3650 && cycle < 3790);
-    if (!reaction && blink) face = 'closed';
-  }
-  if (reaction) arm = 'lift';
-  const accessories = state.accessories;
-  C2.drawDeskScene(c, FA, { face, arm, ticks, accessories, breath });
-}
-function drawStandingOrWalk(now, dt) {
-  if (state.mode === 'walk') {
-    state.scroll = (state.scroll + dt * 0.035) % 26;
-    const phase = Math.floor((now - state.started) / 145) % 4;
-    C2.drawWallStrip(c, FA, cc => C2.drawWalkFrame(cc, phase, {
-      face: state.face === 'focused' ? 'open' : state.face,
-      accessories:state.accessories, displace:false,
-    }), { scroll:state.scroll });
-  } else {
-    C2.drawWallStrip(c, FA, cc => C2.drawStanding(cc, {
-      face:state.face === 'focused' ? 'open' : state.face, accessories:state.accessories,
-    }), { scroll:0 });
-  }
-}
 function updateManuscript(now) {
-  if (state.mode === 'writing' && now - state.lastWordAt >= 2400) {
-    state.demoWords = Math.min(3000, state.demoWords + 3);
-    state.lastWordAt = now;
-    ui.words.textContent = `${state.demoWords.toLocaleString()} / 3,000 words`;
-    const pct = Math.floor(state.demoWords / 30);
-    ui.percent.textContent = `${pct}%`;
-    ui.meter.style.width = `${pct}%`;
-    ui.progress.setAttribute('aria-valuenow', String(pct));
+  const writing = state.mode === 'writing' || (state.routine && ROUTINE[state.routine.phase].name === 'work');
+  if (!writing || state.completed || now - state.lastWordAt < 2400) return;
+  state.demoWords = Math.min(3000, state.demoWords + 3); state.lastWordAt = now;
+  updateProgress();
+  if (state.demoWords === 3000) completeManuscript(now);
+}
+function updateProgress() {
+  const pct = Math.floor(state.demoWords / 30);
+  ui.words.textContent = `${state.demoWords.toLocaleString()} / 3,000 words`;
+  ui.percent.textContent = `${pct}%`; ui.meter.style.width = `${pct}%`;
+  ui.progress.setAttribute('aria-valuenow', String(pct));
+}
+function completeManuscript(now) {
+  state.demoWords = 3000; state.completed = true;
+  state.expression = 'satisfied'; state.expressionUntil = now + 6500;
+  updateProgress();
+}
+function drawDeskWork(now, mode, elapsed) {
+  const writing = mode === 'writing';
+  const key = writing ? writeKey(elapsed) : null;
+  const cycle = elapsed % 6200;
+  const blink = !writing && ((cycle > 2500 && cycle < 2640) || (cycle > 5200 && cycle < 5340));
+  const fallback = writing ? (key.face || (key.arm === 'lift' || key.arm === 'return' ? 'curious' : 'focused')) : (blink ? 'closed' : 'open');
+  const face = activeExpression(now, fallback);
+  const breath = writing ? 0 : (cycle < 420 ? 1 : cycle > 3300 && cycle < 3720 ? 1 : 0);
+  const arm = writing ? key.arm : 'rest';
+  C2.drawDeskScene(c, FA, {
+    face, arm, ticks:currentTicks(), accessories:state.accessories, breath,
+    headDy:writing ? key.headDy : 0,
+    torsoDy:writing ? (key.torsoDy || 0) : 0,
+    torsoDx:writing ? (key.torsoDx || 0) : 0,
+  });
+}
+function drawWorldWalk(actorX, now, fromX, toX, phaseStart) {
+  const cameraX = clamp(actorX - 160, 0, 320);
+  const phase = Math.floor((now - phaseStart) / 145) % 4;
+  C2.drawWorkroomBase(c, FA, { cameraX, ticks:currentTicks() });
+  C2.drawDeskFrontAt(c, FA, cameraX);
+  c.save(); c.translate(-cameraX, 0);
+  C2.drawWalkFrame(c, phase, {
+    face:activeExpression(now, actorX > fromX ? 'curious' : 'open'),
+    accessories:state.accessories, displace:false, ox:actorX - 126,
+  });
+  c.restore();
+  return cameraX;
+}
+function drawDeskTransition(now) {
+  const t = state.transition;
+  const frames = t.kind === 'exit' ? [0,1,2,3,4,5] : [5,4,3,2,1,0];
+  const step = Math.min(frames.length - 1, Math.floor((now - t.started) / 230));
+  C2.drawDeskExitFrame(c, FA, frames[step], { accessories:state.accessories, ticks:currentTicks() });
+  if (step === frames.length - 1) {
+    state.location = t.kind === 'exit' ? 'front' : 'desk';
+    state.mode = t.target; state.started = now; state.transition = null;
   }
+}
+function drawRoutine(now) {
+  const r = state.routine;
+  const p = routinePhase(now);
+  if (!r || !p) { drawDeskWork(now, 'writing', now - state.started); return 'Writing at the desk'; }
+  const t = now - r.phaseStarted;
+  if (p.name === 'work') {
+    state.location = 'desk'; drawDeskWork(now, 'writing', t);
+    return 'Writing at the desk';
+  }
+  if (p.name === 'deskExit') {
+    state.location = 'desk';
+    const frame = Math.min(5, Math.floor(t / 230));
+    C2.drawDeskExitFrame(c, FA, frame, { accessories:state.accessories, ticks:currentTicks() });
+    return 'Shifting weight, standing, and stepping clear of the desk';
+  }
+  if (p.name === 'walkOut' || p.name === 'walkBack') {
+    const outbound = p.name === 'walkOut';
+    const from = outbound ? 148 : NOOK_CENTER, to = outbound ? NOOK_CENTER : 148;
+    const pct = clamp(t / p.duration, 0, 1), actorX = from + (to - from) * pct;
+    drawWorldWalk(actorX, now, from, to, r.phaseStarted);
+    return outbound ? 'Walking from the desk to the reading nook' : 'Returning continuously to the desk';
+  }
+  if (p.name === 'nookSit') {
+    const frame = [3,2,1,0][Math.min(3, Math.floor(t / 240))];
+    C2.drawNookSettleFrame(c, FA, frame, { cameraX:NOOK_CAMERA, centerX:NOOK_CENTER, accessories:state.accessories, face:activeExpression(now,'fatigue') });
+    return 'Settling into the reading chair';
+  }
+  if (p.name === 'rest') {
+    const cameraX = NOOK_CAMERA, breathCycle = t % 5600;
+    const breath = breathCycle < 520 || (breathCycle > 3500 && breathCycle < 4050) ? 1 : 0;
+    const fallback = t < 4500 ? 'fatigue' : t < 9300 ? 'satisfied' : 'open';
+    C2.drawWorkroomBase(c, FA, { cameraX, ticks:currentTicks() }); C2.drawDeskFrontAt(c, FA, cameraX);
+    c.save(); c.translate(-cameraX, 0);
+    C2.drawNookSeat(c, FA, NOOK_CENTER, { face:activeExpression(now, fallback), accessories:state.accessories, breath });
+    c.restore();
+    return 'A long, quiet break — fatigue softens into satisfaction';
+  }
+  if (p.name === 'nookStand') {
+    const frame = [3,2,1,0][Math.min(3, Math.floor(t / 240))];
+    C2.drawNookSettleFrame(c, FA, frame, { cameraX:NOOK_CAMERA, centerX:NOOK_CENTER, accessories:state.accessories, returning:true, face:activeExpression(now,'satisfied') });
+    return 'Rising from the chair and finding a balanced stance';
+  }
+  if (p.name === 'deskEnter') {
+    const frame = [5,4,3,2,1,0][Math.min(5, Math.floor(t / 230))];
+    C2.drawDeskExitFrame(c, FA, frame, { accessories:state.accessories, ticks:currentTicks() });
+    if (t > p.duration - 100) state.location = 'desk';
+    return 'Returning to the desk and settling into the writing posture';
+  }
+  return p.name;
+}
+function drawManual(now, dt) {
+  if (state.transition) { drawDeskTransition(now); return state.transition ? 'Desk transition' : MODE_LABEL[state.mode]; }
+  if (state.mode === 'writing' || state.mode === 'idle') {
+    drawDeskWork(now, state.mode, now - state.started);
+    return state.mode === 'writing' ? 'Writing at the desk' : 'Quiet idle';
+  }
+  if (state.mode === 'stand' && state.location === 'front') {
+    C2.drawWorkroomBase(c, FA, { cameraX:0, ticks:currentTicks() }); C2.drawDeskFrontAt(c, FA);
+    C2.drawStanding(c, { face:activeExpression(now,'open'), accessories:state.accessories, ox:22 });
+    return 'Standing beside the desk';
+  }
+  return 'Ready';
 }
 function paint(now) {
-  const dt = Math.min(48, now - state.last);
-  state.last = now;
-  updateManuscript(now);
-  c.clearRect(0,0,320,180);
-  if (state.transition) transitionFrame(now);
-  else if (state.mode === 'writing' || state.mode === 'idle') drawSeated(now);
-  else drawStandingOrWalk(now,dt);
-  const reaction = now < state.reactionUntil;
-  const label = reaction ? `${state.face[0].toUpperCase()+state.face.slice(1)} reaction` : MODE_LABEL[state.mode];
-  ui.caption.textContent = reaction ? 'A small thought, then back to the page.' : (state.mode === 'walk' ? 'A short walk around the room.' : state.mode === 'stand' ? 'A moment to stretch.' : state.mode === 'idle' ? 'Taking a quiet pause.' : 'One line at a time.');
-  ui.status.textContent = `${label} · 320 × 180 native pixels · progress independent of animation`;
+  const dt = Math.min(48, now - state.last); state.last = now;
+  updateManuscript(now); c.clearRect(0,0,320,180);
+  let label;
+  if (state.routine) {
+    label = drawRoutine(now);
+    if (!state.routine) label = 'Writing at the desk';
+  } else label = drawManual(now,dt);
+  const elapsedMinutes = ((now - state.started) / 60000).toFixed(1);
+  const round = state.routine ? ` · route ${state.routine.round + 1}` : '';
+  ui.caption.textContent = state.completed ? 'Manuscript complete. A quiet, pleased pause.' : label;
+  ui.status.textContent = `${label}${round} · 320 × 180 native · progress independent of animation · ${elapsedMinutes} min`;
   requestAnimationFrame(paint);
 }
 requestAnimationFrame(paint);
 
 for (const button of document.querySelectorAll('[data-mode]')) {
-  button.addEventListener('click', () => selectMode(button.dataset.mode));
+  button.addEventListener('click', () => chooseMode(button.dataset.mode));
 }
 for (const button of document.querySelectorAll('[data-face]')) {
   button.addEventListener('click', () => {
-    state.face = button.dataset.face;
-    state.reactionUntil = performance.now() + 6000;
-    // Native-size expression check: switch to a seated context so expression remains the focus.
-    if (state.mode === 'walk' || state.mode === 'stand') {
-      state.target = 'idle'; state.mode = 'idle'; state.transition = null;
-    }
-    setPressed('[data-face]', 'face', state.face);
+    const now = performance.now(); state.expression = button.dataset.face; state.expressionUntil = now + 9000;
+    setPressed('[data-face]', 'face', state.expression);
   });
 }
 for (const button of document.querySelectorAll('[data-outfit]')) {
@@ -211,6 +330,13 @@ for (const button of document.querySelectorAll('[data-outfit]')) {
     setPressed('[data-outfit]', 'outfit', button.dataset.outfit);
   });
 }
+ui.routineButton.addEventListener('click', () => {
+  if (state.routine) {
+    state.routine.stopAfterReturn = true;
+    ui.routineButton.textContent = 'Finishing this round trip…';
+  } else startRoutine(performance.now(), false, state.location === 'front');
+});
+document.querySelector('[data-complete]').addEventListener('click', () => completeManuscript(performance.now()));
 </script>
 </body>
 </html>

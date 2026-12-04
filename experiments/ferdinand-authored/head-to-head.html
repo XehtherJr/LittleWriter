@@ -107,9 +107,10 @@ const AUTHORED = [
   { tip: { x: 140, y: 130 }, paw: { x: 133, y: 124 }, headDy: 0, penDown: true },
 ];
 const WRITING_B = [
-  { arm: 'strokeL', ticks: 0 }, { arm: 'strokeR', ticks: 1 }, { arm: 'strokeL', ticks: 2 },
-  { arm: 'strokeR', ticks: 3 }, { arm: 'lift', ticks: 4 }, { arm: 'strokeL', ticks: 5 },
-  { arm: 'strokeR', ticks: 6 }, { arm: 'lift', ticks: 7 },
+  { arm: 'writeA', ticks: 0, headDy: 1 }, { arm: 'writeB', ticks: 0, headDy: 1 },
+  { arm: 'writeC', ticks: 1, headDy: 1 }, { arm: 'writeD', ticks: 2, headDy: 1 },
+  { arm: 'lift', ticks: 2 }, { arm: 'return', ticks: 2 },
+  { arm: 'writeA2', ticks: 3, headDy: 1 }, { arm: 'writeB2', ticks: 3, headDy: 1 },
 ];
 
 const state = { a: 'writing', b: 'writing' };

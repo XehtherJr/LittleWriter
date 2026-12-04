@@ -23,9 +23,10 @@ function shoot(name, width, height, painter, z = zoom) {
 shoot('scene-idle', 320, 180, c => C2.drawDeskScene(c, F, { face: 'open', arm: 'rest', ticks: 0 }));
 shoot('scene-rest', 320, 180, c => C2.drawDeskScene(c, F, { face: 'closed', arm: 'rest', ticks: 9 }));
 const WRITING = [
-  { arm: 'strokeL', ticks: 0 }, { arm: 'strokeR', ticks: 1 }, { arm: 'strokeL', ticks: 2 },
-  { arm: 'strokeR', ticks: 3 }, { arm: 'lift', ticks: 4 }, { arm: 'strokeL', ticks: 5 },
-  { arm: 'strokeR', ticks: 6 }, { arm: 'lift', ticks: 7 },
+  { arm: 'writeA', ticks: 0, headDy: 1 }, { arm: 'writeB', ticks: 0, headDy: 1 },
+  { arm: 'writeC', ticks: 1, headDy: 1 }, { arm: 'writeD', ticks: 2, headDy: 1 },
+  { arm: 'lift', ticks: 2, headDy: 0 }, { arm: 'return', ticks: 2, headDy: 0 },
+  { arm: 'writeA2', ticks: 3, headDy: 1 }, { arm: 'writeB2', ticks: 3, headDy: 1 },
 ];
 for (let i = 0; i < WRITING.length; i++) {
   shoot(`write-${i}`, 320, 180, c => C2.drawDeskScene(c, F, { face: 'focused', ...WRITING[i] }));
@@ -37,12 +38,28 @@ for (let i = 0; i < 4; i++) {
 }
 shoot('stand', 320, 180, c => C2.drawWallStrip(c, F, cc => C2.drawStanding(cc, { face: 'open' })));
 // --- Accessories persist on the writing scene
-shoot('scene-bowtie', 320, 180, c => C2.drawDeskScene(c, F, { face: 'focused', arm: 'strokeR', ticks: 5, accessories: ['bowtie'] }));
-shoot('scene-scarf', 320, 180, c => C2.drawDeskScene(c, F, { face: 'focused', arm: 'strokeR', ticks: 5, accessories: ['scarf'] }));
-shoot('scene-cap', 320, 180, c => C2.drawDeskScene(c, F, { face: 'focused', arm: 'strokeR', ticks: 5, accessories: ['bowtie', 'cap'] }));
-shoot('scene-glasses', 320, 180, c => C2.drawDeskScene(c, F, { face: 'focused', arm: 'strokeR', ticks: 5, accessories: ['bowtie', 'glasses'] }));
+shoot('scene-bowtie', 320, 180, c => C2.drawDeskScene(c, F, { face: 'focused', arm: 'writeC', ticks: 5, accessories: ['bowtie'] }));
+shoot('scene-scarf', 320, 180, c => C2.drawDeskScene(c, F, { face: 'focused', arm: 'writeC', ticks: 5, accessories: ['scarf'] }));
+shoot('scene-cap', 320, 180, c => C2.drawDeskScene(c, F, { face: 'focused', arm: 'writeC', ticks: 5, accessories: ['bowtie', 'cap'] }));
+shoot('scene-glasses', 320, 180, c => C2.drawDeskScene(c, F, { face: 'focused', arm: 'writeC', ticks: 5, accessories: ['bowtie', 'glasses'] }));
 // --- Native-size expression checks in the real 320×180 desk scene
-for (const face of ['focused', 'happy', 'curious', 'fatigue', 'surprise']) {
+for (const face of ['focused', 'happy', 'satisfied', 'curious', 'fatigue', 'surprise']) {
   shoot(`refine-face-${face}`, 320, 180, c => C2.drawDeskScene(c, F, { face, arm: 'rest', ticks: 4, accessories: ['bowtie'] }));
+}
+for (let i = 0; i < 6; i++) {
+  shoot(`exit-${i}`, 320, 180, c => C2.drawDeskExitFrame(c, F, i, { accessories: ['bowtie'], ticks: 4 }));
+}
+shoot('nook-seat', 320, 180, c => {
+  C2.drawWorkroomBase(c, F, { cameraX: 302 }); C2.drawDeskFrontAt(c, F, 302);
+  c.save(); c.translate(-302, 0); C2.drawNookSeat(c, F, 462, { face: 'fatigue', accessories: ['scarf', 'glasses'] }); c.restore();
+});
+for (const [i, actor] of [210, 330, 462].entries()) {
+  const cameraX = Math.max(0, actor - 160);
+  shoot(`journey-${i}`, 320, 180, c => {
+    C2.drawWorkroomBase(c, F, { cameraX }); C2.drawDeskFrontAt(c, F, cameraX);
+    c.save(); c.translate(-cameraX, 0);
+    C2.drawWalkFrame(c, i % 4, { face: 'open', accessories: ['bowtie', 'cap'], displace:false, ox:actor - 126 });
+    c.restore();
+  });
 }
 // --- Face sheet (head only, native size ×8 for inspection) handled by preview.mjs

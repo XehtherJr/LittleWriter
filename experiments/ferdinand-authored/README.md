@@ -2,9 +2,10 @@
 
 These files are isolated, reversible experiments. The authored-pixel direction
 is provisionally accepted; this character is **not** approved for production.
-`src/`, gameplay, economy, and the production renderer remain untouched.
+`src/`, gameplay, economy, manuscript systems, and the production renderer
+remain untouched.
 
-## Current preview
+## Current native-size preview
 
 Serve the repository root and open:
 
@@ -12,27 +13,34 @@ Serve the repository root and open:
 /experiments/ferdinand-authored/refinement-preview.html
 ```
 
-At 100% browser zoom the compact-interface canvas is 320×180 logical pixels.
-Controls cover Writing, Idle, Walk, Sit, Stand; five expressions; and three
-accessory combinations. It demonstrates local-space writing-arm poses,
-independent manuscript-demo state, a subtle idle rhythm, continuous camera-
-follow walking, and authored sit/stand transition drawings. The preview remains
-experimental and needs native Windows / fractional-scale / high-DPI validation.
+The 320×180 canvas is held at 320 CSS pixels at desktop browser zoom 100%.
+Controls compare concentration, happiness, satisfaction, curiosity, fatigue,
+and surprise; choose outfits; hold Idle; trigger the simulated completion
+reaction; or run the repeating **room round trip**. That ~36-second sequence
+writes, rises from the chair, walks continuously to the reading nook, rests for
+12 seconds, stands, returns to the desk, and sits to write again. Choose “Stop
+after return” to finish at the desk. Leave the route active for multi-minute
+repetition review.
+
+The motion remains experimental; the preview is not an implementation in the
+app. Native Windows, fractional-scale, and high-DPI validation remain open.
 
 ## Files
 
 - `sprites.mjs` — authored pixel assets: head, expression overlays, torso,
   legs, chair, accessories, shadows.
-- `scene.mjs` — independent desk/environment pieces and character-local arm
-  pixel keyframes (stroke, lift, rest, hang).
-- `compose.mjs` — independent layer composition for desk, standing, transition,
-  and walk poses; integer offsets; no general-purpose animation engine.
-- `refinement-preview.html` — current compact-interface milestone preview.
-- `head-to-head.html` — earlier authored-vs-procedural construction comparison.
-- `render2.mjs` — native PNG evidence; `render-motion-evidence.mjs` — motion GIFs
-  including the no-teleport camera-follow walk loop.
-- `docs/art-direction/ferdinand-refinement.md` — current work, evidence,
-  limitations, validation boundaries, and approval gate.
+- `scene.mjs` — independent scene furniture and torso-local arm sprites/poses,
+  including four across-page writing keys, contact/lift/return, and hang/rest.
+- `compose.mjs` — desk and shared continuous room composition; chair-to-stand,
+  nook settle, walking, and seat return use authored poses and stationary
+  independent furniture. No general-purpose animation engine.
+- `refinement-preview.html` — current compact-interface review surface.
+- `render2.mjs` — 320×180 native stills for writing, expressions, transition,
+  and route checkpoints.
+- `render-motion-evidence.mjs` — writing, rise, displacement, and complete
+  round-trip motion GIFs.
+- `docs/art-direction/ferdinand-refinement.md` — current assessment, evidence,
+  unresolved issues, and production approval gate.
 
 ## Reproduce
 
