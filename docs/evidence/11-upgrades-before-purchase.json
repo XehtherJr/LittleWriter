@@ -1,0 +1,43 @@
+{
+  "step": 11,
+  "slug": "upgrades-before-purchase",
+  "capturedAt": "2026-12-03T02:48:19.110Z",
+  "appCommit": "branch tip of arena/b715ea86-littlewriter (see git log)",
+  "mode": "expanded",
+  "pose": "idle",
+  "note": "Abilities shop: Typing Speed ladder (L1→L2 costs $100). Level prices double per level.",
+  "playerSees": {
+    "buddy-line": "“The Small Hours” is in print. We earned $180.",
+    "compact-line": "“The Small Hours” is in print. We earned $180.",
+    "word-count": "1,500",
+    "project-label": "No project needed. If you want one, pick a goal.",
+    "project-meter": "0",
+    "compact-meter": "0",
+    "compact-project-words": "≈ 1,500 words today",
+    "compact-project-pct": "",
+    "balance-pill": "$180",
+    "sheet-title": "Abilities",
+    "sheet-text": "Abilities×$180 · Little improvements for the long haul.Typing Speed · 1Fewer keystrokes per word. Buddy types faster.$100Writing Quality · 1Better writing leads to higher sales.$90Scope Handling · 1Unlocks bigger, more ambitious projects.$250",
+    "publish-bar-hidden": true
+  },
+  "save": {
+    "coins": 180,
+    "room": "nook",
+    "outfit": "pajamas",
+    "ownedOutfits": [
+      "hoodie",
+      "pajamas"
+    ],
+    "placedDecorations": [],
+    "roomUpgrades": {
+      "typingSpeed": 1,
+      "writingQuality": 1,
+      "scopeHandling": 1
+    },
+    "activeProject": null,
+    "projectsPublished": 1,
+    "totalEarned": 180,
+    "dailyWords": 1500,
+    "totalEstimatedWords": 1500
+  }
+}

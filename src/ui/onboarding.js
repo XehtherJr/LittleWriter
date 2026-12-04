@@ -2,25 +2,23 @@
  * consent. This is a conversation with a companion, not an admin form.
  */
 
-import { OUTFITS, LOCATIONS, getPreset } from '../core/economy.js';
+import { OUTFITS, LOCATIONS } from '../core/economy.js';
 import { PROJECT_TEMPLATES, createProject } from '../core/projects.js';
-import { drawScene, onAssetsChanged } from './scene.js';
+import { drawScene } from './scene.js';
 
 const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STARTER_OUTFITS = ['hoodie', 'pajamas', 'scarf'];
-const STARTER_ROOMS = ['nook', 'cafe'];
+const STARTER_ROOMS = ['nook'];
 const PROJECT_CHOICES = ['journal', 'story', 'report', 'short-story', 'custom'];
 
 export function initialDraft(save, mode = 'first') {
-  // Returning users keep the exact name they chose, including "Buddy".
-  // Only first-run setup replaces the neutral placeholder with the
-  // selected character's own name.
+  // Returning users keep the exact name they chose. Only first-run setup
+  // replaces the neutral placeholder with Bram's name.
   const savedName = save.settings.buddyName;
   const name = savedName && (mode !== 'first' || savedName !== 'Buddy')
     ? savedName
-    : getPreset(save.settings.buddyPreset).defaultName;
+    : 'Bram';
   return {
-    preset: save.settings.buddyPreset || 'writer',
     name,
     // A returning user's explicitly stored name is never replaced merely by
     // walking past the character step. First-run naming can still follow the
@@ -72,20 +70,21 @@ export function startOnboarding({
   const room = () => LOCATIONS.find(item => item.id === draft.room) || LOCATIONS[0];
   const drawPreview = () => {
     if (disposed) return;
-    const ctx = preview.getContext('2d');
-    drawScene(ctx, {
-      room: draft.room,
-      furniture: room().furniture,
-      decorations: save.placedDecorations,
-      totalKeystrokes: save.stats.totalKeystrokes,
-      outfit: draft.outfit,
-      preset: draft.preset,
-      restTimer: { phase: 'idle' },
-      session: null,
-    }, performance.now());
-    caption.textContent = `${draft.name || getPreset(draft.preset).defaultName} · ${room().name}`;
+    try {
+      const ctx = preview.getContext('2d');
+      drawScene(ctx, {
+        room: draft.room,
+        furniture: room().furniture,
+        decorations: save.placedDecorations,
+        totalKeystrokes: save.stats.totalKeystrokes,
+        outfit: draft.outfit,
+        projects: save.projects,
+        restTimer: { phase: 'idle' },
+        session: null,
+      }, performance.now());
+    } catch { /* preview stays blank rather than blocking setup */ }
+    caption.textContent = `${draft.name || 'Bram'} · ${room().name}`;
   };
-  const unsubscribe = onAssetsChanged(drawPreview);
 
   function choice(id, label, detail, selected, extra = '') {
     return `<button class="choice onboarding-choice" data-choice="${safe(id)}" aria-pressed="${selected}">
@@ -106,19 +105,11 @@ export function startOnboarding({
         <p class="muted">First, let’s meet your companion.</p>`;
       next.textContent = 'Meet your companion →';
     } else if (step === 'companion') {
-      title.textContent = 'Who will write with you?';
-      const illustrated = ['writer', 'juniper', 'frog'];
-      const classic = ['cat', 'robot', 'ghost'];
-      body.innerHTML = `<p>Choose a companion. You can change this later in Buddy’s Room.</p>
-        <div class="onboarding-choices">${illustrated.map(id => {
-          const preset = getPreset(id);
-          return choice(id, preset.name, preset.blurb, draft.preset === id);
-        }).join('')}</div>
-        <details class="classic-companions"><summary>Classic pixel companions</summary><div class="onboarding-choices">${classic.map(id => {
-          const preset = getPreset(id);
-          return choice(id, preset.name, `${preset.blurb} (classic procedural pixels)`, draft.preset === id);
-        }).join('')}</div></details>`;
-      next.textContent = 'Choose a name →';
+      title.textContent = 'This is Bram.';
+      body.innerHTML = `<p>A hedgehog with ink under his quills and a manuscript he would very much like to finish. He writes at his own little desk whenever you write — at yours.</p>
+        <p>He is a patient sort: he will wait out your busy weeks, celebrate your finished pages, and never once ask you to hurry.</p>
+        <p class="muted">Everything you do together is local to this computer.</p>`;
+      next.textContent = 'Give him a name →';
     } else if (step === 'style') {
       title.textContent = 'Make them yours.';
       body.innerHTML = `<label for="onboarding-name">Companion’s name</label>
@@ -131,7 +122,7 @@ export function startOnboarding({
     } else if (step === 'room') {
       title.textContent = 'A place to begin.';
       const rooms = mode === 'first' ? STARTER_ROOMS : [...new Set([...STARTER_ROOMS, ...save.ownedRooms])];
-      body.innerHTML = `<p>Every room is a real place with room to write and rest. More can be earned later.</p>
+      body.innerHTML = `<p>A small room, a good lamp, and a chair with opinions. More rooms can be earned as your shelf fills.</p>
         <div class="onboarding-choices">${rooms.map(id => {
           const place = LOCATIONS.find(item => item.id === id);
           return place ? choice(id, place.name, place.blurb, draft.room === id) : '';
@@ -176,8 +167,7 @@ export function startOnboarding({
   }
 
   function commit() {
-    save.settings.buddyPreset = draft.preset;
-    save.settings.buddyName = (draft.name.trim() || getPreset(draft.preset).defaultName).slice(0, 20);
+    save.settings.buddyName = (draft.name.trim() || 'Bram').slice(0, 20);
     save.outfit = draft.outfit;
     if (!save.ownedOutfits.includes(draft.outfit)) save.ownedOutfits.push(draft.outfit);
     save.room = draft.room;
@@ -198,13 +188,7 @@ export function startOnboarding({
 
   function readStep() {
     const step = steps[index];
-    if (step === 'companion') {
-      const selected = body.querySelector('[data-choice][aria-pressed="true"]');
-      if (selected) {
-        draft.preset = selected.dataset.choice;
-        if (!draft.nameTouched) draft.name = getPreset(draft.preset).defaultName;
-      }
-    } else if (step === 'style') {
+    if (step === 'style') {
       const input = document.getElementById('onboarding-name');
       // The input handler records a genuine edit. Merely visiting this step
       // must not freeze the character's default name.
@@ -235,10 +219,7 @@ export function startOnboarding({
     if (!button) return;
     body.querySelectorAll('[data-choice]').forEach(node => node.setAttribute('aria-pressed', 'false'));
     button.setAttribute('aria-pressed', 'true');
-    if (steps[index] === 'companion') {
-      draft.preset = button.dataset.choice;
-      if (!draft.nameTouched) draft.name = getPreset(draft.preset).defaultName;
-    } else if (steps[index] === 'style') draft.outfit = button.dataset.choice;
+    if (steps[index] === 'style') draft.outfit = button.dataset.choice;
     else if (steps[index] === 'room') draft.room = button.dataset.choice;
     drawPreview();
   }, listen);
@@ -286,7 +267,6 @@ export function startOnboarding({
     destroy() {
       disposed = true;
       listenerScope.abort();
-      unsubscribe();
       back.onclick = null;
       next.onclick = null;
     },

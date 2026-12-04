@@ -1,0 +1,45 @@
+{
+  "step": 16,
+  "slug": "project-selection",
+  "capturedAt": "2026-12-03T02:48:19.593Z",
+  "appCommit": "branch tip of arena/b715ea86-littlewriter (see git log)",
+  "mode": "expanded",
+  "pose": "idle",
+  "note": "Writing goal list: journal/story/report/short story available; novella/novel/duology/trilogy/series shown with scope requirements where relevant.",
+  "playerSees": {
+    "buddy-line": "“The Small Hours” is in print. We earned $180.",
+    "compact-line": "“The Small Hours” is in print. We earned $180.",
+    "word-count": "1,500",
+    "project-label": "No project needed. If you want one, pick a goal.",
+    "project-meter": "0",
+    "compact-meter": "0",
+    "compact-project-words": "≈ 1,500 words today",
+    "compact-project-pct": "",
+    "balance-pill": "$20",
+    "sheet-title": "Writing goal",
+    "sheet-text": "Writing goal×Pick something to work toward—or leave it open and just keep each other company. Daily Journal150 words→Story Snippet300 words→Work Report400 words→Custom Project250 words→Short Story3,000 words→NovellaUnlock with Scope Handling→NovelUnlock with Scope Handling→ A name for this oneWord goalBegin →",
+    "publish-bar-hidden": true
+  },
+  "save": {
+    "coins": 20,
+    "room": "nook",
+    "outfit": "pajamas",
+    "ownedOutfits": [
+      "hoodie",
+      "pajamas"
+    ],
+    "placedDecorations": [
+      "mug"
+    ],
+    "roomUpgrades": {
+      "typingSpeed": 2,
+      "writingQuality": 1,
+      "scopeHandling": 1
+    },
+    "activeProject": null,
+    "projectsPublished": 1,
+    "totalEarned": 180,
+    "dailyWords": 1500,
+    "totalEstimatedWords": 1500
+  }
+}

@@ -54,7 +54,7 @@ export function defaultSave() {
     restTimer: { phase: 'idle', workMinutes: 25, restMinutes: 5, phaseStartedAt: null, phaseEndsAt: null, restsTaken: 0, overdueSince: null },
     music: { track: 'coffee-shop', volume: 0.5, muted: false },
     writingMonth: { enabled: false, monthlyGoal: 50000, monthKey: null },
-    settings: { buddyName: 'Buddy', buddyPreset: 'writer', netWordCount: true, languageToolEnabled: false, datamuseEnabled: true, showCompanion: true, alwaysOnTop: true, highContrast: false, globalCounting: false },
+    settings: { buddyName: 'Bram', netWordCount: true, languageToolEnabled: false, datamuseEnabled: true, showCompanion: true, alwaysOnTop: true, highContrast: false, globalCounting: false },
     freeDraft: '', // out-of-story draft
     drafts: {}, // projectId -> text
     updatedAt: new Date().toISOString(),
@@ -200,7 +200,7 @@ export function migrateWithReport(input) {
   if (typeof merged.outOfStory !== 'boolean') { merged.outOfStory = defaults.outOfStory; repairs.push('outOfStory'); }
   if (typeof merged.settings.buddyName !== 'string' || !merged.settings.buddyName.trim()) { merged.settings.buddyName = defaults.settings.buddyName; repairs.push('settings.buddyName'); }
   else if (merged.settings.buddyName.length > 20) { merged.settings.buddyName = merged.settings.buddyName.slice(0, 20); repairs.push('settings.buddyName'); }
-  if (!['writer', 'juniper', 'cat', 'robot', 'ghost', 'frog'].includes(merged.settings.buddyPreset)) { merged.settings.buddyPreset = defaults.settings.buddyPreset; repairs.push('settings.buddyPreset'); }
+  if ('buddyPreset' in merged.settings) { delete merged.settings.buddyPreset; repairs.push('settings.buddyPreset'); }
   if (typeof merged.settings.globalCounting !== 'boolean') { merged.settings.globalCounting = defaults.settings.globalCounting; repairs.push('settings.globalCounting'); }
   if (!Number.isFinite(merged.music.volume) || merged.music.volume < 0 || merged.music.volume > 1) { merged.music.volume = defaults.music.volume; repairs.push('music.volume'); }
   if (!['idle', 'working', 'resting', 'overdue'].includes(merged.restTimer.phase)) { merged.restTimer.phase = defaults.restTimer.phase; repairs.push('restTimer.phase'); }

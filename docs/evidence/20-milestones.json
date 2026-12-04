@@ -1,0 +1,50 @@
+{
+  "step": 20,
+  "slug": "milestones",
+  "capturedAt": "2026-12-03T02:48:20.659Z",
+  "appCommit": "branch tip of arena/b715ea86-littlewriter (see git log)",
+  "mode": "expanded",
+  "pose": "idle",
+  "note": "Milestones: long-term goals grouped by category; completed ones are ticked.",
+  "playerSees": {
+    "buddy-line": "All right. Daily Journal. Let’s see where it goes.",
+    "compact-line": "All right. Daily Journal. Let’s see where it goes.",
+    "word-count": "1,520",
+    "project-label": "25 / 150 estimated words · 17%",
+    "project-meter": "17",
+    "compact-meter": "17",
+    "compact-project-words": "25 / 150 words",
+    "compact-project-pct": "17%",
+    "balance-pill": "$20",
+    "sheet-title": "Milestones",
+    "sheet-text": "Milestones×Completed goals: 2 / 33Career1 / 7Finish your first project✓Finish 5 projectsFinish 10 projectsComplete my first short storyComplete my first novelPublish 3 projectsBecome a prolific genre authorFinancial0 / 5Earn $500 totalEarn $5,000 totalEarn $50,000 totalReach Writing Quality 3Reach Writing Quality 5Interpersonal0 / 3Receive your first letterReceive 5 lettersReceive 10 lettersLifestyle1 / 10Estimate 1,000 words of writing effort✓Estimate 5,000 words of writing effortEstimate 10,000 words of writing effortEstimate 50,000 words of writing effortPublish 1,000 manuscript wordsPublis",
+    "publish-bar-hidden": true
+  },
+  "save": {
+    "coins": 20,
+    "room": "nook",
+    "outfit": "pajamas",
+    "ownedOutfits": [
+      "hoodie",
+      "pajamas"
+    ],
+    "placedDecorations": [
+      "mug"
+    ],
+    "roomUpgrades": {
+      "typingSpeed": 2,
+      "writingQuality": 1,
+      "scopeHandling": 1
+    },
+    "activeProject": {
+      "name": "Daily Journal",
+      "goalWords": 150,
+      "status": "active",
+      "keystrokes": 100
+    },
+    "projectsPublished": 1,
+    "totalEarned": 180,
+    "dailyWords": 1520,
+    "totalEstimatedWords": 1520
+  }
+}

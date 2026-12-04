@@ -1,37 +1,30 @@
 {
-  "generatedAt": "2026-12-03T00:20:41.558Z",
-  "runtime": "Node v22.22.3 headless Canvas harness (not native Windows)",
-  "note": "Production drawScene calls with loaded assets. Use for relative regressions, not a promise of Windows FPS.",
+  "note": "Production drawScene calls in the headless rasterizer (Node). Use for relative regressions, not a promise of Windows FPS.",
+  "date": "2026-12-03T02:44:57.690Z",
   "results": [
     {
-      "scene": "illustrated idle",
-      "frames": 120,
-      "totalMs": 1973.39,
-      "averageMs": 16.445
+      "scene": "nook idle",
+      "frames": 240,
+      "totalMs": 664.4,
+      "frameMs": 2.768
     },
     {
-      "scene": "illustrated writing",
-      "frames": 120,
-      "totalMs": 2005.7,
-      "averageMs": 16.714
+      "scene": "nook writing",
+      "frames": 240,
+      "totalMs": 741.75,
+      "frameMs": 3.091
     },
     {
-      "scene": "illustrated rest",
-      "frames": 120,
-      "totalMs": 2052.77,
-      "averageMs": 17.106
+      "scene": "nook rest",
+      "frames": 240,
+      "totalMs": 598.2,
+      "frameMs": 2.492
     },
     {
-      "scene": "illustrated walking",
-      "frames": 120,
-      "totalMs": 2051.74,
-      "averageMs": 17.098
-    },
-    {
-      "scene": "classic companion in illustrated room",
-      "frames": 120,
-      "totalMs": 1919.03,
-      "averageMs": 15.992
+      "scene": "cabin writing (darkest palette)",
+      "frames": 240,
+      "totalMs": 599.71,
+      "frameMs": 2.499
     }
   ]
 }

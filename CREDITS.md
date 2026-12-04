@@ -7,9 +7,9 @@ The built-in soundscapes are procedural Web Audio, composed in code. No recordin
 
 ## Bundled artwork
 
-The illustrated room backgrounds, Writer/Storyteller/Frog sprites, pose frames, and clothing masks under `assets/` are original LittleWriter project artwork, created for this overhaul and distributed with the project under Apache-2.0. They are not extracted from, traced over, or copied from Little Writer Desktop Companion. The classic Cat, Robot, and Ghost companions are drawn procedurally in code and have no external image source. No third-party sprite packs, fonts, icon sets, or stock images are bundled.
+All character and room artwork in this build is drawn procedurally in code — there are no bundled image assets. Bram the hedgehog, the Lamplit Nook, the five other locations, every outfit, and all animated frames are authored pixel-by-pixel in `src/ui/scene/bram.js` and `src/ui/scene/nook.js` and rendered at runtime with Canvas `fillRect`. They are original LittleWriter project artwork, created for this redesign and distributed under Apache-2.0; they are not extracted from, traced over, or copied from Little Writer Desktop Companion or from any third-party sprite pack. No third-party sprite packs, fonts, icon sets, or stock images are bundled.
 
-The six room backgrounds are the immutable base scenes. Decorations, milestone books, cups, plants, and similar progress props are drawn separately in `src/ui/scene/props.js`; outfits are applied through the explicit per-pose masks under `assets/masks/`. If future artwork is added, its author, source, license, and any required attribution must be recorded here before it ships.
+If future artwork is added, its author, source, license, and any required attribution must be recorded here before it ships.
 
 The optional rule-based grammar/style modules in `src/core/` are retained, but the current corner-buddy interface does not send your writing to any grammar service or read document content. The Windows background counter receives only key-press counts and can be paused.
 

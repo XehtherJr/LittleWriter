@@ -4,23 +4,34 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LittleWriter</title><link rel="stylesheet" href="src/ui/styles.css">
 </head>
-<body>
+<body data-mode="expanded">
 <div id="app">
-  <header class="mast"><span class="brand">LITTLE<span>WRITER</span><small> · a little company for your words</small></span><button id="menu-toggle" aria-expanded="false" aria-controls="menu">MENU <span aria-hidden="true">≡</span></button></header>
+  <header class="mast drag-strip"><span class="brand">LITTLE<span>WRITER</span><small> · a little company for your words</small></span>
+    <span class="mast-actions">
+      <span id="balance-pill" class="balance-pill" title="Royalties from published manuscripts">$0</span>
+      <button id="compact-toggle" class="text-button no-drag" aria-label="Switch to the compact companion card">Compact ⤢</button>
+      <button id="hide-window" class="icon-button no-drag" title="Hide LittleWriter to the tray" aria-label="Hide LittleWriter to the tray">−</button>
+      <button id="menu-toggle" class="no-drag" aria-expanded="false" aria-controls="menu">MENU <span aria-hidden="true">≡</span></button>
+    </span></header>
+
   <main class="home">
-    <section class="stage" aria-label="Buddy's room">
-      <div class="stage-heading"><span id="room-title">Your companion’s room</span><span id="status-lamp" title="Background counting status">○ paused</span></div>
-      <canvas id="scene" width="320" height="180" role="img" aria-label="Animated companion writing in a room; activity described below"></canvas>
+    <section class="stage" aria-label="Bram's room">
+      <div class="stage-heading"><span id="room-title">Bram’s room</span><span id="status-lamp" title="Background counting status">○ paused</span></div>
+      <canvas id="scene" width="320" height="180" role="img" aria-label="Animated companion writing in a lamplit room; activity described below"></canvas>
       <div id="buddy-line" class="dialogue" aria-live="off">The desk is yours. I’ll be right here.</div>
       <div id="asset-notice" class="asset-notice hidden" role="status"></div>
-      <nav class="room-nav" aria-label="Buddy’s Room"><span aria-current="page">Room</span><button data-view="goals">Goals</button><button data-view="decor">Collection</button><button data-view="locations">Locations</button></nav>
+      <nav class="room-nav" aria-label="Room navigation"><span aria-current="page">Room</span><button data-view="goals">Goals</button><button data-view="decor">Collection</button><button data-view="locations">Locations</button></nav>
     </section>
     <section class="sidebar" aria-label="Writing session">
-      <div class="eyebrow">YOUR WRITING SESSION</div>
+      <div class="eyebrow">YOUR MANUSCRIPT</div>
       <h1 id="session-title">Just write.</h1>
       <p id="session-subtitle">Your companion will keep you company in the corner while you write anywhere on your computer.</p>
+      <div id="publish-bar" class="publish-bar hidden" role="status">
+        <div class="publish-copy"><b>“<span id="publish-title"></span>” is ready.</b><small><span id="publish-words"></span> words. Shall we make it public?</small></div>
+        <button id="publish-button" class="action">Publish →</button>
+      </div>
       <div class="counter"><span id="word-count">0</span><small>estimated words today</small></div>
-      <div class="meter" role="progressbar" id="project-meter" aria-label="Project progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="meter-fill"></div></div>
+      <div class="meter" role="progressbar" id="project-meter" aria-label="Manuscript progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="meter-fill"></div></div>
       <p id="project-label" class="muted">No project needed. If you want one, pick a goal.</p>
       <button class="action" id="choose-project">Set a writing goal <span aria-hidden="true">→</span></button>
       <div class="rule"></div>
@@ -29,15 +40,39 @@
       <p class="privacy"><span id="count-status">Counting is paused until you choose to begin.</span> <button class="text-button" id="count-toggle">Resume</button></p>
     </section>
   </main>
-  <footer>Every page starts somewhere. <span id="version"></span><span id="update-note"></span></footer>
+  <footer>Every page starts somewhere. <span id="version"></span><span id="update-note"></span> <button id="quit-app" class="text-button" style="margin-left:15px">Quit LittleWriter</button></footer>
 </div>
+
+<div id="compact" class="compact-shell" aria-label="LittleWriter companion card">
+  <header class="compact-head drag-strip">
+    <span class="compact-identity"><b id="compact-name">Bram</b><span id="compact-balance" class="balance-pill" title="Royalties from published manuscripts">$0</span></span>
+    <span class="compact-actions no-drag">
+      <button id="compact-hide" class="icon-button" title="Hide LittleWriter to the tray" aria-label="Hide LittleWriter to the tray">−</button>
+      <button id="compact-quit" class="icon-button" title="Quit LittleWriter" aria-label="Quit LittleWriter">×</button>
+      <button id="compact-expand" class="icon-button" title="Open the full room" aria-label="Open the full room">⤢</button>
+    </span>
+  </header>
+  <canvas id="compact-scene" width="320" height="180" role="img" aria-label="Animated companion writing in a lamplit room; activity described in the line below"></canvas>
+  <p id="compact-line" class="compact-line" aria-live="off">The desk is yours. I’ll be right here.</p>
+  <div class="compact-project">
+    <div class="compact-project-top"><span id="compact-project-name">Just write.</span><span id="compact-project-pct" class="compact-pct"></span></div>
+    <div class="compact-meter" role="progressbar" id="compact-meter" aria-label="Manuscript progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="compact-meter-fill"></div></div>
+    <div class="compact-project-sub"><span id="compact-project-words">No manuscript yet.</span><button id="compact-publish" class="publish-button hidden">Publish →</button></div>
+  </div>
+  <div class="compact-controls">
+    <button id="compact-rest" class="small">Take a break</button>
+    <button id="compact-music" class="small">Music</button>
+    <button id="compact-count" class="small">Pause</button>
+  </div>
+</div>
+
 <nav id="menu" class="menu hidden" aria-label="Main menu">
   <button data-view="project">Writing goal</button><button data-view="upgrades">Abilities</button><button data-view="outfits">Wardrobe</button><button data-view="decor">Room &amp; furniture</button><button data-view="goals">Milestones</button><button data-view="mail">Letters</button><button data-view="music">Sound</button><button data-view="keepsakes">Keepsakes &amp; history</button><button data-view="settings">Settings</button>
 </nav>
 <div class="backdrop hidden" id="backdrop"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1"></div></div>
 <div id="onboarding" class="onboarding hidden" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
   <div class="onboarding-art">
-    <canvas id="onboarding-preview" width="320" height="180" role="img" aria-label="Preview of your selected companion, outfit, and room"></canvas>
+    <canvas id="onboarding-preview" width="320" height="180" role="img" aria-label="Preview of your companion, outfit, and room"></canvas>
     <p id="onboarding-caption" class="muted"></p>
   </div>
   <div class="onboarding-panel">

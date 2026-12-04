@@ -1,0 +1,148 @@
+{
+  "capturedAt": "2026-12-03T02:48:20.746Z",
+  "openingKeystrokesToday": 0,
+  "steps": [
+    {
+      "label": "first launch shows onboarding",
+      "ok": true
+    },
+    {
+      "label": "companion step names Bram",
+      "ok": true
+    },
+    {
+      "label": "pajamas choice is visible",
+      "ok": true
+    },
+    {
+      "label": "pajamas marked selected",
+      "ok": true
+    },
+    {
+      "label": "room step offers the nook",
+      "ok": true
+    },
+    {
+      "label": "project step reached",
+      "ok": true
+    },
+    {
+      "label": "privacy step reached with disclosure",
+      "ok": true
+    },
+    {
+      "label": "counting selected on by default at first launch",
+      "ok": true
+    },
+    {
+      "label": "helper must not start before consent",
+      "ok": true
+    },
+    {
+      "label": "onboarding closes after consent",
+      "ok": true
+    },
+    {
+      "label": "helper started exactly once after consent",
+      "ok": true
+    },
+    {
+      "label": "the chosen manuscript persisted",
+      "ok": true
+    },
+    {
+      "label": "pajamas granted to the wardrobe",
+      "ok": true
+    },
+    {
+      "label": "compact mode reached from the shell",
+      "ok": true
+    },
+    {
+      "label": "expanded mode restored",
+      "ok": true
+    },
+    {
+      "label": "progress is visible and climbing (compact meter > 25)",
+      "ok": true
+    },
+    {
+      "label": "progress is visible and climbing (expanded meter > 25)",
+      "ok": true
+    },
+    {
+      "label": "estimated words today ticking (>= 400)",
+      "ok": true
+    },
+    {
+      "label": "compact progress mirrors expanded",
+      "ok": true
+    },
+    {
+      "label": "manuscript is ready to publish",
+      "ok": true
+    },
+    {
+      "label": "publish bar appears",
+      "ok": true
+    },
+    {
+      "label": "compact card also offers publish",
+      "ok": true
+    },
+    {
+      "label": "publication ceremony sheet opens",
+      "ok": true
+    },
+    {
+      "label": "earnings paid exactly once (+$180)",
+      "ok": true
+    },
+    {
+      "label": "upgrades sheet shows Typing Speed 1 with $100 price",
+      "ok": true
+    },
+    {
+      "label": "typing speed purchased (level 2, $100 paid)",
+      "ok": true
+    },
+    {
+      "label": "wardrobe lists pajamas as owned/selected",
+      "ok": true
+    },
+    {
+      "label": "lucky mug purchased and placed (+$60)",
+      "ok": true
+    },
+    {
+      "label": "locations sheet names the nook as current",
+      "ok": true
+    },
+    {
+      "label": "Daily Journal begun",
+      "ok": true
+    },
+    {
+      "label": "real-world estimate grew by exactly 20 words for 100 presses (5/word, upgrade ignored)",
+      "ok": true
+    },
+    {
+      "label": "total estimated words agree",
+      "ok": true
+    },
+    {
+      "label": "fictional manuscript estimate uses the upgrade (L2: 4 presses/word)",
+      "ok": true
+    },
+    {
+      "label": "settings opens without the loop",
+      "ok": true
+    }
+  ],
+  "failures": [],
+  "notes": [
+    "All assertions run against the live DOM; canvases are substituted only in serialized copies with production code renders.",
+    "No native Windows pixels, installer, DPI, tray, or updater behavior is evidenced by these captures.",
+    "Edit docs/gameplay-evidence.md when changing the journey."
+  ]
+}

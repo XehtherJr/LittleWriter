@@ -77,6 +77,23 @@ export function effectiveWords(editorWords, keystrokeWords, netMode) {
   return netMode ? e : Math.max(e, k);
 }
 
+/**
+ * Mark a completed manuscript published. Returns null unless the project is
+ * awaiting publication (status 'manuscript'), so repeated calls, restarts,
+ * or double-clicks can never grant the reward twice.
+ */
+export function publishProject(project, qualityLevel = 1, { now = new Date().toISOString(), words = null } = {}) {
+  if (!project || project.status !== 'manuscript') return null;
+  const written = Number.isFinite(words) && words >= 0 ? Math.floor(words) : 0;
+  return {
+    ...project,
+    status: 'published',
+    publishedAt: now,
+    estimatedWordsWritten: written,
+    earned: rewardFor(project, qualityLevel),
+  };
+}
+
 /** Publish earnings: base × Writing Quality multiplier. Deterministic. */
 export function rewardFor(project, qualityLevel = 1) {
   const mult = 1 + (Math.min(10, Math.max(1, qualityLevel)) - 1) * 0.25;

@@ -1,0 +1,43 @@
+{
+  "step": 10,
+  "slug": "publication-earnings",
+  "capturedAt": "2026-12-03T02:48:19.085Z",
+  "appCommit": "branch tip of arena/b715ea86-littlewriter (see git log)",
+  "mode": "expanded",
+  "pose": "idle",
+  "note": "Ceremony sheet shows the published title and what it earned. Coins move only here, once.",
+  "playerSees": {
+    "buddy-line": "“The Small Hours” is in print. We earned $180.",
+    "compact-line": "“The Small Hours” is in print. We earned $180.",
+    "word-count": "1,500",
+    "project-label": "No project needed. If you want one, pick a goal.",
+    "project-meter": "0",
+    "compact-meter": "0",
+    "compact-project-words": "≈ 1,500 words today",
+    "compact-project-pct": "",
+    "balance-pill": "$180",
+    "sheet-title": "In print!",
+    "sheet-text": "In print!×PUBLISHED The Small Hours About 1,500 wordsRoyalties earned: $180Shelved on your bookshelf. Somewhere, someone is about to read this. Choose your next project → Back to the nook",
+    "publish-bar-hidden": true
+  },
+  "save": {
+    "coins": 180,
+    "room": "nook",
+    "outfit": "pajamas",
+    "ownedOutfits": [
+      "hoodie",
+      "pajamas"
+    ],
+    "placedDecorations": [],
+    "roomUpgrades": {
+      "typingSpeed": 1,
+      "writingQuality": 1,
+      "scopeHandling": 1
+    },
+    "activeProject": null,
+    "projectsPublished": 1,
+    "totalEarned": 180,
+    "dailyWords": 1500,
+    "totalEstimatedWords": 1500
+  }
+}

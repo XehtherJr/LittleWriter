@@ -1,13 +1,14 @@
 /**
  * Electron main process — Windows desktop shell.
- * Editor window + transparent always-on-top buddy window + tray + file save.
+ * One LittleWriter window (compact companion card ↔ full room), always on top,
+ * frameless, draggable by its header; tray + file save + updates + counting.
  * No native modules, no payment, no telemetry.
  */
 const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell, screen } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { writeSave, readSaveWithRecovery } = require('./save-store.cjs');
-const { validateJsonPayload, isExpectedLocalFile, isTrustedSender, clampMoveDelta, clampWindowPosition } = require('./security.cjs');
+const { validateJsonPayload, isExpectedLocalFile, isTrustedSender, clampWindowPosition } = require('./security.cjs');
 const { consumeCounterChunk } = require('./counter-stream.cjs');
 const { startupStateFromSave } = require('./startup-state.cjs');
 const { consentStateFromSave, countingRefusal } = require('./consent-state.cjs');
@@ -15,7 +16,13 @@ const { spawn } = require('node:child_process');
 const { autoUpdater } = require('electron-updater');
 
 const EDITOR_FILE = path.join(__dirname, '..', 'index.html');
-const BUDDY_FILE = path.join(__dirname, '..', 'companion.html');
+
+// One window, two honest bounds. Compact is the companion card; expanded is
+// the room. Both keep drag, always-on-top, tray and the same save.
+const MODE_BOUNDS = {
+  compact: { width: 384, height: 358, resizable: false },
+  expanded: { width: 1080, height: 700, minWidth: 860, minHeight: 580, resizable: true },
+};
 
 // CI smoke test only: isolate its save from the runner's actual user profile.
 if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
@@ -27,12 +34,47 @@ function smokeLog(message) {
   if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) console.error(`[smoke] ${message}`);
 }
 
-let editorWin = null;
-let buddyWin = null;
+const WINDOW_STATE_FILE = () => path.join(app.getPath('userData'), 'window-state.json');
+const LEGACY_POSITION_FILE = () => path.join(app.getPath('userData'), 'buddy-position.json');
+function loadWindowState() {
+  try {
+    const data = JSON.parse(fs.readFileSync(WINDOW_STATE_FILE(), 'utf8'));
+    if (data && (data.mode === 'compact' || data.mode === 'expanded')) {
+      return { mode: data.mode, x: Number.isFinite(data.x) ? Math.round(data.x) : undefined, y: Number.isFinite(data.y) ? Math.round(data.y) : undefined };
+    }
+  } catch { /* first launch or unreadable state: fall through */ }
+  // One-time migration of the legacy corner-window position.
+  try {
+    const data = JSON.parse(fs.readFileSync(LEGACY_POSITION_FILE(), 'utf8'));
+    if (Number.isFinite(data.x) && Number.isFinite(data.y)) return { mode: 'expanded', x: Math.round(data.x), y: Math.round(data.y) };
+  } catch { /* no legacy position */ }
+  return null;
+}
+let windowState = { mode: 'expanded', ...(loadWindowState() || {}) };
+let windowStateTimer = null;
+function saveWindowStateSoon() {
+  clearTimeout(windowStateTimer);
+  windowStateTimer = setTimeout(() => {
+    if (!mainWin || mainWin.isDestroyed()) return;
+    try {
+      const [x, y] = mainWin.getPosition();
+      fs.writeFileSync(WINDOW_STATE_FILE(), JSON.stringify({ x, y, mode: windowState.mode }), 'utf8');
+    } catch { /* position is a convenience, never a startup blocker */ }
+  }, 250);
+}
+function saveWindowStateSync() {
+  if (!mainWin || mainWin.isDestroyed()) return;
+  clearTimeout(windowStateTimer);
+  try {
+    const [x, y] = mainWin.getPosition();
+    fs.writeFileSync(WINDOW_STATE_FILE(), JSON.stringify({ x, y, mode: windowState.mode }), 'utf8');
+  } catch { /* ignore */ }
+}
+
+let mainWin = null;
 let tray = null;
-let buddyVisible = true;
+let winVisible = true;
 let quitting = false;
-let latestCompanion = null;
 let updateReady = false;
 let updateNote = { state: 'idle', message: '' };
 let needsOnboarding = false;
@@ -63,10 +105,10 @@ function savedStartupState() {
 }
 function reportUpdate(state, message) {
   updateNote = {state,message};
-  if (editorWin && !editorWin.isDestroyed()) editorWin.webContents.send('update-status', updateNote);
+  if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('update-status', updateNote);
   if (state === 'downloaded') createTray();
 }
-function openEditor() { if(editorWin && !editorWin.isDestroyed()) { editorWin.show(); editorWin.focus(); } }
+function openEditor() { if(mainWin && !mainWin.isDestroyed()) { mainWin.show(); mainWin.focus(); winVisible = true; } }
 function configureUpdates() {
   if (!app.isPackaged) return;
   autoUpdater.autoDownload = true;
@@ -87,7 +129,7 @@ let counterBuffer = '';
 let counterRequested = false;
 function counterStatus(message) {
   smokeLog('[counter] ' + message);
-  if (editorWin && !editorWin.isDestroyed()) editorWin.webContents.send('global-counter-status', message);
+  if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('global-counter-status', message);
 }
 function stopCounter() {
   counterStartCancel?.({ok:false,message:'Background counting was stopped before it started.'});
@@ -149,8 +191,8 @@ function startCounter() {
           const deletes = lines.filter(line => line === '-').length;
           if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
             recordSmokeKeyCounts(presses, deletes);
-          } else if ((presses || deletes) && editorWin && !editorWin.isDestroyed() && !editorWin.isFocused() && !buddyWin?.isFocused()) {
-            editorWin.webContents.send('global-key-count', { presses, deletes });
+          } else if ((presses || deletes) && mainWin && !mainWin.isDestroyed() && !mainWin.isFocused()) {
+            mainWin.webContents.send('global-key-count', { presses, deletes });
           }
         }
       });
@@ -202,16 +244,28 @@ const editorExternalLinks = [
   'https://store.steampowered.com/app/4672770/Little_Writer_Desktop_Companion/',
 ];
 
-function createEditor() {
-  editorWin = new BrowserWindow({
-    width: 1040,
-    height: 680,
-    minWidth: 760,
-    minHeight: 550,
-    // Keep windows hidden during CI: hosted Windows runners may lack an interactive desktop.
+function createMainWindow() {
+  const mode = windowState.mode;
+  const bounds = MODE_BOUNDS[mode];
+  const saved = Number.isFinite(windowState.x) && Number.isFinite(windowState.y) ? windowState : null;
+  const area = saved
+    ? screen.getDisplayNearestPoint(saved).workArea
+    : screen.getPrimaryDisplay().workArea;
+  const fallback = { x: area.x + area.width - bounds.width - 18, y: area.y + area.height - bounds.height - 18 };
+  const [x, y] = clampWindowPosition(saved?.x ?? fallback.x, saved?.y ?? fallback.y, bounds.width, bounds.height, area);
+  mainWin = new BrowserWindow({
+    ...bounds,
+    x,
+    y,
+    frame: false,
+    transparent: false,
+    alwaysOnTop: true,
+    skipTaskbar: false,
+    hasShadow: true,
     show: false,
+    icon: path.join(__dirname, '..', 'assets', 'icon.png'),
+    backgroundColor: '#f5efdf',
     title: 'LittleWriter',
-    backgroundColor: '#f4f3ef',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -220,88 +274,51 @@ function createEditor() {
       backgroundThrottling: false,
     },
   });
-  secureWindowNavigation(editorWin, EDITOR_FILE, editorExternalLinks);
-  editorWin.loadFile(EDITOR_FILE);
-  editorWin.once('ready-to-show', () => {
-    const smoke = process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA;
-    // A genuine first launch must not be bypassed by the corner window.
-    if (!smoke && (needsOnboarding || needsConsentPrompt || !fs.existsSync(SAVE_FILE()))) editorWin.show();
-  });
-  editorWin.on('close', event => {
-    if (quitting) return;
-    if (buddyVisible && buddyWin?.isVisible()) { event.preventDefault(); editorWin.hide(); }
-    else { quitting = true; app.quit(); } // Never run invisibly with music/counter active.
-  });
-  editorWin.on('closed', () => { editorWin = null; });
-}
-
-const POSITION_FILE = () => path.join(app.getPath('userData'), 'buddy-position.json');
-function loadBuddyPosition() {
-  try {
-    const data = JSON.parse(fs.readFileSync(POSITION_FILE(), 'utf8'));
-    if (Number.isFinite(data.x) && Number.isFinite(data.y)) return { x: Math.round(data.x), y: Math.round(data.y) };
-  } catch { /* first launch or unreadable file: use the default corner */ }
-  return null;
-}
-let positionTimer = null;
-function saveBuddyPositionSoon() {
-  clearTimeout(positionTimer);
-  positionTimer = setTimeout(() => {
-    if (!buddyWin || buddyWin.isDestroyed()) return;
-    try {
-      const [x, y] = buddyWin.getPosition();
-      fs.writeFileSync(POSITION_FILE(), JSON.stringify({ x, y }), 'utf8');
-    } catch { /* position is a convenience, never a startup blocker */ }
-  }, 300);
-}
-
-function createBuddy({ show = true } = {}) {
-  buddyWin = new BrowserWindow({
-    width: 360,
-    height: 286,
-    transparent: true,
-    frame: false,
-    alwaysOnTop: true,
-    resizable: false,
-    skipTaskbar: true,
-    hasShadow: false,
-    show: false,
-    webPreferences: {
-      preload: path.join(__dirname, 'preload-companion.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
-  });
-  secureWindowNavigation(buddyWin, BUDDY_FILE);
-  buddyWin.loadFile(BUDDY_FILE);
-  buddyWin.webContents.on('did-finish-load', () => {
-    if(latestCompanion) buddyWin?.webContents.send('companion-state',latestCompanion);
+  secureWindowNavigation(mainWin, EDITOR_FILE, editorExternalLinks);
+  mainWin.loadFile(EDITOR_FILE);
+  mainWin.webContents.on('did-finish-load', () => {
+    mainWin?.webContents.send('window-mode', windowState.mode);
     if (process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA) {
-      const smokeQuit = setInterval(() => {
-        if (!buddyWin || buddyWin.isDestroyed()) { clearInterval(smokeQuit); return; }
-        if (fs.existsSync(path.join(app.getPath('userData'), 'smoke-quit'))) {
-          clearInterval(smokeQuit);
-          buddyWin.webContents.executeJavaScript("document.getElementById('quit').click()").catch(error => console.error('Smoke quit failed: ' + error.message));
-        }
-      }, 250);
-      buddyWin.webContents.executeJavaScript("Boolean(window.littlewriter?.openEditor && window.littlewriter?.buddyAction && document.getElementById('open')?.onclick && document.getElementById('hide')?.onclick && document.getElementById('quit')?.onclick)")
-        .then(ok => smokeLog('Companion controls ready: ' + ok)).catch(error => smokeLog('Companion controls failed: ' + error.message));
+      mainWin.webContents.executeJavaScript("Boolean(document.getElementById('quit-app') && document.getElementById('choose-project') && window.littlewriter?.quit && window.littlewriter?.setWindowMode)")
+        .then(ok => smokeLog('Window controls ready: ' + ok)).catch(error => smokeLog('Window controls failed: ' + error.message));
     }
   });
-  buddyWin.setAlwaysOnTop(latestCompanion?.alwaysOnTop !== false, 'floating');
-  buddyWin.setVisibleOnAllWorkspaces(true);
-  // Restore the last position when it still intersects a connected display.
-  const savedPosition = loadBuddyPosition();
-  const area = savedPosition
-    ? screen.getDisplayNearestPoint(savedPosition).workArea
-    : screen.getPrimaryDisplay().workArea;
-  const fallback = { x: area.x + area.width - 380, y: area.y + area.height - 306 };
-  const [x, y] = clampWindowPosition(savedPosition?.x ?? fallback.x, savedPosition?.y ?? fallback.y, 360, 286, area);
-  buddyWin.setPosition(x, y);
-  buddyWin.on('closed', () => { buddyWin = null; });
-  if (show) { buddyWin.showInactive(); buddyVisible = true; }
-  else buddyVisible = false;
+  mainWin.once('ready-to-show', () => {
+    const smoke = process.env.CI === 'true' && process.env.LITTLEWRITER_SMOKE_USER_DATA;
+    // Show for everyone. A returning user launched the app to see it; hiding
+    // them behind a tray icon looks like the app failed to start.
+    if (!smoke) { mainWin.show(); mainWin.focus(); }
+  });
+  mainWin.on('close', event => {
+    if (quitting) return;
+    // Closing the window hides it to the tray; quitting is always explicit.
+    event.preventDefault();
+    mainWin.hide();
+    winVisible = false;
+    createTray();
+  });
+  mainWin.on('move', saveWindowStateSoon);
+  mainWin.on('resize', saveWindowStateSoon);
+  mainWin.on('closed', () => { mainWin = null; });
+}
+
+function applyWindowMode(mode) {
+  if (mode !== 'compact' && mode !== 'expanded') return;
+  windowState.mode = mode;
+  const bounds = MODE_BOUNDS[mode];
+  if (mainWin && !mainWin.isDestroyed()) {
+    const [cx, cy] = mainWin.getPosition();
+    const area = screen.getDisplayNearestPoint({ x: cx + 80, y: cy + 80 }).workArea;
+    const [x, y] = clampWindowPosition(cx, cy, bounds.width, bounds.height, area);
+    mainWin.setResizable(bounds.resizable);
+    mainWin.setSize(bounds.width, bounds.height);
+    mainWin.setPosition(x, y);
+    mainWin.webContents.send('window-mode', mode);
+    mainWin.show();
+    winVisible = true;
+    createTray();
+  }
+  saveWindowStateSoon();
 }
 
 function createTray() {
@@ -313,7 +330,7 @@ function createTray() {
   const menu = Menu.buildFromTemplate([
     { label: 'Open LittleWriter', click: openEditor },
     ...(updateReady ? [{label:'Restart to update',click:installUpdate}] : []),
-    { label: buddyVisible ? 'Hide buddy' : 'Show buddy', click: () => toggleBuddy() },
+    { label: winVisible ? 'Hide LittleWriter' : 'Show LittleWriter', click: () => toggleWindow() },
     { type: 'separator' },
     { label: 'Quit LittleWriter (stops music and counting)', click: () => app.quit() },
   ]);
@@ -321,18 +338,15 @@ function createTray() {
   tray.on('click', openEditor);
 }
 
-function toggleBuddy() {
-  if (needsOnboarding) { openEditor(); return; }
-  if (!buddyWin) { createBuddy(); buddyVisible = true; return; }
-  buddyVisible = !buddyVisible;
-  if (buddyVisible) buddyWin.showInactive();
-  else { if (!editorWin?.isVisible()) openEditor(); buddyWin.hide(); }
+function toggleWindow() {
+  if (!mainWin) { createMainWindow(); mainWin.show(); winVisible = true; createTray(); return; }
+  if (mainWin.isVisible()) { mainWin.hide(); winVisible = false; }
+  else { mainWin.show(); mainWin.focus(); winVisible = true; }
   createTray(); // refresh menu label
 }
 
-const fromEditor = event => isTrustedSender(event, editorWin?.webContents, EDITOR_FILE);
-const fromBuddy = event => isTrustedSender(event, buddyWin?.webContents, BUDDY_FILE);
-const fromAppWindow = event => fromEditor(event) || fromBuddy(event);
+const fromEditor = event => isTrustedSender(event, mainWin?.webContents, EDITOR_FILE);
+const fromAppWindow = fromEditor;
 
 ipcMain.handle('app-version', event => fromEditor(event) ? app.getVersion() : null);
 ipcMain.handle('build-info', event => fromEditor(event) ? { ...buildInfo, assets: latestAssetReport } : null);
@@ -349,18 +363,22 @@ ipcMain.on('report-assets', (event, report) => {
       error: String(item?.error || '').slice(0, 300),
     })) : [],
   };
-  if (latestAssetReport.failed.length) console.warn('[assets] illustrated scene unavailable:', JSON.stringify(latestAssetReport.failed));
+  if (latestAssetReport.failed.length) console.warn('[assets] scene unavailable:', JSON.stringify(latestAssetReport.failed));
 });
-ipcMain.on('onboarding-complete', event => {
+ipcMain.on('window-preferences', (event, payload) => {
+  if (!fromEditor(event) || !payload || typeof payload !== 'object' || Array.isArray(payload)) return;
+  if (typeof payload.alwaysOnTop === 'boolean' && mainWin && !mainWin.isDestroyed()) mainWin.setAlwaysOnTop(payload.alwaysOnTop, 'floating');
+});
+ipcMain.on('set-window-mode', (event, mode) => {
   if (!fromEditor(event)) return;
-  // The renderer persists setup first. Verify that write here so an
-  // interrupted save cannot dismiss the only privacy/setup surface.
-  const startup = savedStartupState();
-  if (!startup.complete || !startup.setupPromptSeen) return;
-  needsOnboarding = false;
-  needsConsentPrompt = false;
-  if (!buddyWin || buddyWin.isDestroyed()) createBuddy({ show: false });
-  if (buddyWin && !buddyWin.isDestroyed()) { buddyWin.showInactive(); buddyVisible = true; }
+  if (mode !== 'compact' && mode !== 'expanded') return;
+  if (mode !== windowState.mode) applyWindowMode(mode);
+  else if (mainWin && !mainWin.isDestroyed()) { mainWin.show(); winVisible = true; }
+});
+ipcMain.on('hide-window', event => {
+  if (!fromEditor(event)) return;
+  if (mainWin && !mainWin.isDestroyed()) mainWin.hide();
+  winVisible = false;
   createTray();
 });
 ipcMain.on('save-final', (event, data) => {
@@ -394,17 +412,6 @@ ipcMain.handle('load', event => {
   return result;
 });
 
-ipcMain.on('companion-state', (event, payload) => {
-  if (!fromEditor(event) || !payload || typeof payload !== 'object' || Array.isArray(payload)) return;
-  const validation = validateJsonPayload(payload, 64 * 1024);
-  if (!validation.ok) return;
-  latestCompanion = payload;
-  if (buddyWin && !buddyWin.isDestroyed()) {
-    if (typeof payload.alwaysOnTop === 'boolean') buddyWin.setAlwaysOnTop(payload.alwaysOnTop, 'floating');
-    buddyWin.webContents.send('companion-state', payload);
-  }
-});
-
 ipcMain.handle('global-counter', (event, enabled) => {
   const authorized = fromEditor(event);
   smokeLog(`[smoke] counter IPC authorized=${authorized} enabled=${enabled}`);
@@ -420,11 +427,6 @@ ipcMain.handle('global-counter', (event, enabled) => {
   }
   return startCounter();
 });
-ipcMain.on('open-editor', event => { if (fromAppWindow(event)) openEditor(); });
-ipcMain.on('buddy-action', (event, action) => {
-  if (!fromBuddy(event) || !['rest', 'hello', 'music', 'count'].includes(action)) return;
-  if (editorWin && !editorWin.isDestroyed()) editorWin.webContents.send('buddy-action', action);
-});
 ipcMain.handle('check-updates', async event => {
   if (!fromEditor(event)) return {message:'Only the dashboard can check for updates.'};
   if (!app.isPackaged) return {message:'Update checks work in the installed app.'};
@@ -433,29 +435,11 @@ ipcMain.handle('check-updates', async event => {
 });
 function installUpdate() { if(updateReady) {quitting=true;stopCounter();autoUpdater.quitAndInstall(false,true);} }
 ipcMain.on('install-update', event => { if (fromEditor(event)) installUpdate(); });
-ipcMain.on('toggle-companion', event => { if (fromEditor(event)) toggleBuddy(); });
-ipcMain.on('hide-companion', event => {
-  if (!fromBuddy(event)) return;
-  if (!editorWin?.isVisible()) openEditor();
-  buddyWin.hide(); buddyVisible = false; createTray();
-});
 ipcMain.on('minimize', event => {
   if (!fromEditor(event)) return;
-  editorWin.minimize();
+  mainWin.minimize();
 });
 ipcMain.on('quit', event => { if (fromAppWindow(event)) app.quit(); });
-ipcMain.on('move-window', (event, dx, dy) => {
-  if (!fromBuddy(event)) return;
-  const delta = clampMoveDelta(dx, dy);
-  if (!delta) return;
-  const [x, y] = buddyWin.getPosition();
-  const proposed = { x: x + delta[0], y: y + delta[1] };
-  const [width, height] = buddyWin.getSize();
-  const display = screen.getDisplayNearestPoint({ x: proposed.x + width / 2, y: proposed.y + height / 2 });
-  const [nextX, nextY] = clampWindowPosition(proposed.x, proposed.y, width, height, display.workArea);
-  buddyWin.setPosition(nextX, nextY);
-  saveBuddyPositionSoon();
-});
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -487,14 +471,13 @@ if (!gotLock) {
       const startup = savedStartupState();
       needsOnboarding = !startup.complete;
       needsConsentPrompt = startup.complete && !startup.setupPromptSeen && startup.counting;
-      createEditor();
-      createBuddy({ show: !needsOnboarding });
+      createMainWindow();
       createTray();
       configureUpdates();
       app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) {
-          createEditor();
-          createBuddy({ show: !needsOnboarding });
+          createMainWindow();
+          openEditor();
         }
       });
     }
@@ -502,9 +485,7 @@ if (!gotLock) {
   app.on('before-quit', () => {
     quitting = true;
     stopCounter();
-    if (buddyWin && !buddyWin.isDestroyed()) {
-      try { const [x, y] = buddyWin.getPosition(); fs.writeFileSync(POSITION_FILE(), JSON.stringify({ x, y }), 'utf8'); } catch { /* ignore */ }
-    }
+    saveWindowStateSync();
   });
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();

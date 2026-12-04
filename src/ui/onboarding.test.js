@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { defaultSave } from '../core/storage.js';
 import { initialDraft, stepsFor } from './onboarding.js';
 
-test('first meeting replaces only the neutral placeholder name', () => {
+test('first meeting replaces the neutral placeholder with Bram', () => {
   const save = defaultSave();
-  assert.equal(initialDraft(save, 'first').name, 'Wren');
-  save.settings.buddyPreset = 'frog';
-  assert.equal(initialDraft(save, 'first').name, 'Pond');
+  assert.equal(initialDraft(save, 'first').name, 'Bram');
+  save.settings.buddyName = 'Buddy';
+  assert.equal(initialDraft(save, 'first').name, 'Bram', 'placeholder resolves to Bram');
 });
 
 test('returning customization never renames an existing companion', () => {

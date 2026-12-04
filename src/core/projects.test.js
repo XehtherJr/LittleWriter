@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PROJECT_TEMPLATES, createProject, progressOf, rewardFor, effectiveWords } from './projects.js';
+import { PROJECT_TEMPLATES, createProject, progressOf, rewardFor, effectiveWords, publishProject } from './projects.js';
 
 test('templates cover casual + book-scale projects', () => {
   const ids = PROJECT_TEMPLATES.map((t) => t.id);
@@ -50,4 +50,18 @@ test('effectiveWords: net mode uses editor words (deletions count)', () => {
 test('effectiveWords: raw mode uses max (progress never decreases)', () => {
   assert.equal(effectiveWords(100, 500, false), 500);
   assert.equal(effectiveWords(600, 500, false), 600);
+});
+
+
+test('publishProject is the only path from manuscript to published, and it pays exactly once', () => {
+  const draft = createProject('short-story', { genre: 'Mystery' });
+  draft.status = 'manuscript';
+  draft.keystrokes = 15000;
+  const published = publishProject(draft, 2, { now: '2026-12-03T00:00:00.000Z', words: 3000 });
+  assert.equal(published.status, 'published');
+  assert.equal(published.publishedAt, '2026-12-03T00:00:00.000Z');
+  assert.equal(published.estimatedWordsWritten, 3000);
+  assert.equal(published.earned, rewardFor(draft, 2));
+  assert.equal(publishProject(published, 2), null, 'republishing must never pay twice');
+  assert.equal(publishProject(createProject('essay'), 1), null, 'an unfinished project cannot be published');
 });

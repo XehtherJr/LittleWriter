@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LittleWriter — Ferdinand motion study (evaluation sheet)</title>
+<style>
+  :root{--paper:#f5efe3;--card:#fffdf6;--ink:#2b2118;--muted:#6f6252;--accent:#8a5a2b;--line:#d8cbb6}
+  *{box-sizing:border-box}
+  body{margin:0;background:#e9e1d2;color:var(--ink);font:15px/1.55 Georgia,serif}
+  main{max-width:1080px;margin:auto;padding:26px 22px 64px}
+  h1{font-size:24px;margin:6px 0 2px} .sub{color:var(--muted);margin:0 0 18px}
+  h2{font-size:18px;border-bottom:2px solid var(--accent);padding-bottom:6px;margin:30px 0 12px}
+  h3{font-size:15px;margin:16px 0 6px;color:var(--accent)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 2px 6px #0002;display:inline-block;margin:6px 6px 6px 0;vertical-align:top}
+  .card img{display:block;image-rendering:pixelated;border-radius:6px;border:1px solid var(--line)}
+  .cap{font-size:13px;color:var(--muted);margin-top:8px;max-width:520px}
+  .tag{display:inline-block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--accent);color:var(--accent);border-radius:20px;padding:2px 8px;margin-right:6px}
+  .note{background:#fdf6e3;border:1px solid #e4d9a8;border-radius:8px;padding:10px 12px;font-size:14px;margin:14px 0}
+  .gif{background:#ece4d2}
+  img.native{width:320px;height:180px}
+  table{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:#efe7d6}
+  code{background:#efe7d6;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body><main>
+<h1>Ferdinand — motion study, evaluation sheet</h1>
+<p class="sub">Production-direction experiment · branch <code>arena/b715ea86-littlewriter</code> · app untouched ·
+all frames reproducible via <code>node experiments/ferdinand/render.mjs</code></p>
+
+<div class="note"><b>How to judge.</b> At actual desktop size the compact card shows this 320×180 art at ~360 px wide (<b>native 1×</b> below).
+The 4× inspection crops are <em>for construction review only</em> — nobody plays the game at 4×.
+All animated GIFs loop; writing study runs at ~125 ms/frame.</div>
+
+<h2>1 · The writing study (acceptance target) — native size, animated</h2>
+<figure class="card gif"><img class="native" src="../../experiments/ferdinand/out/study-writing-authored.gif" alt="Authored writing loop" width="320" height="180">
+  <figcaption class="cap"><span class="tag">A</span><b>Authored keyframes</b> — deliberate stroke, nib lift on the backstroke, 1 px head dip. <code>out/study-writing-authored.gif</code></figcaption></figure>
+<figure class="card gif"><img class="native" src="../../experiments/ferdinand/out/study-writing-articulated.gif" alt="Articulated writing loop" width="320" height="180">
+  <figcaption class="cap"><span class="tag">B</span><b>Articulated tween</b> — sine-solved arm; uniform sweep, no intent. Kept for reference; rejected for writing. <code>out/study-writing-articulated.gif</code></figcaption></figure>
+
+<h2>2 · The room — The Alcove Study (one composition)</h2>
+<figure class="card"><img class="native" src="../../experiments/ferdinand/out/scene-room-only.png" alt="Room without character" width="320" height="180">
+  <figcaption class="cap">Room alone — arch niche, shelf, swing-arm lamp, trestle desk, rug. ~60% deliberate empty paper; nothing competes with the writing anchor.</figcaption></figure>
+<figure class="card"><img class="native" src="../../experiments/ferdinand/out/scene-idle.png" alt="Ferdinand idle at desk" width="320" height="180">
+  <figcaption class="cap">Idle at the desk — pen down, nib off the page. Blink swaps with <code>closed</code>.</figcaption></figure>
+<figure class="card"><img class="native" src="../../experiments/ferdinand/out/scene-rest.png" alt="Ferdinand resting" width="320" height="180">
+  <figcaption class="cap">Resting — closed lid; same construction.</figcaption></figure>
+
+<h2>3 · Motion — walk and sit↔stand (animated)</h2>
+<figure class="card gif"><img class="native" src="../../experiments/ferdinand/out/study-walk.gif" alt="Walk cycle" width="320" height="180">
+  <figcaption class="cap"><span class="tag">Walk</span>4-frame cycle — planted vs trailing feet, 1 px contact dip, counter-swinging arms and tail.</figcaption></figure>
+<figure class="card gif"><img class="native" src="../../experiments/ferdinand/out/study-rise.gif" alt="Sit to stand" width="320" height="180">
+  <figcaption class="cap"><span class="tag">Sit↔Stand</span>4 frames — dip (hands to knees) → half-rise (knees bent, butt off seat) → standing. Weight is transferred, never teleported.</figcaption></figure>
+
+<h2>4 · Faces (native construction, 10× inspection)</h2>
+<figure class="card"><img src="../../experiments/ferdinand/out/faces-strip.png" alt="open down happy closed think" style="max-width:100%;height:auto;width:904px">
+  <figcaption class="cap">Left → right: <b>open</b> (glint) · <b>down</b> (writing half-lid) · <b>happy</b> (∧ arc) · <b>closed</b> (rest/blink) · <b>think</b> (raised brow).
+  At 1× the face is a 4 px slot — these differ but subtly; production may add one open-mouth smile for celebrations.</figcaption></figure>
+
+<h2>5 · Accessories (6.5× inspection) — slot-based, face always clear</h2>
+<figure class="card"><img src="../../experiments/ferdinand/out/accessories-strip.png" alt="bowtie cap scarf no glasses" style="max-width:100%;height:auto;width:804px">
+  <figcaption class="cap">Left → right: <b>bowtie</b> (default) · <b>cap</b> (above the skull) · <b>scarf</b> (wraps below the chin) · <b>glasses off</b>. Nothing covers brow→muzzle.</figcaption></figure>
+<figure class="card"><img class="native" src="../../experiments/ferdinand/out/scene-outfit-cap.png" alt="Writing with cap" width="320" height="180">
+  <figcaption class="cap">Writing with cap — silhouette intact.</figcaption></figure>
+<figure class="card"><img class="native" src="../../experiments/ferdinand/out/scene-outfit-scarf.png" alt="Writing with scarf" width="320" height="180">
+  <figcaption class="cap">Writing with scarf — brow and eyes untouched.</figcaption></figure>
+
+<h2>6 · Method comparison (verdict, not vibes)</h2>
+<table>
+<thead><tr><th>Criterion</th><th>A · Authored keyframes</th><th>B · Articulated tween</th><th>Skeletal/mesh</th></tr></thead>
+<tbody>
+<tr><td>Writing rhythm</td><td>Stroke arc + nib lift</td><td>Uniform sweep</td><td>—</td></tr>
+<tr><td>Pen–page contact</td><td>Explicit per frame</td><td>Always down + chatter</td><td>Unauthorable by construction</td></tr>
+<tr><td>Outline integrity (1 px)</td><td>Intact</td><td>Intact</td><td>Broken by rotation</td></tr>
+<tr><td>Authoring cost</td><td>8 keys, human-tuned</td><td>Parameter twiddling</td><td>Tooling absent</td></tr>
+<tr><td>Expressive ceiling</td><td>High</td><td>Medium</td><td>High in theory, 0 at this size</td></tr>
+<tr><td>Runtime cost</td><td>0 (frame selection)</td><td>0 (idle compute)</td><td>Per-frame transforms</td></tr>
+</tbody></table>
+<p><b>Recommendation: A.</b> Details and remaining weaknesses: <code>docs/art-direction/ferdinand-evaluation.md</code>.</p>
+
+<h2>7 · The actual compact interface (interactive)</h2>
+<p><code>experiments/ferdinand/compact-preview.html</code> — the real compact shell markup with the
+experimental construction driving its canvas at desktop size, including toggles for writing method and outfits.
+Serve the repo root statically and open it; see the README in <code>experiments/ferdinand/</code>.</p>
+
+<div class="note"><b>Honesty limits.</b> GIFs are previews; runtime would be code-drawn frame selection (no image assets).
+Faces at 1× are subtle. The room is one static composition. Nothing here is validated on native Windows, wired into the app,
+or merged. PR #18 stays draft; gameplay systems are untouched and all 162 tests remain green.</div>
+</main></body></html>

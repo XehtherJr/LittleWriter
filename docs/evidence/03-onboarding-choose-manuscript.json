@@ -1,0 +1,24 @@
+{
+  "step": 3,
+  "slug": "onboarding-choose-manuscript",
+  "capturedAt": "2026-12-03T02:48:17.015Z",
+  "appCommit": "branch tip of arena/b715ea86-littlewriter (see git log)",
+  "mode": "expanded",
+  "pose": "idle",
+  "note": "Custom manuscript \"The Small Hours\", 1,500-word goal. Base value scales with goal size ($180 at publish).",
+  "playerSees": {
+    "buddy-line": "The desk is yours. I’ll be right here.",
+    "compact-line": "The desk is yours. I’ll be right here.",
+    "word-count": "0",
+    "project-label": "No project needed. If you want one, pick a goal.",
+    "project-meter": "0",
+    "compact-meter": "0",
+    "compact-project-words": "≈ 0 words today",
+    "compact-project-pct": "",
+    "balance-pill": "$0",
+    "sheet-title": null,
+    "sheet-text": "",
+    "publish-bar-hidden": true
+  },
+  "save": null
+}
