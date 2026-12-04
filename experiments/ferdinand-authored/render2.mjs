@@ -41,4 +41,8 @@ shoot('scene-bowtie', 320, 180, c => C2.drawDeskScene(c, F, { face: 'focused', a
 shoot('scene-scarf', 320, 180, c => C2.drawDeskScene(c, F, { face: 'focused', arm: 'strokeR', ticks: 5, accessories: ['scarf'] }));
 shoot('scene-cap', 320, 180, c => C2.drawDeskScene(c, F, { face: 'focused', arm: 'strokeR', ticks: 5, accessories: ['bowtie', 'cap'] }));
 shoot('scene-glasses', 320, 180, c => C2.drawDeskScene(c, F, { face: 'focused', arm: 'strokeR', ticks: 5, accessories: ['bowtie', 'glasses'] }));
+// --- Native-size expression checks in the real 320×180 desk scene
+for (const face of ['focused', 'happy', 'curious', 'fatigue', 'surprise']) {
+  shoot(`refine-face-${face}`, 320, 180, c => C2.drawDeskScene(c, F, { face, arm: 'rest', ticks: 4, accessories: ['bowtie'] }));
+}
 // --- Face sheet (head only, native size ×8 for inspection) handled by preview.mjs

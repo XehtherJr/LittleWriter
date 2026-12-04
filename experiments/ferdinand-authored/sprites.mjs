@@ -5,11 +5,11 @@ import { makeGrid } from './grid.mjs';
 import { R, px, dither, mirrorX } from './author.mjs';
 
 export const PALETTE = {
-  '#': '#2b2118', // ink
+  '#': '#2b2118', // ink / outline
   f: '#8d6b4a',   // fur mid
   F: '#a8845e',   // fur light
   d: '#6f543a',   // fur dark
-  D: '#54402e',   // fur deepest
+  D: '#54402e',   // fur deepest / trouser shade
   m: '#e3cba4',   // muzzle cream
   M: '#c9ae85',   // muzzle shade
   e: '#b57a63',   // ear inner
@@ -18,29 +18,22 @@ export const PALETTE = {
   g: '#3a2f26',   // glasses
   c: '#c8b890',   // glint
   r: '#7d5f42',   // tail
-  w: '#6b4a2f',   // wood dark
-  W2: '#8a5f3d',  // wood mid
-  l: '#a5744a',   // wood light
+  w: '#6b4a2f',   // chair wood
+  W2: '#8a5f3d',  // chair midtone
+  l: '#a5744a',   // chair highlight
   W: '#5f7261',   // waistcoat
   v: '#46564b',   // waistcoat shade
   x: '#71836f',   // waistcoat light
-  S: '#f2ead8',   // shirt cream
-  b: '#c9a24b',   // brass
+  S: '#f2ead8',   // shirt / collar
+  b: '#b3783a',   // brass
   T: '#b3783a',   // bowtie ochre
-  k: '#8d5a28',   // bowtie knot
+  k: '#8d5a28',   // bowtie dark
+  B: '#8d5a28',   // bowtie deepest
   a: '#a6482f',   // scarf terracotta
   o: '#c46a4a',   // scarf light
   p: '#47606f',   // cap slate
   q: '#5d7484',   // cap light
   s: '#8a6238',   // contact shadow
-  w: '#5f7261',   // waistcoat
-  W: '#46564b',   // waistcoat shade
-  v: '#37443b',   // waistcoat deepest
-  s: '#f2ead8',   // shirt
-  k: '#efe3c8',   // collar cream
-  b: '#b3783a',   // bowtie ochre
-  B: '#8d5a28',   // bowtie dark
-  x: '#6b4526',   // shoe
   X: '#54341e',   // shoe deep
   u: '#54402e',   // trouser shade
 };
@@ -169,11 +162,30 @@ export function makeFace(kind) {
     set(rows, 8, 10, '#'); set(rows, 10, 10, '#'); set(rows, 19, 10, '#'); set(rows, 21, 10, '#');
     mouth(rows, 17, 13, 16, 'M');
   } else if (kind === 'happy') {
-    // arches: ∩ ∩
+    // Clearly closed, smiling eyes and a broad, warm 8-pixel smile.
     [8, 10, 19, 21].forEach(x => set(rows, x, 11, 'n'));
     [9, 20].forEach(x => set(rows, x, 10, 'n'));
-    mouth(rows, 16, 12, 17, 'n'); mouth(rows, 17, 12, 17, 'n');
-    set(rows, 13, 16, 'c'); set(rows, 14, 16, 'c'); set(rows, 15, 16, 'c'); set(rows, 16, 16, 'c');
+    mouth(rows, 16, 11, 18, 'n');
+    [12, 17].forEach(x => set(rows, x, 17, 'n'));
+    mouth(rows, 18, 13, 16, 'n');
+    [13, 14, 15, 16].forEach(x => set(rows, x, 17, 'M'));
+  } else if (kind === 'curious') {
+    // One lifted brow, one level brow, and a sideways glance make the asymmetry read at 1×.
+    mouth(rows, 8, 7, 11, '#');
+    mouth(rows, 7, 19, 22, '#');
+    eyeL(rows, 10, 'n');
+    [19, 20, 21].forEach(x => set(rows, x, 9, 'n'));
+    [20, 21].forEach(x => set(rows, x, 10, 'n'));
+    set(rows, 8, 10, 'c'); set(rows, 19, 9, 'c');
+    set(rows, 13, 16, 'M'); set(rows, 14, 17, '#'); set(rows, 15, 17, '#');
+  } else if (kind === 'fatigue') {
+    // Uneven lowered lids, a drooping brow, and a distinct downturned mouth.
+    [8, 9, 10].forEach(x => set(rows, x, 10, '#'));
+    [19, 20, 21].forEach(x => set(rows, x, 11, '#'));
+    eyeL(rows, 11, 'n'); eyeR(rows, 12, 'n');
+    mouth(rows, 17, 12, 17, 'M');
+    set(rows, 16, 12, 'M'); set(rows, 16, 17, 'M');
+    [14, 15].forEach(x => set(rows, x, 18, 'n'));
   } else if (kind === 'closed') {
     eyeL(rows, 11, 'n'); eyeR(rows, 11, 'n');
   } else if (kind === 'think') {
@@ -182,12 +194,13 @@ export function makeFace(kind) {
     eyeL(rows, 10, 'n'); eyeR(rows, 10, 'n');
     set(rows, 8, 9, 'c'); set(rows, 19, 9, 'c');
     mouth(rows, 17, 13, 15, 'M');
-  } else if (kind === 'surprised') {
-    // wide eyes + small o mouth
+  } else if (kind === 'surprised' || kind === 'surprise') {
+    // Raised brows, tall eyes, and a compact round mouth: distinct from open/idle.
+    mouth(rows, 8, 7, 11, '#'); mouth(rows, 7, 19, 22, '#');
     bothEyes(rows, 9, 'n'); bothEyes(rows, 10, 'n'); bothEyes(rows, 11, 'n');
     set(rows, 8, 9, 'c'); set(rows, 19, 9, 'c');
-    mouth(rows, 16, 14, 15, 'n'); mouth(rows, 17, 14, 15, 'n');
-  } else if (kind === 'focused') {
+    mouth(rows, 16, 13, 16, 'n'); mouth(rows, 17, 13, 16, 'n'); mouth(rows, 18, 14, 15, 'n');
+  } else if (kind === 'focused' || kind === 'concentration') {
     // writing face: eyes low, brow V, mouth flat
     eyeL(rows, 11, 'n'); eyeR(rows, 11, 'n');
     set(rows, 8, 9, '#'); set(rows, 9, 10, '#'); set(rows, 10, 9, '#');

@@ -1,5 +1,7 @@
 # Ferdinand — authored-construction study (second experiment cut, December 2026)
 
+> **Current status:** the authored-pixel direction is provisionally accepted, but this historical construction study is not production-art approval. The current character-refinement milestone and gate are documented in [ferdinand-refinement.md](ferdinand-refinement.md); its live preview is `experiments/ferdinand-authored/refinement-preview.html`.
+>
 > Answers the December 3 challenge: *"Why'd you make it out of shapes?"*
 > Evidence: rendered frames + GIFs under `experiments/ferdinand-authored/out/`
 > (regenerable: `node experiments/ferdinand-authored/render2.mjs`, then
@@ -50,10 +52,10 @@ Two decisions are kept separate throughout:
 |---|---|---|
 | 1 | Furniture drawn as part of seated/rising pose | **Fixed.** Chair is an independent layer, byte-identical in every frame (rise, seated, writing, outfit shots). Desk is scene furniture, not character geometry. |
 | 2 | Accessories vanish/change mid-animation | **Fixed.** Bowtie/scarf/cap/glasses are independent overlay layers drawn in *every* compose path; all four persist on top of head/torso across the full 8-frame write loop. Glasses never cover pupils; cap sits between ears; bowtie/scarf never cover the face. |
-| 3 | Anatomy anchored to absolute scene coordinates | **Mostly fixed.** Character = local layers + one integer origin translate; pose changes are layer selections/offsets, never scene-absolute redraws. **Residual:** the arm keyframes are scene-anchored (shoulder/paw in scene px), so moving the character origin requires re-deriving arms. Fix is known (author arm in torso-local space) — not done this cut; disclosed. |
+| 3 | Anatomy anchored to absolute scene coordinates | **Fixed in the refinement cut.** The writing arm keyframes are now authored in torso-local pixels and translated with the torso origin. The older scene-anchored implementation described here has been superseded. |
 | 4 | Seated vs standing silhouette weak | **Fixed.** Seated: no leg pixels below desk slab; standing: legs + shoes + floor contact shadow; strips show both on the same floor reference. Rise makes the transition explicit. |
 | 5 | Walk evaluated without displacement/floor contact | **Fixed.** Walk frames displace +32 px/frame over a floor-line reference with a travelling contact shadow; plant/pass/trail-toe leg sets distinguish gait phases. |
-| 6 | Face expressive range at native size | **Improved, not solved.** 9 overlays authored; at 1× open/down/focused/closed/happy read distinctly. sleepy≈closed, surprised≈open. A production pass should workshop 2–3 hero expressions at 1× against the real compact shell on a 4K display. |
+| 6 | Face expressive range at native size | **Refined, not resolved.** The new compact preview includes concentration, happiness, curiosity, fatigue, and surprise overlays with native-size stills. Happiness and fatigue remain weakest at a glance; human review at actual display size and target scaling is still required. |
 
 ## Artwork method: what the evidence shows
 
@@ -102,42 +104,44 @@ Judged at 1×: **B (authored) is the stronger character** — silhouette, face
 read, intentional shading, and pose legibility. **A is not incoherent**, and
 it is cheaper to iterate in bulk; the room language it produced is kept here.
 
-## Recommendation (provisional, nothing approved)
+## Recommendation (updated after the second review)
 
-1. **Artwork method:** adopt the **authored construction** for the character
-   (layered, row-run assets in text form). Keep the room as flat deliberate
-   code-drawn geometry. The character should **not** remain code-drawn
-   ellipses.
-2. **Animation method:** adopt **authored keyframes + reusable layers** for
-   poses/loops; no engine. Do not eliminate skeletal/mesh on principle — they
-   are untested here and stay available if a future cut gives them a reason
-   to exist.
-3. **Do not integrate yet.** Gate remains: this head-to-head reviewed in the
-   compact shell at real display size, then your explicit sign-off. `src/`
-   untouched; PR #18 stays draft; reversible experiment.
-4. If B is approved, the production cut should (a) move the arm to
-   torso-local coordinates, (b) workshop the 3 weakest faces at 1×, (c) port
-   the tick/page-advance as data, not bake it into art, (d) add celebration
-   frames before any release consideration.
+The user provisionally accepts **authored pixel character artwork**, layered
+construction with reusable accessories, authored expressive keyframes,
+procedural secondary motion where appropriate, independent environmental
+geometry, and the existing Canvas infrastructure. This is acceptance of the
+direction only—not this artwork as production-ready.
+
+1. Keep the authored character construction and authored keyframe approach as
+   the provisional direction; do not add a general animation engine without a
+   demonstrated need. The room remains independent, deliberate geometry.
+2. The arm is now torso-local in the refinement cut. The paper/progress demo is
+   separate state, not artwork or a keyframe output.
+3. The current gate is review of `experiments/ferdinand-authored/refinement-preview.html`
+   in the compact interface, including expressions, writing contact, idle,
+   locomotion, transitions, and accessories. Native Windows, fractional-scale,
+   and high-DPI validation remain unperformed.
+4. No production integration until a separate explicit approval. Keep `src/`
+   untouched; PR #18 remains draft; nothing ships.
 
 ## Remaining weaknesses / unresolved decisions
 
-- Arm keyframes are scene-anchored (fix known, not done).
-- Arm is visibly stepped at 4×; fine at 1×, but a pass to thicken the forearm
-  join would remove the "rope" read without new keys.
-- The brow line is heavy; intentional, but if the room ships darker scenes
-  (night variant), eye contrast drops — needs a night-palette face variant.
-- Glasses frame pixels are 1-px; on some displays they moiré — untested at
-  136%/4K scaling; production needs a real-display pass.
-- Only one body (Ferdinand). A second authored character would test whether
-  the row-run method scales to a cast or if an artist must drive it.
-- No evidence yet that the authored asset text survives repeated edits
-  without drift — 6 torso rewrites this session is encouraging but N=1 author.
-- Walk GIF loops teleport the figure back to frame 0 (+0 px); fine for a
-  study strip, not acceptable UX if travel ships.
-- The page "tick" advance is charming but hardcodes 9 letters per stroke
-  pass; production must come from word state.
-- GIFs here are previews, not the runtime path.
+The list below is historical context; for the current prioritized open items,
+see [the refinement milestone](ferdinand-refinement.md).
+
+- The local-space arm remains a little long and the grip is mitten-like; this
+  is an artistic issue, not an absolute-coordinate issue.
+- The brow line is heavy; darker/night palettes have not been tested.
+- Glasses frame pixels are 1-px; moiré at fractional/4K scaling is untested.
+- Only one body (Ferdinand) has been authored; scaling to a cast is untested.
+- Repeated asset-edit drift and multi-author handoff are untested.
+- The older `study-walk.gif` is a displaced strip whose loop returns to frame
+  zero. The refinement preview adds a seamless camera-follow loop, but does
+  not yet test a real route, departure/arrival, obstacles, or furniture.
+- The old study's page ticks were fixed examples. In the refinement preview,
+  tick count is derived from simulated word-state data on a separate timer.
+- GIFs are evidence, not the runtime path; native Windows, fractional scaling,
+  and high-DPI validation remain open.
 
 ## Reproduce
 

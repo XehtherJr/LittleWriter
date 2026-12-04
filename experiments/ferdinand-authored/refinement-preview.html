@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LittleWriter — Ferdinand character refinement study</title>
+<link rel="stylesheet" href="../../src/ui/styles.css">
+<style>
+  :root { color-scheme: light; }
+  body { min-height:100vh; margin:0; padding:22px 16px; display:flex; flex-direction:column; align-items:center; gap:12px; background:#2e2a25; color:#e8e3d2; font-family:Georgia,serif; }
+  h1 { margin:0; color:#c9a24b; font-size:14px; letter-spacing:.07em; text-transform:uppercase; text-align:center; }
+  .lede,.caveat { max-width:440px; text-align:center; margin:0; color:#b7ab90; font-size:12px; line-height:1.45; }
+  .compact-shell { display:flex; flex-direction:column; gap:7px; width:min(342px,calc(100vw - 24px)); height:auto; min-height:358px; padding:8px 10px 10px; box-sizing:border-box; background:var(--paper,#eceadf); border:1px solid #59675b; color:var(--ink,#2b2118); }
+  .compact-head { flex:0 0 30px; }
+  .compact-scene { display:block; width:100%; max-width:320px; aspect-ratio:16/9; image-rendering:pixelated; outline:2px solid #59675b; background:#a8b394; box-sizing:content-box; align-self:center; }
+  .compact-project-top { font-size:13px; }
+  .exp-controls { width:min(410px,calc(100vw - 24px)); display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }
+  .exp-controls button { border:1px solid #75694f; border-radius:5px; padding:7px 11px; color:#e8e3d2; background:#3a352d; font:12px Georgia,serif; cursor:pointer; }
+  .exp-controls button[aria-pressed="true"] { background:#c9a24b; color:#2e2a25; border-color:#e1c46c; }
+  .expression-controls button { padding:5px 8px; font-size:11px; }
+  .status { min-height:16px; color:#e3c56a; font:11px 'Cascadia Mono',Consolas,monospace; text-align:center; }
+  .caveat { color:#938a78; max-width:500px; font-size:11px; }
+  @media (max-width:430px) { body { padding:14px 8px; } .compact-shell { width:min(342px,calc(100vw - 24px)); } }
+</style>
+</head>
+<body>
+<h1>Ferdinand — character refinement (experimental)</h1>
+<p class="lede">One native-size compact companion in use. Choose a state to inspect writing contact, idle, continuous travel, sitting/standing transitions, customization, and five expressions. No production assets or gameplay systems are changed.</p>
+
+<div class="compact-shell" role="group" aria-label="Experimental LittleWriter compact interface">
+  <header class="compact-head drag-strip">
+    <span class="compact-identity"><b>Ferdinand</b><span class="balance-pill">$180</span></span>
+    <span class="compact-actions no-drag"><button class="icon-button" aria-label="Hide LittleWriter to tray">−</button><button class="icon-button" aria-label="Quit LittleWriter">×</button><button class="icon-button" aria-label="Open full room">⤢</button></span>
+  </header>
+  <canvas id="stage" class="compact-scene" width="320" height="180" aria-label="Ferdinand in the Alcove Study, native 320 by 180 pixels"></canvas>
+  <p id="caption" class="compact-line">One line at a time.</p>
+  <div class="compact-project">
+    <div class="compact-project-top"><span id="project-name">The Glass Harbor — Short Story</span><span id="percent" class="compact-pct">41%</span></div>
+    <div class="compact-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="41"><div id="meter-fill" style="width:41%"></div></div>
+    <div class="compact-project-sub"><span id="words">1,240 / 3,000 words</span><span>Draft</span></div>
+  </div>
+  <div class="compact-controls"><button class="small">Take a break</button><button class="small">Music</button><button class="small">Pause</button></div>
+</div>
+
+<div class="exp-controls" role="group" aria-label="Activity state">
+  <button data-mode="writing" aria-pressed="true">Writing</button>
+  <button data-mode="idle" aria-pressed="false">Idle</button>
+  <button data-mode="walk" aria-pressed="false">Walk</button>
+  <button data-mode="sit" aria-pressed="false">Sit</button>
+  <button data-mode="stand" aria-pressed="false">Stand</button>
+</div>
+<div class="exp-controls expression-controls" role="group" aria-label="Expression overlay">
+  <button data-face="focused">Concentration</button>
+  <button data-face="happy">Happiness</button>
+  <button data-face="curious">Curiosity</button>
+  <button data-face="fatigue">Fatigue</button>
+  <button data-face="surprise">Surprise</button>
+</div>
+<div class="exp-controls expression-controls" role="group" aria-label="Accessory customization">
+  <button data-outfit="bowtie">Bowtie</button>
+  <button data-outfit="cap">Cap + bowtie</button>
+  <button data-outfit="scarf">Scarf + glasses</button>
+</div>
+<div class="status" id="status" aria-live="polite">Writing · 320 × 180 native pixels · manuscript state is simulated independently</div>
+<p class="caveat">Study preview only. The canvas is 320×180 device-independent pixels at browser zoom 100%; fractional scaling, high-DPI behavior, and native Windows/Electron rendering still require a separate on-device validation pass. The word count is a demo signal, not writing output.</p>
+
+<script type="module">
+import * as FA from '../ferdinand/ferdinand.mjs';
+import * as C2 from './compose.mjs';
+
+const stage = document.getElementById('stage');
+const c = stage.getContext('2d', { alpha:false });
+c.imageSmoothingEnabled = false;
+const ui = {
+  caption: document.getElementById('caption'), status: document.getElementById('status'),
+  words: document.getElementById('words'), percent: document.getElementById('percent'),
+  meter: document.getElementById('meter-fill'), progress: document.querySelector('[role=progressbar]'),
+};
+const writingKeys = [
+  { arm:'strokeL', ticks:0 }, { arm:'strokeR', ticks:0 },
+  { arm:'strokeL', ticks:0 }, { arm:'strokeR', ticks:1 },
+  { arm:'lift', ticks:1 }, { arm:'strokeL', ticks:1 },
+  { arm:'strokeR', ticks:2 }, { arm:'lift', ticks:2 },
+];
+const state = {
+  mode:'writing', target:'writing', face:'focused', started:performance.now(),
+  last:performance.now(), frame:0, scroll:0, transition:null, reactionUntil:0,
+  demoWords:1240, lastWordAt:performance.now(), accessories:['bowtie'],
+};
+const MODE_LABEL = { writing:'Writing', idle:'Idle', walk:'Walking', sit:'Sitting', stand:'Standing' };
+const ACCESSORY_SET = { bowtie:['bowtie'], cap:['bowtie','cap'], scarf:['scarf','glasses'] };
+
+function selectMode(next) {
+  if (next === 'sit') next = 'idle';
+  if (next === 'stand') next = 'stand';
+  state.target = next;
+  state.reactionUntil = 0;
+  if ((state.mode === 'writing' || state.mode === 'idle') && (next === 'walk' || next === 'stand')) {
+    state.transition = { direction:'up', index:0, started:performance.now() };
+  } else if ((state.mode === 'walk' || state.mode === 'stand') && (next === 'writing' || next === 'idle')) {
+    state.transition = { direction:'down', index:0, started:performance.now() };
+  } else {
+    state.mode = next;
+    state.transition = null;
+  }
+  setPressed('[data-mode]', 'mode', next === 'idle' ? 'sit' : next);
+}
+function setPressed(selector, attr, value) {
+  document.querySelectorAll(selector).forEach(button => button.setAttribute('aria-pressed', String(button.dataset[attr] === value)));
+}
+function transitionFrame(now) {
+  const t = state.transition;
+  const sequence = t.direction === 'up' ? [0,1,2,3] : [3,2,1,0];
+  const step = Math.min(3, Math.floor((now - t.started) / 210));
+  const idx = sequence[step];
+  C2.drawWallStrip(c, FA, cc => C2.drawRiseFrame(cc, idx, {
+    face: idx === 0 ? 'down' : (state.face === 'focused' ? 'open' : state.face),
+    accessories: state.accessories,
+  }), { scroll:state.scroll });
+  if (step >= 3) {
+    state.mode = state.target;
+    state.transition = null;
+  }
+}
+function currentTicks() {
+  // Independent manuscript/demo state: this changes on a data timer, not on animation frames.
+  return Math.min(9, Math.floor((state.demoWords - 1240) / 3));
+}
+function drawSeated(now) {
+  const elapsed = now - state.started;
+  const writing = state.mode === 'writing';
+  const reaction = now < state.reactionUntil;
+  let face = reaction ? state.face : (writing ? 'focused' : 'open');
+  let arm = 'rest';
+  let ticks = currentTicks();
+  let breath = 0;
+  if (writing) {
+    const key = writingKeys[Math.floor(elapsed / 190) % writingKeys.length];
+    arm = key.arm;
+    // Idle keyframe rhythm and manuscript progression are intentionally disjoint.
+    if (!reaction) face = key.arm === 'lift' ? 'curious' : 'focused';
+  } else {
+    // Long, quiet breath with two held poses; rare paired blink rather than metronomic bobbing.
+    const cycle = elapsed % 4200;
+    breath = cycle < 450 ? 1 : cycle > 2450 && cycle < 2900 ? 1 : 0;
+    const blink = (cycle > 1850 && cycle < 1990) || (cycle > 3650 && cycle < 3790);
+    if (!reaction && blink) face = 'closed';
+  }
+  if (reaction) arm = 'lift';
+  const accessories = state.accessories;
+  C2.drawDeskScene(c, FA, { face, arm, ticks, accessories, breath });
+}
+function drawStandingOrWalk(now, dt) {
+  if (state.mode === 'walk') {
+    state.scroll = (state.scroll + dt * 0.035) % 26;
+    const phase = Math.floor((now - state.started) / 145) % 4;
+    C2.drawWallStrip(c, FA, cc => C2.drawWalkFrame(cc, phase, {
+      face: state.face === 'focused' ? 'open' : state.face,
+      accessories:state.accessories, displace:false,
+    }), { scroll:state.scroll });
+  } else {
+    C2.drawWallStrip(c, FA, cc => C2.drawStanding(cc, {
+      face:state.face === 'focused' ? 'open' : state.face, accessories:state.accessories,
+    }), { scroll:0 });
+  }
+}
+function updateManuscript(now) {
+  if (state.mode === 'writing' && now - state.lastWordAt >= 2400) {
+    state.demoWords = Math.min(3000, state.demoWords + 3);
+    state.lastWordAt = now;
+    ui.words.textContent = `${state.demoWords.toLocaleString()} / 3,000 words`;
+    const pct = Math.floor(state.demoWords / 30);
+    ui.percent.textContent = `${pct}%`;
+    ui.meter.style.width = `${pct}%`;
+    ui.progress.setAttribute('aria-valuenow', String(pct));
+  }
+}
+function paint(now) {
+  const dt = Math.min(48, now - state.last);
+  state.last = now;
+  updateManuscript(now);
+  c.clearRect(0,0,320,180);
+  if (state.transition) transitionFrame(now);
+  else if (state.mode === 'writing' || state.mode === 'idle') drawSeated(now);
+  else drawStandingOrWalk(now,dt);
+  const reaction = now < state.reactionUntil;
+  const label = reaction ? `${state.face[0].toUpperCase()+state.face.slice(1)} reaction` : MODE_LABEL[state.mode];
+  ui.caption.textContent = reaction ? 'A small thought, then back to the page.' : (state.mode === 'walk' ? 'A short walk around the room.' : state.mode === 'stand' ? 'A moment to stretch.' : state.mode === 'idle' ? 'Taking a quiet pause.' : 'One line at a time.');
+  ui.status.textContent = `${label} · 320 × 180 native pixels · progress independent of animation`;
+  requestAnimationFrame(paint);
+}
+requestAnimationFrame(paint);
+
+for (const button of document.querySelectorAll('[data-mode]')) {
+  button.addEventListener('click', () => selectMode(button.dataset.mode));
+}
+for (const button of document.querySelectorAll('[data-face]')) {
+  button.addEventListener('click', () => {
+    state.face = button.dataset.face;
+    state.reactionUntil = performance.now() + 6000;
+    // Native-size expression check: switch to a seated context so expression remains the focus.
+    if (state.mode === 'walk' || state.mode === 'stand') {
+      state.target = 'idle'; state.mode = 'idle'; state.transition = null;
+    }
+    setPressed('[data-face]', 'face', state.face);
+  });
+}
+for (const button of document.querySelectorAll('[data-outfit]')) {
+  button.addEventListener('click', () => {
+    state.accessories = ACCESSORY_SET[button.dataset.outfit];
+    setPressed('[data-outfit]', 'outfit', button.dataset.outfit);
+  });
+}
+</script>
+</body>
+</html>

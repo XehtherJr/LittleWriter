@@ -5,7 +5,11 @@
 > construction. It said nothing about the construction itself. See
 > `docs/art-direction/ferdinand-authored-study.md` for the construction
 > head-to-head. Sections marked **[superseded in part]** are corrected there.
-> Nothing on this page is approved for production.
+> The user has provisionally accepted the authored-pixel direction, not this
+> artwork for production. Current refinement evidence and approval gate:
+> `docs/art-direction/ferdinand-refinement.md` and
+> `experiments/ferdinand-authored/refinement-preview.html`. Nothing on this
+> page is approved for production.
 
 > Evidence: rendered frames and animated GIFs under `experiments/ferdinand/out/`
 > (regenerable: `node experiments/ferdinand/render.mjs`, then `--zoom 4`).

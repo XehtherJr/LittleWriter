@@ -5,6 +5,7 @@
 import { PALETTE } from './sprites.mjs';
 import * as S from './sprites.mjs';
 import { drawGrid } from './grid.mjs';
+import { R } from './author.mjs';
 
 export const INK = PALETTE['#'];
 
@@ -51,49 +52,51 @@ export function drawInkwell(c, F) {
   c.fillStyle = '#241b12'; c.fillRect(198, 116, 5, 3);
 }
 
-/* ---------- Arm keyframes (authored, scene coords; no solver) ---------- */
-export function drawArm(c, F, pose) {
-  const fur = F.FUR, dark = F.FUR_DARK, light = F.FUR_LIGHT;
-  const P = {
-    strokeL: { elbow: [141, 104], paw: [147, 114], tip: [153, 120], down: true },
-    strokeR: { elbow: [148, 104], paw: [160, 114], tip: [166, 120], down: true },
-    lift:    { elbow: [150, 103], paw: [158, 108], tip: [165, 111], down: false },
-    rest:    { elbow: [136, 106], paw: [150, 115], tip: null, down: false },
-  }[pose];
+/* ---------- Character-local arm keyframes (authored pixel poses) ----------
+   Coordinates are relative to the torso origin, never the room. The 1px pen
+   nib lands on the paper row at y=38 (scene y=120); lift clears it by 7px.
+   Explicit run clusters keep the forearm, wrist, hand and pen readable at 1×. */
+const ARM_POSES = {
+  strokeL: {
+    arm: [[13,25,8,'#'],[14,25,9,'#'],[15,26,9,'#'],[16,27,9,'#'],[17,28,9,'#'],[18,29,9,'#'],[19,30,9,'#'],[20,31,9,'#'],[21,32,9,'#'],[22,33,9,'#'],[23,34,9,'#'],[24,35,9,'#'],[25,36,9,'#'],[26,37,9,'#'],[27,38,9,'#'],[28,39,9,'#'],[29,40,8,'#'],[30,41,7,'#'],[14,26,7,'f'],[15,27,7,'f'],[16,28,7,'f'],[17,29,7,'f'],[18,30,7,'f'],[19,31,7,'f'],[20,32,7,'f'],[21,33,7,'f'],[22,34,7,'f'],[23,35,7,'f'],[24,36,7,'f'],[25,37,7,'f'],[26,38,7,'f'],[27,39,7,'f'],[28,40,7,'f'],[29,41,6,'F']],
+    hand: [[29,40,6,'#'],[30,39,8,'#'],[31,40,8,'#'],[32,42,6,'#'],[30,40,6,'F'],[31,41,6,'F'],[32,43,4,'f']],
+    pen: [[42,30,'#'],[43,31,'#'],[43,32,'#'],[44,33,'#'],[44,34,'#'],[45,35,'b'],[45,36,'#'],[46,37,'#'],[46,38,'#']],
+    nib: [46,38], down: true,
+  },
+  strokeR: {
+    arm: [[13,27,8,'#'],[14,27,9,'#'],[15,28,9,'#'],[16,29,9,'#'],[17,30,9,'#'],[18,31,9,'#'],[19,32,9,'#'],[20,33,9,'#'],[21,34,9,'#'],[22,35,9,'#'],[23,36,9,'#'],[24,37,9,'#'],[25,38,9,'#'],[26,39,9,'#'],[27,40,9,'#'],[28,41,9,'#'],[29,42,8,'#'],[30,43,7,'#'],[14,28,7,'f'],[15,29,7,'f'],[16,30,7,'f'],[17,31,7,'f'],[18,32,7,'f'],[19,33,7,'f'],[20,34,7,'f'],[21,35,7,'f'],[22,36,7,'f'],[23,37,7,'f'],[24,38,7,'f'],[25,39,7,'f'],[26,40,7,'f'],[27,41,7,'f'],[28,42,7,'f'],[29,43,6,'F']],
+    hand: [[29,42,6,'#'],[30,41,8,'#'],[31,42,8,'#'],[32,44,6,'#'],[30,42,6,'F'],[31,43,6,'F'],[32,45,4,'f']],
+    pen: [[50,30,'#'],[51,31,'#'],[51,32,'#'],[52,33,'#'],[52,34,'#'],[53,35,'b'],[53,36,'#'],[54,37,'#'],[54,38,'#']],
+    nib: [54,38], down: true,
+  },
+  lift: {
+    arm: [[13,25,8,'#'],[14,25,9,'#'],[15,26,9,'#'],[16,27,9,'#'],[17,28,9,'#'],[18,29,9,'#'],[19,30,9,'#'],[20,31,9,'#'],[21,32,9,'#'],[22,33,9,'#'],[23,34,9,'#'],[24,35,9,'#'],[25,36,9,'#'],[26,37,9,'#'],[27,38,9,'#'],[14,26,7,'f'],[15,27,7,'f'],[16,28,7,'f'],[17,29,7,'f'],[18,30,7,'f'],[19,31,7,'f'],[20,32,7,'f'],[21,33,7,'f'],[22,34,7,'f'],[23,35,7,'f'],[24,36,7,'f'],[25,37,7,'F']],
+    hand: [[25,37,6,'#'],[26,36,8,'#'],[27,37,8,'#'],[28,39,6,'#'],[26,37,6,'F'],[27,38,6,'F'],[28,40,4,'f']],
+    pen: [[43,24,'#'],[44,25,'#'],[44,26,'#'],[45,27,'#'],[45,28,'#'],[46,29,'b'],[46,30,'#'],[47,31,'#']],
+    nib: [47,31], down: false,
+  },
+  rest: {
+    arm: [[14,25,8,'#'],[15,25,9,'#'],[16,26,9,'#'],[17,27,9,'#'],[18,28,9,'#'],[19,29,9,'#'],[20,30,9,'#'],[21,31,9,'#'],[22,32,9,'#'],[23,33,9,'#'],[24,34,9,'#'],[25,35,9,'#'],[26,36,9,'#'],[27,37,9,'#'],[15,26,7,'f'],[16,27,7,'f'],[17,28,7,'f'],[18,29,7,'f'],[19,30,7,'f'],[20,31,7,'f'],[21,32,7,'f'],[22,33,7,'f'],[23,34,7,'f'],[24,35,7,'f'],[25,36,7,'f'],[26,37,7,'F']],
+    hand: [[25,36,6,'#'],[26,35,8,'#'],[27,36,8,'#'],[28,38,6,'#'],[26,36,6,'F'],[27,37,6,'F'],[28,39,4,'f']],
+    pen: [], nib: null, down: false,
+  },
+  hang: {
+    arm: [[6,26,8,'#'],[7,26,9,'#'],[8,27,9,'#'],[9,28,8,'#'],[10,28,7,'#'],[11,28,6,'#'],[12,28,6,'#'],[13,28,6,'#'],[14,28,6,'#'],[15,28,6,'#'],[16,28,6,'#'],[17,28,6,'#'],[18,28,6,'#'],[19,28,6,'#'],[20,28,6,'#'],[21,28,6,'#'],[22,28,6,'#'],[23,28,6,'#'],[24,28,6,'#'],[25,28,6,'#'],[26,28,6,'#'],[27,28,6,'#'],[7,27,7,'f'],[8,28,7,'f'],[9,29,6,'f'],[10,29,5,'f'],[11,29,4,'f'],[12,29,4,'f'],[13,29,4,'f'],[14,29,4,'f'],[15,29,4,'f'],[16,29,4,'f'],[17,29,4,'f'],[18,29,4,'f'],[19,29,4,'f'],[20,29,4,'f'],[21,29,4,'f'],[22,29,4,'f'],[23,29,4,'f'],[24,29,4,'f'],[25,29,4,'f'],[26,29,4,'F']],
+    hand: [[26,28,6,'#'],[27,27,8,'#'],[28,28,8,'#'],[29,29,6,'#'],[27,28,6,'F'],[28,29,6,'F'],[29,30,4,'f']],
+    pen: [], nib: null, down: false,
+  },
+};
+
+export function drawArm(c, pose, originX, originY) {
+  const P = ARM_POSES[pose];
   if (!P) throw new Error('unknown arm pose ' + pose);
-  // shoulder cap (over torso edge)
-  c.fillStyle = fur; c.fillRect(135, 93, 6, 5);
-  c.fillStyle = dark; c.fillRect(135, 93, 1, 5);
-  // upper arm: stepped diagonal shoulder → elbow
-  const [ex, ey] = P.elbow;
-  const shoulder = [138, 96];
-  const steps = Math.max(Math.abs(ex - shoulder[0]), Math.abs(ey - shoulder[1]));
-  for (let i = 1; i <= steps; i++) {
-    const t = i / steps;
-    c.fillRect(Math.round(shoulder[0] + (ex - shoulder[0]) * t), Math.round(shoulder[1] + (ey - shoulder[1]) * t), 4, 3);
-  }
-  // forearm: elbow → paw
-  const [px0, py0] = P.paw;
-  const steps2 = Math.max(Math.abs(px0 - ex), Math.abs(py0 - ey));
-  for (let i = 1; i <= steps2; i++) {
-    const t = i / steps2;
-    c.fillRect(Math.round(ex + (px0 - ex) * t), Math.round(ey + (py0 - ey) * t), 3, 3);
-  }
-  // elbow shade pixel + paw
-  c.fillStyle = dark; c.fillRect(ex, ey + 2, 3, 1);
-  c.fillStyle = light; c.fillRect(px0, py0, 4, 3);
-  c.fillStyle = fur; c.fillRect(px0, py0 + 3, 4, 1);
-  // pen
-  if (P.tip) {
-    const [tx, ty] = P.tip;
-    const n = Math.max(3, Math.round(Math.hypot(tx - px0, ty - py0)));
-    for (let i = 1; i <= n; i++) {
-      const t = i / n, x = Math.round(px0 + 2 + (tx - px0 - 2) * t), y = Math.round(py0 + 1 + (ty - py0 - 1) * t);
-      c.fillStyle = i === Math.floor(n / 2) ? F.BRASS : INK;
-      c.fillRect(x, y, 1, 1);
-    }
-    if (P.down) { c.fillStyle = INK; c.fillRect(tx, ty, 1, 1); }
-  }
+  c.save(); c.translate(originX, originY);
+  R(c, P.arm);
+  // Pen is drawn first; the hand's grip pixels sit over it, and the nib remains visible.
+  for (const [x, y, key] of P.pen) { c.fillStyle = PALETTE[key]; c.fillRect(x, y, 1, 1); }
+  R(c, P.hand);
+  if (P.nib) { c.fillStyle = P.down ? INK : PALETTE.n; c.fillRect(P.nib[0], P.nib[1], 1, 1); }
+  c.restore();
 }
 
 

@@ -1,39 +1,43 @@
-# Ferdinand — authored construction study (experiment, reversible)
+# Ferdinand — authored construction and refinement studies
 
-Second experiment cut, answering the challenge: *"Why'd you make it out of shapes?"*
-Nothing here is production. `src/` is untouched; PR #18 stays draft.
+These files are isolated, reversible experiments. The authored-pixel direction
+is provisionally accepted; this character is **not** approved for production.
+`src/`, gameplay, economy, and the production renderer remain untouched.
 
-## What this is
+## Current preview
 
-A hand-authored pixel construction of the Ferdinand character as **text
-assets**: explicit row-run lists in `sprites.mjs` (1 cell = 1 native px).
-Symmetric parts use a mirror-half helper (a symmetry shortcut, not shape
-generation). Layers compose at scene time in `compose.mjs` with integer
-offsets only — no solver, no engine.
+Serve the repository root and open:
 
-- `sprites.mjs` — palette + every asset (head, 9 face overlays, torso
-  long/short, legs seated/standing/diagonal/walk A/B/pass, chair, accessories:
-  bowtie, scarf, cap, glasses)
-- `author.mjs` — row-run helpers (`R`, `px`, `dither`, `mirrorX`)
-- `grid.mjs` — string-row grid loader + drawer (auditioned, barely used)
-- `scene.mjs` — desk back/front, paper with advancing letter ticks, inkwell,
-  arm keyframes, face/accessory layer plumbing, contact shadow
-- `compose.mjs` — desk scene; wall-strip scenes for rise and walk; all
-  character layers assembled around one origin
-- `render2.mjs` — native PNGs + `--zoom 4` inspection
-- `preview.mjs` — single-asset inspection (`node preview.mjs 10 paintHead`)
-- `head-to-head.html` — live A/B in the real compact shell (serve repo root)
+```
+/experiments/ferdinand-authored/refinement-preview.html
+```
 
-## Status
+At 100% browser zoom the compact-interface canvas is 320×180 logical pixels.
+Controls cover Writing, Idle, Walk, Sit, Stand; five expressions; and three
+accessory combinations. It demonstrates local-space writing-arm poses,
+independent manuscript-demo state, a subtle idle rhythm, continuous camera-
+follow walking, and authored sit/stand transition drawings. The preview remains
+experimental and needs native Windows / fractional-scale / high-DPI validation.
 
-Unfinished on purpose; honest list in
-`docs/art-direction/ferdinand-authored-study.md` (recommendation + remaining
-weaknesses). Head-to-head not yet reviewed by the author/user.
+## Files
+
+- `sprites.mjs` — authored pixel assets: head, expression overlays, torso,
+  legs, chair, accessories, shadows.
+- `scene.mjs` — independent desk/environment pieces and character-local arm
+  pixel keyframes (stroke, lift, rest, hang).
+- `compose.mjs` — independent layer composition for desk, standing, transition,
+  and walk poses; integer offsets; no general-purpose animation engine.
+- `refinement-preview.html` — current compact-interface milestone preview.
+- `head-to-head.html` — earlier authored-vs-procedural construction comparison.
+- `render2.mjs` — native PNG evidence; `render-motion-evidence.mjs` — motion GIFs
+  including the no-teleport camera-follow walk loop.
+- `docs/art-direction/ferdinand-refinement.md` — current work, evidence,
+  limitations, validation boundaries, and approval gate.
 
 ## Reproduce
 
 ```
 node experiments/ferdinand-authored/render2.mjs
-node experiments/ferdinand-authored/render2.mjs --zoom 4
-# serve repo root statically; open /experiments/ferdinand-authored/head-to-head.html
+node experiments/ferdinand-authored/render-motion-evidence.mjs
+# serve repo root; open /experiments/ferdinand-authored/refinement-preview.html
 ```

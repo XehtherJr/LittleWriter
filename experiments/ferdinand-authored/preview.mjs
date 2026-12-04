@@ -14,7 +14,7 @@ const names = process.argv.slice(3);
 const assets = names.length ? names : Object.keys(S);
 // Composite sheet: head + each face
 {
-  const faces = ['open', 'down', 'happy', 'closed', 'think', 'surprised', 'focused', 'smile', 'sleepy'];
+  const faces = ['open', 'focused', 'happy', 'curious', 'fatigue', 'surprise', 'down', 'closed', 'think', 'surprised', 'smile', 'sleepy'];
   const z = Math.max(1, Math.round(zoom));
   const cw = 34, chh = 28, cols = 3, rowsN = Math.ceil(faces.length / cols);
   const canvas = new Canvas(cw * z * cols, chh * z * rowsN);
